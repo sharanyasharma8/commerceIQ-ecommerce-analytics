@@ -36,16 +36,16 @@ SELECT
   session.sessions,
   session.active_users,
   session.purchase_sessions,
-  COALESCE(transaction.transactions, 0) AS transactions,
-  COALESCE(transaction.purchasers, 0) AS purchasers,
-  transaction.gross_revenue_usd,
-  SAFE_DIVIDE(transaction.gross_revenue_usd, transaction.revenue_transactions) AS average_order_value_usd,
+  COALESCE(txn_metrics.transactions, 0) AS transactions,
+  COALESCE(txn_metrics.purchasers, 0) AS purchasers,
+  txn_metrics.gross_revenue_usd,
+  SAFE_DIVIDE(txn_metrics.gross_revenue_usd, txn_metrics.revenue_transactions) AS average_order_value_usd,
   SAFE_DIVIDE(
     CAST(session.purchase_sessions AS NUMERIC),
     CAST(session.sessions AS NUMERIC)
   ) AS purchase_conversion_rate
 FROM session_metrics AS session
-LEFT JOIN transaction_metrics AS transaction
-  ON session.device_category IS NOT DISTINCT FROM transaction.device_category
-  AND session.operating_system IS NOT DISTINCT FROM transaction.operating_system
-  AND session.browser IS NOT DISTINCT FROM transaction.browser;
+LEFT JOIN transaction_metrics AS txn_metrics
+  ON session.device_category IS NOT DISTINCT FROM txn_metrics.device_category
+  AND session.operating_system IS NOT DISTINCT FROM txn_metrics.operating_system
+  AND session.browser IS NOT DISTINCT FROM txn_metrics.browser;
