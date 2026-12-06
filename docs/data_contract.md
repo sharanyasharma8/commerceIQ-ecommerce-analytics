@@ -76,7 +76,7 @@ Downstream consumers should read these six mart tables rather than parse the nes
 | product_id | STRING | Non-empty trimmed GA4 item ID. |
 | product_name | STRING | Latest non-null observed item_name for the ID, with deterministic tie-break. |
 | brand | STRING | Latest non-null observed item_brand. |
-| category | STRING | Latest non-null primary item_category; category levels 2–5 are not part of this contract. |
+| category | STRING | Latest non-null primary item_category; category levels 2-5 are not part of this contract. |
 | product_view_item_rows | INT64 | Number of event-item rows on view_item events. Not the number of view events. |
 | add_to_cart_item_rows | INT64 | Number of event-item rows on add_to_cart events. Not the number of add-to-cart events. |
 | purchase_item_rows | INT64 | Number of item rows attached to canonical purchase events. Not the number of transactions or purchase events. |
