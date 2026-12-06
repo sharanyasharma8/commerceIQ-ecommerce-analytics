@@ -7,7 +7,7 @@
 - BigQuery Standard SQL enabled in the query editor.
 - Output datasets created in the same BigQuery location as the public source dataset.
 
-The raw source is public and is not copied into this repository. Do not commit service-account JSON files, access tokens, local credentials, or downloaded raw data.
+The raw source is public and is not copied into this repository. Do not commit service identity JSON files, access tokens, local credentials, or downloaded raw data.
 
 ## Configure the target project
 
