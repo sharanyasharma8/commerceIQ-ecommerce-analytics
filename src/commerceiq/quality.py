@@ -1,4 +1,4 @@
-"""Reusable validation helpers for curated analytical inputs."""
+"""Reusable validation helpers for canonical analytical mart inputs."""
 
 from __future__ import annotations
 
@@ -12,6 +12,11 @@ def require_columns(frame: pd.DataFrame, columns: Iterable[str], frame_name: str
     missing = sorted(set(columns) - set(frame.columns))
     if missing:
         raise ValueError(f"{frame_name} is missing required columns: {missing}")
+
+
+def require_nonempty(frame: pd.DataFrame, frame_name: str = "input") -> None:
+    if frame.empty:
+        raise ValueError(f"{frame_name} contains no rows")
 
 
 def require_non_null(frame: pd.DataFrame, columns: Iterable[str], frame_name: str = "input") -> None:
@@ -35,13 +40,14 @@ def require_non_negative(
         values = pd.to_numeric(frame[column], errors="coerce")
         source_missing = frame[column].isna()
         non_numeric = values.isna() & ~source_missing
-        bad = (values < 0) | non_numeric
+        non_finite = (~source_missing) & ~np.isfinite(values.fillna(0))
+        bad = (values < 0) | non_numeric | non_finite
         if not allow_null:
             bad = bad | source_missing
         if bad.any():
             invalid[column] = int(bad.sum())
     if invalid:
-        raise ValueError(f"{frame_name} contains negative or non-numeric values: {invalid}")
+        raise ValueError(f"{frame_name} contains negative, non-finite, or non-numeric values: {invalid}")
 
 
 def require_unique(frame: pd.DataFrame, columns: list[str], frame_name: str = "input") -> None:
@@ -58,25 +64,18 @@ def validate_rate(
     *,
     allow_null: bool = True,
 ) -> None:
-    """Validate proportions while preserving source NULLs for undefined denominators.
-
-    Account 1 uses SAFE_DIVIDE semantics: an unavailable denominator is NULL,
-    not zero. Nulls are therefore accepted by default, while malformed,
-    infinite, or out-of-range non-null values are rejected.
-    """
+    """Validate proportions while preserving SQL SAFE_DIVIDE NULLs."""
     require_columns(frame, [column], frame_name)
     values = pd.to_numeric(frame[column], errors="coerce")
     source_missing = frame[column].isna()
     invalid_numeric = values.isna() & ~source_missing
-    invalid_range = (~source_missing) & (
-        ~np.isfinite(values.fillna(0)) | (values < 0) | (values > 1)
-    )
-    invalid = invalid_numeric | invalid_range
+    invalid_nonfinite = (~source_missing) & ~np.isfinite(values.fillna(0))
+    invalid_range = (~source_missing) & ((values < 0) | (values > 1))
+    invalid = invalid_numeric | invalid_nonfinite | invalid_range
     if not allow_null:
         invalid = invalid | source_missing
     if invalid.any():
-        suffix = " or NULL" if allow_null else ""
-        raise ValueError(f"{frame_name}.{column} must contain finite rates in [0, 1]{suffix}")
+        raise ValueError(f"{frame_name}.{column} must contain finite rates in [0, 1]")
 
 
 def validate_date_column(frame: pd.DataFrame, column: str, frame_name: str = "input") -> None:
