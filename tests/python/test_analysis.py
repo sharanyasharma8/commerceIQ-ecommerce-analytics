@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from commerceiq.analysis.customer import (
     cohort_retention_summary,
@@ -71,3 +72,19 @@ def test_customer_metrics_repeat_purchase_and_rule_based_segmentation():
     assert repeat["customers"].sum() == len(customers)
     segments = customer_segment_comparison(customers)
     assert {"single", "repeat", "frequent"}.issubset(set(segments["frequency_band"].astype(str)))
+
+
+def test_product_counts_reject_null_or_non_numeric_rows_instead_of_dropping_them():
+    products = load("product_performance")
+    products.loc[0, "product_view_events"] = None
+    with pytest.raises(ValueError, match="null values"):
+        product_engagement_vs_conversion(products)
+
+
+def test_customer_frequency_and_recency_are_required_but_monetary_value_can_be_null():
+    customers = load("customer_rfm")
+    customers.loc[0, "monetary_value_usd"] = None
+    assert customer_metrics(customers)["monetary_value_usd"].isna().sum() == 1
+    customers.loc[0, "frequency_transactions"] = None
+    with pytest.raises(ValueError, match="null values"):
+        customer_metrics(customers)
