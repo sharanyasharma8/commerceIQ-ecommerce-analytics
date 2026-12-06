@@ -107,11 +107,11 @@
                       "Entity": "Product Performance"
                     }
                   },
-                  "Property": "Product User Conversion Rate"
+                  "Property": "Buyer-to-Viewer User Ratio"
                 }
               },
-              "queryRef": "Product Performance.Product User Conversion Rate",
-              "nativeQueryRef": "Product User Conversion Rate"
+              "queryRef": "Product Performance.Buyer-to-Viewer User Ratio",
+              "nativeQueryRef": "Buyer-to-Viewer User Ratio"
             },
             {
               "field": {
