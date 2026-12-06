@@ -335,7 +335,7 @@ def main() -> int:
             "Category Revenue Contribution": [
                 "DIVIDE ( [Product Item Revenue], CALCULATE ( [Product Item Revenue], REMOVEFILTERS ( 'Product Performance'[Category] ) ) )"
             ],
-            "Product Scope Note": ["no unit-price field", "not a conversion probability"],
+            "Product Scope Note": ["No unit-price field", "not a conversion probability"],
         },
         "Customer Cohorts": {
             "New Purchasers by Activity Month": [
