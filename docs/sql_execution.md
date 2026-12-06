@@ -31,6 +31,10 @@ Open the file in BigQuery Studio, select the full script, and run it once using 
 
 **Sandbox limits:** BigQuery Sandbox does not require a credit card or billing account, but it has a lifetime 10 GiB storage limit, a 1 TiB monthly query-processing allowance, and a default 60-day expiration for tables. The six marts and intermediate outputs are temporary portfolio data under those limits. Do not click Upgrade or enable billing merely to run this project. If the Sandbox reports a storage or unsupported-feature limit, stop rather than enabling paid billing; capture the exact error and use it to choose a no-cost alternative.
 
+## One-run BigQuery scripts
+
+For the current configured project `commerceiq-ecommerce-analytics`, `sql/99_build_all.sql` creates the three output datasets and builds all 13 staging/intermediate/mart tables in one GoogleSQL script. `sql/98_validate_all.sql` runs the fixture and all 20 SQL test queries as separate result sets. Both scripts target the project name embedded in their table references; replace every occurrence of that project ID before running them in another project. Review each returned result set, not only the overall query-completed status. The modular files below remain the maintainable model definitions and are suitable for independently rerunning individual stages.
+
 ## Build order
 
 Run with Standard SQL in the following order:

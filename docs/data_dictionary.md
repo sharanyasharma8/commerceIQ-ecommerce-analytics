@@ -10,7 +10,7 @@ This document describes the source fields and all upstream transformation models
 
 The sample dataset is documented by its publisher as an obfuscated three-month GA4 export. Placeholder strings, NULLs, empty strings, and limited internal consistency are expected limitations. The live table metadata inventory is in sql/00_profiling/00_schema_inventory.sql; the value profiling queries are in sql/00_profiling/. These queries must be executed before declaring the current source schema and field coverage fully verified.
 
-| Source field / path | Expected BigQuery type | Use in the pipeline | Null / limitation |
+| Source field / path | Source BigQuery type → staged model type | Use in the pipeline | Null / limitation |
 |---|---|---|---|
 | event_date | STRING | Parsed into event_date DATE; event-date grouping. | Invalid or absent values remain NULL after safe parsing and fail the event-date check. The source date is in the property's registered timezone. |
 | event_timestamp | INT64 | Retained as microseconds and converted to TIMESTAMP. | GA4 received timestamp in microseconds UTC; equal timestamps do not establish event order. |
@@ -24,15 +24,15 @@ The sample dataset is documented by its publisher as an obfuscated three-month G
 | items.item_brand | STRING | Product brand. | Nullable; latest non-null value chosen. |
 | items.item_category | STRING | Primary product category. | Nullable and potentially inconsistent across events; conflict diagnostic added. Categories 2–5 are not included in the contract. |
 | items.item_variant | STRING | Item descriptive attribute. | Nullable, retained in staging/intermediate only. |
-| items.price / items.price_in_usd | NUMERIC after safe cast | Item price fields retained in staging/intermediate. | Nullable; not exposed in the six marts; price-band analysis is not supported by this contract. |
+| items.price / items.price_in_usd | FLOAT64 source → NUMERIC staged | Item price fields retained in staging/intermediate. | Nullable; not exposed in the six marts; price-band analysis is not supported by this contract. |
 | items.quantity | INT64 after safe cast | Units sold in the product mart. | Null quantity is excluded from SUM; negative quantity fails DQ. |
-| items.item_revenue_in_usd | NUMERIC after safe cast | Product-level item revenue. | Nullable; not inferred from purchase event revenue. |
+| items.item_revenue_in_usd | FLOAT64 source → NUMERIC staged | Product-level item revenue. | Nullable; not inferred from purchase event revenue. |
 | ecommerce.transaction_id | STRING | Canonical transaction identifier on purchase event. | Null/blank transaction ID does not create a transaction. |
 | ecommerce.total_item_quantity | INT64 after safe cast | Event-level quantity audit field. | Not used as substitute for sum of canonical item quantities. |
-| ecommerce.purchase_revenue_in_usd | NUMERIC after safe cast | Gross purchase revenue at event/transaction grain. | Nullable; one canonical event per transaction ID. Never aggregate after item UNNEST. |
-| ecommerce.purchase_revenue | NUMERIC after safe cast | Gross purchase revenue in source currency. | Currency determined by source currency field. Kept separate from USD. |
-| ecommerce.refund_value_in_usd | NUMERIC after safe cast | Refund QA only. | Not subtracted from gross purchase revenue. |
-| ecommerce.refund_value | NUMERIC after safe cast | Refund QA only in source currency. | Not subtracted from gross purchase revenue. |
+| ecommerce.purchase_revenue_in_usd | FLOAT64 source → NUMERIC staged | Gross purchase revenue at event/transaction grain. | Nullable; one canonical event per transaction ID. Never aggregate after item UNNEST. |
+| ecommerce.purchase_revenue | FLOAT64 source → NUMERIC staged | Gross purchase revenue in source currency. | Currency determined by source currency field. Kept separate from USD. |
+| ecommerce.refund_value_in_usd | FLOAT64 source → NUMERIC staged | Refund QA only. | Not subtracted from gross purchase revenue. |
+| ecommerce.refund_value | FLOAT64 source → NUMERIC staged | Refund QA only in source currency. | Not subtracted from gross purchase revenue. |
 | device.category | STRING | Session/device grouping. | Nullable dimension retained as NULL. |
 | device.operating_system | STRING | Session/device grouping. | Nullable dimension retained as NULL. |
 | device.web_info.browser | STRING | Session/device grouping. | Nullable dimension retained as NULL. |

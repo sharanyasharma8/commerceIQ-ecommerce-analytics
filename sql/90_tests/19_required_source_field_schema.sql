@@ -1,8 +1,8 @@
--- Verify all source field paths referenced by staging are present in every daily table.
--- Metadata-only check: no event payload scan.
+-- Verify all source field paths referenced by staging/profiling exist in every daily table.
+-- Metadata-only check: no event payload scan. No rows means all required paths are present.
 WITH daily_tables AS (
   SELECT COUNT(DISTINCT table_name) AS daily_table_count
-  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.TABLES`
+  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.TABLES\`
   WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
 ),
 required_fields AS (
@@ -16,6 +16,8 @@ required_fields AS (
     'event_params.key',
     'event_params.value.int_value',
     'event_params.value.string_value',
+    'event_params.value.float_value',
+    'event_params.value.double_value',
     'ecommerce.transaction_id',
     'ecommerce.total_item_quantity',
     'ecommerce.purchase_revenue_in_usd',
@@ -43,7 +45,7 @@ field_coverage AS (
   SELECT
     field_path,
     COUNT(DISTINCT table_name) AS tables_with_field
-  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
+  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS\`
   WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
   GROUP BY field_path
 )
