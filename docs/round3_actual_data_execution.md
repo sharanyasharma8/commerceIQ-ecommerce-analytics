@@ -34,7 +34,7 @@ The Account 2 implementation consumes the exact v1.0 product fields:
 
 Those fields remain distinct from daily event-count fields `product_view_events`, `add_to_cart_events`, and `purchase_events`. Product counts are item-row counts; the contract does not publish a denominator-aligned product add-to-cart conversion rate, product price or price band.
 
-SQL-owned funnel, cohort-retention and device purchase-conversion rates pass through unchanged. The final Python implementation also checks each rate against its published numerator/denominator within a 0.0002 tolerance; it raises an explicit error on mismatch instead of replacing the SQL value. Cohort and device calculations keep their source grains. Product mart row counts are product IDs, not daily event or session counts.
+SQL-owned funnel, cohort-retention and device purchase-conversion rates pass through unchanged. The first three funnel measures are stage-reach ratios, not probabilities: because stage session sets are not guaranteed to be nested, their ratios may exceed 1. The final Python implementation checks each rate against its published numerator/denominator within a 0.0002 tolerance; it applies a 0–1 bound only to true subset ratios (cohort retention and purchase sessions / all sessions), and raises on mismatches instead of replacing SQL values. Cohort and device calculations keep their source grains. Product mart row counts are product IDs, not daily event or session counts.
 
 The seven-day report requires complete seven-date and metric-value coverage before publishing period totals or means. Daily SQL AOV is averaged only when all seven AOV values exist; no weighted weekly AOV is inferred because the denominator is absent from v1.0.
 
