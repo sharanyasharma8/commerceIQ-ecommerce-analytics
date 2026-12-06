@@ -144,6 +144,8 @@ Review every result set. A green SQL execution status confirms that a statement 
 
 Install the package and development tools. The complete Windows PowerShell route, including direct BigQuery access and CSV/Parquet exports, is documented in [the source execution guide](docs/source_data_execution.md).
 
+For the complete Windows PowerShell route, including direct BigQuery access and CSV/Parquet exports, see [the source data execution guide](docs/source_data_execution.md).
+
 Install the package and development tools:
 
 ```bash
@@ -200,7 +202,8 @@ Authenticate through the native Google BigQuery connector, refresh all six table
 
 - The BigQuery warehouse build has completed successfully in the configured Sandbox project.
 - The combined SQL profiling and validation scripts are committed. The latest source profiling and strengthened validation results must be executed and reviewed before data-quality sign-off.
-- The Python test suite runs on Python 3.10, 3.11 and 3.12. Fixture-based tests and command-line smoke checks cover the analytical methods and reports.
-- The Power BI source validator checks the six mart schemas, date dimensions, relationships, measures, pages and visual definitions. Power BI Desktop refresh, DAX execution, numeric reconciliation, rendering and PBIX export remain separate runtime checks.
+- **Python CI:** 58 tests passed on Python 3.10, 3.11 and 3.12. Ruff, compilation, report-generation smoke tests, the simulated experiment command and optional BigQuery dependency installation passed in [the verified run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47689844864).
+- **Power BI source validation:** 671 checks passed across the 66-column contract, six mart schemas, two date dimensions, four relationships, 43 explicit measures, four pages and 36 visuals in [the verified run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47689766988).
+- **Runtime acceptance still open:** the latest BigQuery profiling and data-quality result sets need review. Power BI Desktop refresh, DAX execution, numerical reconciliation, rendered screenshots and PBIX export have not been completed.
 
 No runtime result is substituted with a fixture value, estimate or manually invented screenshot.
