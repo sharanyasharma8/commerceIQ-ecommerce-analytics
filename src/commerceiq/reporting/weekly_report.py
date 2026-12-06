@@ -201,6 +201,7 @@ def build_weekly_report(
 
     funnel_observation = "No funnel rows were supplied."
     funnel_section = "No funnel output supplied."
+    funnel_coverage = "No funnel date coverage is available."
     funnel_rows = pd.DataFrame()
     if funnel_performance is not None and not funnel_performance.empty:
         funnel_date = col("event_date")
@@ -209,6 +210,14 @@ def build_weekly_report(
         funnel_dates = pd.to_datetime(funnel_performance[funnel_date], errors="raise").dt.normalize()
         funnel_rows = funnel_performance.loc[funnel_dates.between(start, end)].copy()
         if not funnel_rows.empty:
+            in_period_dates = pd.DatetimeIndex(
+                pd.to_datetime(funnel_rows[funnel_date], errors="raise").dt.normalize().drop_duplicates().sort_values()
+            )
+            funnel_coverage = (
+                f"Funnel source dates represented in this report: {in_period_dates.min().date()} "
+                f"to {in_period_dates.max().date()} ({len(in_period_dates)} distinct dates; "
+                f"{len(funnel_rows)} source rows)."
+            )
             # The analysis helper expects the canonical date/dimension/rate/count names.
             rename = {
                 col("event_date"): "event_date",
@@ -314,6 +323,8 @@ Where a period is incomplete, or a metric is NULL for one or more dates, the cor
 The product mart is aggregated over the available source observation window and has no event-date dimension. These are source-window product/category counts, not a seven-day slice. Product-level add-to-cart conversion and price-band fields are not in the v1.0 contract.
 
 ## Funnel and device performance
+
+{funnel_coverage}
 
 {funnel_observation}
 
