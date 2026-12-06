@@ -52,7 +52,7 @@ def read_json(path: Path):
 
 def contract_columns(source_name: str, ordinal: int) -> set[str]:
     if not CONTRACT.exists():
-        errors.append("docs/data_contract.md is missing; merge Account 1's contract first.")
+        errors.append("docs/data_contract.md is missing. Restore the canonical v1.0 data contract before running validation.")
         return set()
     source = CONTRACT.read_text(encoding="utf-8")
     # Accept both backtick-wrapped and plain-text frozen contract headings.
