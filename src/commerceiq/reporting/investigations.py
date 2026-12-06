@@ -1,4 +1,4 @@
-"""Build the three investigations from the canonical Account 1 SQL marts."""
+"""Build evidence tables and reports from the canonical Account 1 SQL marts."""
 
 from __future__ import annotations
 
@@ -26,92 +26,115 @@ def _markdown_table(frame: pd.DataFrame) -> str:
     return frame.to_markdown(index=False, floatfmt=".3f") if not frame.empty else "No rows available."
 
 
-def _normalise(frames: Mapping[str, pd.DataFrame], contract: MetricContract | None) -> dict[str, pd.DataFrame]:
+def _normalise(
+    frames: Mapping[str, pd.DataFrame], contract: MetricContract | None
+) -> dict[str, pd.DataFrame]:
     if contract is None:
         return dict(frames)
-    # Column names in the JSON are adapter aliases to the authoritative SQL contract.
-    rename = {source: logical for logical, source in contract.columns.items() if source != logical}
+    rename = {
+        source: logical
+        for logical, source in contract.columns.items()
+        if source != logical
+    }
     return {name: frame.rename(columns=rename) for name, frame in frames.items()}
 
 
-def build_product_investigation(products: pd.DataFrame, data_label: str = "Curated SQL output") -> str:
+def build_product_investigation(
+    products: pd.DataFrame, data_label: str = "Curated SQL output"
+) -> str:
     analysis = product_engagement_vs_conversion(products)
     category = category_price_band_comparison(products)
     outliers = product_rate_outliers(products)
+    shortlist = analysis["high_engagement_lower_buyer_count"]
     corr = analysis["spearman_r"]
     p_value = analysis["spearman_p"]
     association = (
-        f"Spearman rho = {corr:.3f} (p = {p_value:.4g}; n = {analysis['n_products']})."
+        f"Spearman rho between item-row product views and add-to-cart events is "
+        f"{corr:.3f} (p = {p_value:.4g}; n = {analysis['n_products']})."
         if corr is not None
-        else "Association not calculated because fewer than three valid products were available."
+        else "A rank association could not be estimated (fewer than three non-constant product rows)."
+    )
+    purchase_cols = [
+        column for column in
+        ["product_id", "product_name", "category", "product_view_events",
+         "add_to_cart_events", "purchase_events", "product_view_users",
+         "buyer_users", "units_sold", "item_revenue_usd"]
+        if column in analysis["products"].columns
+    ]
+    top_products = analysis["products"][purchase_cols].head(10)
+    price_note = (
+        "The supplied mart includes a price-band field; the table is split by category and price band."
+        if analysis["price_band_available"]
+        else "The v1.0 product mart does not contain price or price-band fields. A price-band pattern cannot be tested from this contract."
     )
     rate_note = (
-        "A source add-to-cart rate field was present in the supplied extract."
+        "The supplied extract contains an add-to-cart-rate column."
         if analysis["conversion_rate_available"]
-        else "The Account 1 v1.0 product mart does not publish a product-level add-to-cart conversion rate. "
-             "Python therefore reports SQL-provided item-row event counts and does not invent a denominator or KPI."
+        else "The v1.0 product mart does not publish a product-level add-to-cart conversion rate. No rate or denominator is reconstructed."
     )
-    price_note = (
-        "A price-band field was supplied, so category and price-band summaries are shown."
-        if "price_band" in products.columns
-        else "Price band is not a column in the Account 1 v1.0 product mart; price-band comparison is unavailable "
-             "until the SQL contract publishes a price-band field."
-    )
-    return f"""# Investigation 1 — Product engagement versus add-to-cart activity
+    return f"""# Investigation A — Product engagement versus purchasing activity
 
-**Data label:** {data_label}
+**Data provenance:** {data_label}
 
 ## Business question
 
-Do products with more item-level product-view engagement also show more add-to-cart activity, and which products warrant review?
+Which products and categories attract product-view engagement but show comparatively weaker downstream cart and purchasing activity?
 
 ## Initial observation
 
 {association}
 
+The descriptive high-engagement / lower-buyer-count screen identifies **{len(shortlist)} of {analysis['n_products']} products** at or above the median product-view event count and at or below the median buyer-user count.
+
 ## Hypothesis
 
-Products with more product-view item events tend to exhibit more add-to-cart item events. This is a descriptive association, not a causal effect or a conversion-rate estimate.
+High product-view engagement does not necessarily translate into proportionate add-to-cart or purchasing activity. Products with higher exposure but lower buyer counts warrant diagnostic review; this is not a causal conversion claim.
 
 ## Data used
 
-Account 1 `mart_product_performance`: product identity/category, product-view and add-to-cart item-event counts, and distinct product-view/buyer user counts where present. **Data provenance:** {data_label}.
+Account 1 mart_product_performance at one row per non-null product_id: item-row product-view, add-to-cart and purchase event counts; product-view and buyer user counts; units and item revenue where populated.
 
 ## Analytical method
 
-- Compare the Spearman rank association between source `product_view_events` and `add_to_cart_events`.
-- Rank products by source add-to-cart event count and flag robust MAD outliers.
-- Summarise event counts by category and price band only when a price-band field is actually supplied.
+- Compare the rank association between the two SQL-provided item-event counts.
+- Rank products by source event counts and inspect buyer-user and purchase-event counts alongside engagement.
+- Screen for high-engagement products with lower buyer-user counts using the explicit median-based shortlist.
+- Compare medians of the published count and value fields by category. Price-band comparisons are made only if an actual source field exists.
 
 ## Numerical results
 
 {association}
 
-Valid products: {analysis['n_products']}. MAD-screened add-to-cart event outliers: {len(outliers)}.
+Products included: **{analysis['n_products']}**. High-engagement/lower-buyer shortlist: **{len(shortlist)}**. Robust count outliers: **{len(outliers)}**.
 
-### Highest add-to-cart event counts
+### Highest-engagement products and observed purchasing fields
 
-{_markdown_table(analysis['products'].head(10))}
+{_markdown_table(top_products)}
 
-### Category / price-band summary
+### High-engagement / lower-buyer diagnostic shortlist
+
+{_markdown_table(shortlist[purchase_cols]) if not shortlist.empty else "No products met the descriptive median-screen criteria."}
+
+### Category and available price-band summary
 
 {_markdown_table(category)}
 
-## Contract coverage and data-quality caveats
+## Data-quality and contract caveats
 
 - {rate_note}
 - {price_note}
-- Product views and add-to-cart counts are item-row event counts; they are not user-level conversion denominators.
-- The source contract retains missing financial values as NULL and defines product rows only for non-null product identifiers.
-- Product counts can be confounded by availability, price, category mix, traffic source and visitor intent.
+- Product view, cart and purchase event columns are item-row counts; user columns are distinct user counts. These are different grains and must not be divided to manufacture a rate.
+- The source mart excludes rows without a product identifier. Its values are aggregated over the full source observation window, not a seven-day slice.
+- The mart has no stock/availability, product price, traffic-source or visitor-intent dimensions.
+- A rank correlation describes count co-movement across products and can be dominated by product popularity; it is not evidence of causal effect.
 
 ## Business interpretation
 
-The association identifies products with high engagement and high or low absolute cart activity, but it cannot establish a product-level probability of carting. Do not interpret the rank correlation as a conversion lift.
+Use the source counts to find product/category groups where engagement is comparatively strong but observed buyer and purchase counts are weaker. The current contract cannot establish a product-level conversion probability or a price-band explanation.
 
-## Practical recommendation
+## Recommendation
 
-Use high-exposure products with unusually low cart-event volumes as a diagnostic shortlist. Review stock, pricing, variants and traffic mix. For a conversion-rate decision, first request a denominator-aligned product KPI in the shared SQL contract or use a separately specified experiment.
+Prioritise the high-engagement/lower-buyer shortlist for checks of availability, product content, price and traffic composition. Do not claim conversion underperformance until a denominator-aligned product KPI and the missing price/stock attributes are available in the shared SQL contract.
 """
 
 
@@ -127,35 +150,50 @@ def build_device_investigation(
         else None
     )
     rates = [
-        "view_to_cart_rate", "cart_to_checkout_rate", "checkout_to_purchase_rate",
+        "view_to_cart_rate",
+        "cart_to_checkout_rate",
+        "checkout_to_purchase_rate",
         "session_purchase_conversion_rate",
     ]
-    present = [column for column in rates if column in comparison]
+    present = [column for column in rates if column in comparison.columns]
+    stage_extremes: list[str] = []
     if len(comparison) >= 2 and present:
-        stage_extremes = []
         for column in present:
-            high_idx = comparison[column].idxmax()
-            low_idx = comparison[column].idxmin()
+            valid = comparison.loc[comparison[column].notna()]
+            if len(valid) < 2:
+                continue
+            high = valid.loc[valid[column].idxmax()]
+            low = valid.loc[valid[column].idxmin()]
+            gap_pp = (float(high[column]) - float(low[column])) * 100
             stage_extremes.append(
-                f"{column}: highest {comparison.loc[high_idx, 'device_category']} "
-                f"({comparison.loc[high_idx, column]:.1%}); lowest "
-                f"{comparison.loc[low_idx, 'device_category']} ({comparison.loc[low_idx, column]:.1%})"
+                f"- **{column}:** {high['device_category']} highest at {high[column]:.1%}; "
+                f"{low['device_category']} lowest at {low[column]:.1%} "
+                f"(descriptive median gap {gap_pp:.2f} percentage points)"
             )
-        initial = "\n".join(f"- {line}" for line in stage_extremes)
-    else:
-        initial = "Insufficient device categories or stage rates for a comparison."
+    initial = (
+        "\n".join(stage_extremes)
+        if stage_extremes
+        else "Insufficient non-null device groups to compare at least two categories."
+    )
     performance_table = (
         _markdown_table(device_detail)
         if device_detail is not None
-        else "The `mart_device_performance` output was not supplied."
+        else "The mart_device_performance output was not supplied."
     )
-    return f"""# Investigation 2 — Device-level shopping funnel differences
+    dates = pd.to_datetime(funnel["event_date"], errors="coerce")
+    date_window = (
+        f"{dates.min().date().isoformat()} to {dates.max().date().isoformat()}"
+        if dates.notna().any()
+        else "not available"
+    )
 
-**Data label:** {data_label}
+    return f"""# Investigation B — Device-level shopping funnel differences
+
+**Data provenance:** {data_label}
 
 ## Business question
 
-At which shopping-funnel stages do session-based rates differ by device, and where should the journey be investigated?
+How does session progression from product view to cart, checkout and purchase differ across device categories?
 
 ## Initial observation
 
@@ -163,113 +201,154 @@ At which shopping-funnel stages do session-based rates differ by device, and whe
 
 ## Hypothesis
 
-One or more device categories may have weaker conversion at particular funnel transitions, indicating potential journey friction that merits investigation.
+One or more device categories may have weaker progression at a particular transition. That pattern may indicate journey friction, but aggregate device differences can also reflect visitor mix and event coverage.
 
 ## Data used
 
-Account 1 `mart_funnel_performance` and `mart_device_performance`: event date, device/OS/browser dimensions, funnel session counts and SQL-defined transition rates, plus device sessions, users, transactions, revenue, AOV and purchase conversion. **Data provenance:** {data_label}.
+- Account 1 mart_funnel_performance, one row per event date/device/operating-system/browser, with source session counts and four SQL-defined transition rates.
+- Account 1 mart_device_performance, one row per device/operating-system/browser, with sessions, active users, purchase sessions, transactions, purchasers, gross revenue, AOV and purchase-conversion rate.
+
+Funnel date coverage in the supplied extract: **{date_window}**.
 
 ## Analytical method
 
-- Preserve the four SQL-defined rates: view-to-cart, cart-to-checkout, checkout-to-purchase and session purchase conversion.
-- Compare the median of source-row SQL-provided funnel rates by device. This is a descriptive median, not a re-aggregated or adjusted rate.
-- Display the dedicated device mart at its published device/OS/browser grain; do not sum or average ratios across unlike denominators.
-- Keep source session and stage denominators available for a follow-up weighted analysis in the warehouse.
+- Preserve view-to-cart, cart-to-checkout, checkout-to-purchase and session purchase-conversion rates as supplied by SQL.
+- Compare the median source-row rate by device; show source row counts and the sum of disjoint source-row session counts as sample context.
+- Display the device performance mart at its published dimension grain. Do not rebuild any SQL-owned ratio by averaging or dividing values in Python.
+- Report observed percentage-point gaps descriptively. No statistical significance is claimed from aggregate mart rows.
 
 ## Numerical results
 
-### Median SQL stage rates across source rows by device
+### Median SQL stage rates and sample context by device
 
 {_markdown_table(comparison)}
 
-### Device performance mart (source grain)
+### Device performance mart
 
 {performance_table}
 
-### Funnel source rows and denominators
+## Data-quality and coverage caveats
 
-{_markdown_table(funnel.head(30))}
-
-## Data-quality caveats
-
-- The rates are session-based, and a session can reach several stages; the stage counts are not mutually exclusive.
-- A device row is grouped by date, device category, operating system and browser in the source mart.
-- The device mart separately reports session/device transaction attribution; purchases without an identified session cannot be attributed to a device.
-- Traffic source, geography, returning status and consent/measurement loss may confound raw device comparisons.
-- Medians across source rows are descriptive and must not be read as the full-window conversion rate.
+- Funnel counts are session-based. A session can reach several stages, so stage counts are not mutually exclusive.
+- Sessions missing either user_pseudo_id or ga_session_id are excluded from identified-session funnel counts.
+- Purchases without a fully identified session can remain in transaction and daily marts but cannot be assigned to a device session.
+- The marts do not expose the missing-identifier coverage denominator. Run Account 1's identifier profiling query to quantify that loss before interpreting device gaps as population-wide.
+- Source-row medians are descriptive across date/OS/browser rows. The summed session counts provide scale context, not a significance test or adjusted device effect.
+- Traffic source, geography, new/returning status, consent and measurement loss may confound device comparisons.
 
 ## Business interpretation
 
-Use the matrix to locate the stage transition and device segment with relatively low source rates. Confirm like-for-like date coverage and denominators before interpreting gaps as experience problems.
+The table identifies where source-defined funnel transitions and device outcomes differ. It does not isolate the causal effect of device type or distinguish UX friction from differences in who uses each device.
 
-## Practical recommendation
+## Recommendation
 
-Investigate the largest device-by-stage gaps first. Validate event instrumentation and source denominators, then inspect the affected journey before proposing a controlled UX change.
+Inspect the largest like-for-like device-stage gaps after checking source row counts, date coverage and identifier coverage. Validate the event sequence and the affected device journey before proposing a controlled UX change.
 """
 
 
+def _cohort_age_comparison(cohorts: pd.DataFrame) -> pd.DataFrame:
+    """Compare source retention values only at the same observed cohort age."""
+    rates = cohorts.dropna(subset=["retention_rate"]).copy()
+    if rates.empty:
+        return pd.DataFrame(
+            columns=["months_since_first_purchase", "cohorts_observed",
+                     "highest_retention_cohort", "highest_retention_rate",
+                     "lowest_retention_cohort", "lowest_retention_rate"]
+        )
+    rows = []
+    for age, group in rates.groupby("months_since_first_purchase", sort=True):
+        high = group.loc[group["retention_rate"].idxmax()]
+        low = group.loc[group["retention_rate"].idxmin()]
+        rows.append(
+            {
+                "months_since_first_purchase": int(age),
+                "cohorts_observed": int(group["cohort_month"].nunique()),
+                "highest_retention_cohort": str(high["cohort_month"]),
+                "highest_retention_rate": float(high["retention_rate"]),
+                "lowest_retention_cohort": str(low["cohort_month"]),
+                "lowest_retention_rate": float(low["retention_rate"]),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def build_customer_investigation(
-    customers: pd.DataFrame, cohorts: pd.DataFrame, data_label: str = "Curated SQL output"
+    customers: pd.DataFrame,
+    cohorts: pd.DataFrame,
+    data_label: str = "Curated SQL output",
 ) -> str:
     repeat = repeat_purchase_summary(customers)
     segments = customer_segment_comparison(customers)
     retention = cohort_retention_summary(cohorts)
-    return f"""# Investigation 3 — Observed customer retention and repeat purchasing
+    age_comparison = _cohort_age_comparison(retention)
+    repeat_rows = int((pd.to_numeric(customers["frequency_transactions"]) > 1).sum())
+    repeat_share = repeat_rows / len(customers) if len(customers) else float("nan")
+    snapshot_dates = (
+        pd.to_datetime(customers["snapshot_date"], errors="coerce").dropna()
+        if "snapshot_date" in customers.columns else pd.Series(dtype="datetime64[ns]")
+    )
+    snapshot = snapshot_dates.max().date().isoformat() if not snapshot_dates.empty else "not available"
+    return f"""# Investigation C — Observed customer retention and repeat purchasing
 
-**Data label:** {data_label}
+**Data provenance:** {data_label}
 
 ## Business question
 
-What do the purchase-retention cohorts and customer RFM snapshot indicate about observed repeat purchasing, recency and monetary value?
+Which cohorts show stronger purchase retention at comparable ages, and what do observed RFM values indicate about repeat purchasing, recency and monetary value?
 
 ## Initial observation
 
-The analysis uses the SQL-defined purchase-retention curve and RFM values. Recency, frequency and monetary value are bounded by the source observation window and are not lifetime or predictive measures.
+The customer RFM snapshot contains **{len(customers)} customers**. **{repeat_rows} ({repeat_share:.1%})** have more than one observed canonical transaction in the source window. The most recent RFM snapshot date supplied is **{snapshot}**.
 
 ## Hypothesis
 
-Observed retention and purchase activity differ across cohort ages and descriptive RFM groups; comparing mature cohorts at equivalent ages may identify areas for lifecycle follow-up.
+Observed repeat purchasing and retention vary across cohorts and RFM profiles. Comparing cohorts at the same number of months since first purchase avoids treating newer, less mature cohorts as directly comparable to older cohorts.
 
 ## Data used
 
-Account 1 `mart_customer_cohorts` and `mart_customer_rfm`. Cohorts provide cohort/activity months, months since first purchase, cohort customers, retained customers and SQL retention rate. RFM provides snapshot date, recency days, transaction frequency and observed monetary value. **Data provenance:** {data_label}.
+- Account 1 mart_customer_cohorts: cohort/activity months, cohort age, cohort size, retained customers and SQL-defined purchase-retention rate.
+- Account 1 mart_customer_rfm: customer key/type, snapshot date, purchase recency, transaction frequency, observed monetary value and AOV.
 
 ## Analytical method
 
-- Preserve the SQL retention rate by cohort and months since first purchase.
-- Summarise repeat purchases using the descriptive rule `frequency_transactions > 1`.
-- Compare transparent frequency and recency bands. Frequency bands are single (1), repeat (2–3), and frequent (4+); recency bands are recent (0–30 days), cooling (31–60 days), and lapsed (>60 days).
-- Report median monetary value as observed-period RFM monetary value, not customer lifetime value.
+- Preserve the SQL retention rate and compare only cohorts at the same months_since_first_purchase.
+- Summarise repeat customers with the descriptive rule frequency_transactions > 1.
+- Compare transparent descriptive frequency (single 1, repeat 2–3, frequent 4+) and recency (recent 0–30, cooling 31–60, lapsed >60 day) bands.
+- Report monetary values only for the observed source window; do not extrapolate lifetime value.
 
 ## Numerical results
 
-### Cohort retention rows
+### Cohort retention values as supplied by SQL
 
 {_markdown_table(retention)}
+
+### Cohort comparison at equal observed age
+
+{_markdown_table(age_comparison)}
 
 ### Repeat-purchase groups
 
 {_markdown_table(repeat)}
 
-### Descriptive RFM segment comparison
+### Descriptive RFM groups
 
 {_markdown_table(segments)}
 
-## Data-quality caveats
+## Data-quality and maturity caveats
 
-- The cohort mart includes rows where at least one cohort customer purchased in an activity month; absent later rows represent no observed retained purchase.
-- Newer cohorts are right-censored and should be compared at equivalent cohort ages.
-- Customers use `user_id` when present, otherwise `user_pseudo_id`; this fallback does not guarantee cross-device identity stitching.
-- RFM values are descriptive of the current sample window, not lifetime behaviour or predicted future value.
-- Monetary values can remain NULL when all canonical transaction revenue values are missing.
+- The cohort mart contains a row only when at least one customer in that cohort purchased in that activity month. An absent later row represents no observed retained purchase, but the current output is not a complete zero-filled cohort matrix.
+- Cohorts are right-censored at the end of the observation window. Compare only equal cohort ages shown in the age comparison.
+- Customer identity uses user_id when present and otherwise user_pseudo_id; this is not guaranteed cross-device identity stitching.
+- Recency, frequency, monetary value and AOV are bounded by the historical source window. They are not lifetime or predictive measures.
+- Monetary value can be NULL where the canonical transaction revenue is unavailable; medians use observed non-null values.
 
 ## Business interpretation
 
-Compare mature cohorts at equal ages. The RFM bands help organise follow-up by observed frequency and recency, but they are descriptive groups rather than causal explanations or a source-defined segment KPI.
+The same-age retention table highlights which cohorts have comparatively stronger observed repeat purchasing. The RFM group summaries show how observed purchase frequency, recency and monetary value vary together, without implying those labels are SQL-defined or causal segments.
 
-## Practical recommendation
+## Recommendation
 
-Prioritise cohorts with weaker retention at comparable ages and customers with long observed recency for a lifecycle review. Any intervention should be evaluated with a separately randomised test and pre-registered purchase/revenue guardrails.
+Review retention differences between cohorts at equal ages and assess whether the weaker observed groups are also represented in longer-recency RFM bands. Treat these as lifecycle investigation candidates; evaluate any intervention with a separate, pre-registered experiment.
 """
 
 
@@ -279,7 +358,7 @@ def write_investigation_reports(
     data_label: str = "Curated SQL output",
     contract: MetricContract | None = None,
 ) -> list[Path]:
-    """Build all three investigations from Account 1's curated SQL frames."""
+    """Build all three investigations from non-empty curated SQL mart frames."""
     required = {
         "product_performance", "funnel_performance", "device_performance",
         "customer_rfm", "customer_cohorts",
@@ -287,9 +366,13 @@ def write_investigation_reports(
     missing = required - set(frames)
     if missing:
         raise ValueError(f"Missing investigation inputs: {sorted(missing)}")
+    empty = sorted(name for name in required if frames[name].empty)
+    if empty:
+        raise ValueError(
+            f"Investigation inputs returned no rows: {empty}. "
+            "Check source date coverage and whether the curated marts have been materialised."
+        )
     normalised = _normalise(frames, contract)
-    root = Path(output_dir)
-    root.mkdir(parents=True, exist_ok=True)
     outputs = {
         "01_product_engagement_vs_conversion.md": build_product_investigation(
             normalised["product_performance"], data_label
@@ -301,9 +384,11 @@ def write_investigation_reports(
             normalised["customer_rfm"], normalised["customer_cohorts"], data_label
         ),
     }
+    root = Path(output_dir)
+    root.mkdir(parents=True, exist_ok=True)
     paths = []
-    for name, content in outputs.items():
+    for name, report in outputs.items():
         target = root / name
-        target.write_text(content, encoding="utf-8")
+        target.write_text(report, encoding="utf-8")
         paths.append(target)
     return paths
