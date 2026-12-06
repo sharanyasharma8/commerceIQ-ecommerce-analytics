@@ -268,6 +268,7 @@ WHERE
     'collected_traffic_source.manual_medium',
     'session_traffic_source_last_click.cross_channel_campaign.source',
     'session_traffic_source_last_click.cross_channel_campaign.medium',
+    'session_traffic_source_last_click.manual_campaign.source',
     'session_traffic_source_last_click.manual_campaign.medium'
   )
 ORDER BY field_scope, field_inventory.field_path;
@@ -334,6 +335,14 @@ coverage AS (
   UNION ALL
   SELECT 'session_traffic_source_last_click.cross_channel_campaign.medium', COUNT(*),
          COUNTIF(session_last_click_medium IS NOT NULL)
+  FROM event_rows
+  UNION ALL
+  SELECT 'session_traffic_source_last_click.manual_campaign.source', COUNT(*),
+         COUNTIF(session_manual_source IS NOT NULL)
+  FROM event_rows
+  UNION ALL
+  SELECT 'session_traffic_source_last_click.manual_campaign.medium', COUNT(*),
+         COUNTIF(session_manual_medium IS NOT NULL)
   FROM event_rows
   UNION ALL
   SELECT 'items.item_category (primary category)', COUNT(*), COUNTIF(item_category IS NOT NULL)
