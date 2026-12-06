@@ -22,7 +22,10 @@ def main() -> None:
         args.source,
         contract,
         input_dir=args.input_dir,
-        required=["product_performance", "funnel_performance", "customer_rfm", "customer_cohorts"],
+        required=[
+            "product_performance", "funnel_performance", "device_performance",
+            "customer_rfm", "customer_cohorts",
+        ],
     )
     paths = write_investigation_reports(
         frames,
