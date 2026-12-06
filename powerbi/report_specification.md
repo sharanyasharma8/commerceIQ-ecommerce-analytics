@@ -17,9 +17,9 @@ Interpretation boundaries: The date slicer filters Daily KPIs and Funnel. Mean D
 
 Slicers: Product category and brand.
 
-Visuals: Product-view ranking by product; category item-revenue comparison; product detail table keyed by Product ID with product views, add-to-cart item rows, purchased item rows, product-user conversion, item revenue and units sold. The conversion ratio is only displayed at the single-Product-ID detail grain.
+Visuals: Product-view ranking by product; category item-revenue comparison; product detail table keyed by Product ID with product views, add-to-cart item rows, purchased item rows, the buyer-to-viewer user ratio, item revenue and units sold. The conversion ratio is only displayed at the single-Product-ID detail grain.
 
-Interpretation boundaries: Product performance is an observed-window snapshot; it has no event-date column. The mart contract has no item price or unit-price field, so price-band comparisons are not available. Product conversion is buyer_users / product_view_users for one product_id; the measure returns BLANK at multi-product/category totals because unique pseudonymous users may appear in several product rows.
+Interpretation boundaries: Product performance is an observed-window snapshot; it has no event-date column. The mart contract has no item price or unit-price field, so price-band comparisons are not available. The buyer-to-viewer user ratio is buyer_users / product_view_users for one product_id; the measure returns BLANK at multi-product/category totals because unique pseudonymous users may appear in several product rows.
 
 ## Page 3 — Customer Intelligence
 
