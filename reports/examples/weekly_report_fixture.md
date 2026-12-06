@@ -25,12 +25,12 @@
 
 Footwear has the highest median product-level add-to-cart item-row count (220.5 across 2 products).
 
-| category    |   product_count |   median_product_view_item_rows |   median_add_to_cart_item_rows |
-|:------------|---------------:|--------------------------------:|-------------------------------:
-| Footwear    |          2 |                       980.00 |                      220.50 |
-| Apparel     |          2 |                      1115.00 |                      154.50 |
-| Accessories |          2 |                       575.00 |                      107.50 |
-| Home        |          2 |                       800.00 |                       88.00 |
+| category    |   product_count |   median_product_view_item_rows |   median_add_to_cart_item_rows |   median_purchase_item_rows |   median_buyer_users |   median_units_sold |   median_item_revenue_usd |
+|:------------|---------------:|--------------------------------:|-------------------------------:|-----------------------------:|---------------------:|--------------------:|--------------------------:|
+| Footwear    |              2 |                          980.00 |                         220.50 |                       100.00 |                92.50 |              104.00 |                  10260.00 |
+| Apparel     |              2 |                         1115.00 |                         154.50 |                        58.50 |                53.00 |               60.00 |                   3060.00 |
+| Accessories |              2 |                          575.00 |                         107.50 |                        47.00 |                44.50 |               49.50 |                   3700.00 |
+| Home        |              2 |                          800.00 |                          88.00 |                        35.00 |                33.00 |               36.50 |                   1165.00 |
 
 The v1.0 product mart publishes product-view, add-to-cart, and purchase item-row counts plus distinct user counts, but no product-level add-to-cart rate or price band. Absolute item-row counts are not a conversion probability; no product conversion rate or price band is inferred in Python.
 
