@@ -3,6 +3,7 @@ name: SQL source validation
 on:
   push:
     branches:
+      - main
       - feature/sql-foundation
   pull_request:
     branches:
