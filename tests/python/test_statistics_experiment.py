@@ -1,7 +1,6 @@
 import numpy as np
 import pandas as pd
 import pytest
-from scipy.stats import fisher_exact
 
 from commerceiq.contracts import MetricContract
 from commerceiq.experimentation.evaluation import (
