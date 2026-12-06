@@ -23,15 +23,23 @@ def require_non_null(frame: pd.DataFrame, columns: Iterable[str], frame_name: st
 
 
 def require_non_negative(
-    frame: pd.DataFrame, columns: Iterable[str], frame_name: str = "input"
+    frame: pd.DataFrame,
+    columns: Iterable[str],
+    frame_name: str = "input",
+    *,
+    allow_null: bool = False,
 ) -> None:
     require_columns(frame, columns, frame_name)
     invalid: dict[str, int] = {}
     for column in columns:
         values = pd.to_numeric(frame[column], errors="coerce")
-        count = int((values < 0).sum() + values.isna().sum())
-        if count:
-            invalid[column] = count
+        source_missing = frame[column].isna()
+        non_numeric = values.isna() & ~source_missing
+        bad = (values < 0) | non_numeric
+        if not allow_null:
+            bad = bad | source_missing
+        if bad.any():
+            invalid[column] = int(bad.sum())
     if invalid:
         raise ValueError(f"{frame_name} contains negative or non-numeric values: {invalid}")
 
