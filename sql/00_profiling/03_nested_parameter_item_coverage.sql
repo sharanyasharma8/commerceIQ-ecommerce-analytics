@@ -2,7 +2,7 @@
 -- Parameter counts describe parameter entries, not event counts; item counts describe item rows.
 WITH source_events AS (
   SELECT *
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*\`
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
   WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
 ),
 parameter_inventory AS (

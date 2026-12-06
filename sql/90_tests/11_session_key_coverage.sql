@@ -3,13 +3,13 @@
 -- Missing source key components are reported separately as WARN.
 WITH source_sessions AS (
   SELECT DISTINCT user_pseudo_id, ga_session_id
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
   WHERE user_pseudo_id IS NOT NULL
     AND ga_session_id IS NOT NULL
 ),
 model_sessions AS (
   SELECT user_pseudo_id, ga_session_id
-  FROM \`YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions`
 ),
 source_only AS (
   SELECT user_pseudo_id, ga_session_id FROM source_sessions
@@ -52,7 +52,7 @@ missing_counts AS (
     COUNTIF(user_pseudo_id IS NULL) AS events_missing_user_pseudo_id,
     COUNTIF(ga_session_id IS NULL) AS events_missing_ga_session_id,
     COUNTIF(user_pseudo_id IS NULL OR ga_session_id IS NULL) AS events_missing_complete_session_key
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
 )
 SELECT
   source_counts.identified_source_sessions,

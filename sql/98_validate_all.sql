@@ -498,13 +498,13 @@ ORDER BY table_name, issue, column_name;
 -- Missing source key components are reported separately as WARN.
 WITH source_sessions AS (
   SELECT DISTINCT user_pseudo_id, ga_session_id
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_staging.stg_events\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
   WHERE user_pseudo_id IS NOT NULL
     AND ga_session_id IS NOT NULL
 ),
 model_sessions AS (
   SELECT user_pseudo_id, ga_session_id
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_intermediate.int_sessions\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_sessions`
 ),
 source_only AS (
   SELECT user_pseudo_id, ga_session_id FROM source_sessions
@@ -547,7 +547,7 @@ missing_counts AS (
     COUNTIF(user_pseudo_id IS NULL) AS events_missing_user_pseudo_id,
     COUNTIF(ga_session_id IS NULL) AS events_missing_ga_session_id,
     COUNTIF(user_pseudo_id IS NULL OR ga_session_id IS NULL) AS events_missing_complete_session_key
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_staging.stg_events\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
 )
 SELECT
   source_counts.identified_source_sessions,
@@ -651,17 +651,17 @@ WITH source_purchases AS (
     COUNTIF(transaction_id IS NULL) AS purchase_events_missing_transaction_id,
     COUNTIF(transaction_id IS NOT NULL) AS purchase_events_with_transaction_id,
     COUNT(DISTINCT transaction_id) AS distinct_source_transaction_ids
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_staging.stg_events\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
   WHERE event_name = 'purchase'
 ),
 source_ids AS (
   SELECT DISTINCT transaction_id
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_staging.stg_events\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
   WHERE event_name = 'purchase' AND transaction_id IS NOT NULL
 ),
 model_ids AS (
   SELECT transaction_id
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions`
 ),
 source_only AS (
   SELECT transaction_id FROM source_ids
@@ -677,7 +677,7 @@ duplicate_ids AS (
   SELECT COUNT(*) AS duplicated_transaction_ids
   FROM (
     SELECT transaction_id
-    FROM \`commerceiq-ecommerce-analytics.commerceiq_staging.stg_events\`
+    FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
     WHERE event_name = 'purchase' AND transaction_id IS NOT NULL
     GROUP BY transaction_id
     HAVING COUNT(*) > 1
@@ -687,14 +687,14 @@ model_duplicates AS (
   SELECT COUNT(*) AS duplicate_model_transaction_ids
   FROM (
     SELECT transaction_id
-    FROM \`commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions\`
+    FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions`
     GROUP BY transaction_id
     HAVING COUNT(*) > 1
   )
 ),
 model_counts AS (
   SELECT COUNT(*) AS canonical_transaction_rows
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions`
 )
 SELECT
   source_purchases.*,
@@ -726,7 +726,7 @@ CROSS JOIN model_counts;
 -- Validate RFM uniqueness/cutoff and cohort month offsets, denominators, and rates.
 WITH expected_snapshot AS (
   SELECT MAX(event_date) AS snapshot_date
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_staging.stg_events\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
 ),
 rfm AS (
   SELECT
@@ -742,7 +742,7 @@ rfm AS (
     COUNTIF(monetary_value_usd < 0 OR average_order_value_usd < 0) AS negative_rfm_financial_rows,
     COUNT(DISTINCT snapshot_date) AS distinct_snapshot_dates,
     COUNTIF(snapshot_date != expected_snapshot.snapshot_date) AS rows_with_wrong_snapshot_date
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_marts.mart_customer_rfm\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_customer_rfm`
   CROSS JOIN expected_snapshot
 ),
 cohort AS (
@@ -767,13 +767,13 @@ cohort AS (
         CAST(cohort_customers AS NUMERIC)
       )) > 0.000001
     ) AS invalid_retention_rates
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_marts.mart_customer_cohorts\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_customer_cohorts`
 ),
 cohort_denominators AS (
   SELECT COUNT(*) AS cohorts_with_inconsistent_denominators
   FROM (
     SELECT cohort_month
-    FROM \`commerceiq-ecommerce-analytics.commerceiq_marts.mart_customer_cohorts\`
+    FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_customer_cohorts`
     GROUP BY cohort_month
     HAVING COUNT(DISTINCT cohort_customers) != 1
   )
@@ -839,22 +839,22 @@ WITH item_integrity AS (
     COUNTIF(parent.event_id IS NULL) AS orphan_item_rows,
     COUNTIF(parent.item_count IS NULL) AS item_rows_with_null_parent_array_length,
     COUNTIF(item.item_offset < 0 OR item.item_offset >= parent.item_count) AS out_of_range_item_offsets
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events\` AS item
-  LEFT JOIN \`commerceiq-ecommerce-analytics.commerceiq_staging.stg_events\` AS parent
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events` AS item
+  LEFT JOIN `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events` AS parent
     ON item.event_id = parent.event_id
 ),
 duplicate_keys AS (
   SELECT COUNT(*) AS duplicate_event_item_keys
   FROM (
     SELECT event_id, item_offset
-    FROM \`commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events\`
+    FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events`
     GROUP BY event_id, item_offset
     HAVING COUNT(*) > 1
   )
 ),
 source_count AS (
   SELECT SUM(item_count) AS expected_item_rows
-  FROM \`commerceiq-ecommerce-analytics.commerceiq_staging.stg_events\`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
 )
 SELECT
   item_integrity.*,
@@ -910,9 +910,65 @@ ORDER BY absolute_difference_usd DESC, txn.transaction_id;
 -- Metadata-only check: no event payload scan. No rows means all required paths are present.
 WITH daily_tables AS (
   SELECT COUNT(DISTINCT table_name) AS daily_table_count
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.TABLES\`
-  WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}
--- =============================================================================
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.TABLES`
+  WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
+),
+required_fields AS (
+  SELECT field_path
+  FROM UNNEST([
+    'event_date',
+    'event_name',
+    'event_timestamp',
+    'user_pseudo_id',
+    'user_id',
+    'event_params.key',
+    'event_params.value.int_value',
+    'event_params.value.string_value',
+    'event_params.value.float_value',
+    'event_params.value.double_value',
+    'ecommerce.transaction_id',
+    'ecommerce.total_item_quantity',
+    'ecommerce.purchase_revenue_in_usd',
+    'ecommerce.purchase_revenue',
+    'ecommerce.refund_value_in_usd',
+    'ecommerce.refund_value',
+    'device.category',
+    'device.operating_system',
+    'device.web_info.browser',
+    'traffic_source.source',
+    'traffic_source.medium',
+    'traffic_source.name',
+    'items.item_id',
+    'items.item_name',
+    'items.item_brand',
+    'items.item_category',
+    'items.item_variant',
+    'items.price',
+    'items.price_in_usd',
+    'items.quantity',
+    'items.item_revenue_in_usd'
+  ]) AS field_path
+),
+field_coverage AS (
+  SELECT
+    field_path,
+    COUNT(DISTINCT table_name) AS tables_with_field
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
+  WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
+  GROUP BY field_path
+)
+SELECT
+  required.field_path,
+  COALESCE(coverage.tables_with_field, 0) AS tables_with_field,
+  daily_tables.daily_table_count,
+  IF(COALESCE(coverage.tables_with_field, 0) = daily_tables.daily_table_count,
+     'PASS', 'FAIL') AS status
+FROM required_fields AS required
+CROSS JOIN daily_tables
+LEFT JOIN field_coverage AS coverage USING (field_path)
+WHERE COALESCE(coverage.tables_with_field, 0) != daily_tables.daily_table_count
+ORDER BY required.field_path;
+
 -- sql/90_tests/20_duplicate_event_parameter_keys.sql
 -- =============================================================================
 -- Report event-level parameter keys appearing multiple times in one source event.
@@ -985,7 +1041,7 @@ field_coverage AS (
   SELECT
     field_path,
     COUNT(DISTINCT table_name) AS tables_with_field
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS\`
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
   WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}
 -- =============================================================================
 -- sql/90_tests/20_duplicate_event_parameter_keys.sql

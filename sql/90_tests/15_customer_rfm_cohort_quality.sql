@@ -1,7 +1,7 @@
 -- Validate RFM uniqueness/cutoff and cohort month offsets, denominators, and rates.
 WITH expected_snapshot AS (
   SELECT MAX(event_date) AS snapshot_date
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
 ),
 rfm AS (
   SELECT
@@ -17,7 +17,7 @@ rfm AS (
     COUNTIF(monetary_value_usd < 0 OR average_order_value_usd < 0) AS negative_rfm_financial_rows,
     COUNT(DISTINCT snapshot_date) AS distinct_snapshot_dates,
     COUNTIF(snapshot_date != expected_snapshot.snapshot_date) AS rows_with_wrong_snapshot_date
-  FROM \`YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_rfm\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_rfm`
   CROSS JOIN expected_snapshot
 ),
 cohort AS (
@@ -42,13 +42,13 @@ cohort AS (
         CAST(cohort_customers AS NUMERIC)
       )) > 0.000001
     ) AS invalid_retention_rates
-  FROM \`YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_cohorts\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_cohorts`
 ),
 cohort_denominators AS (
   SELECT COUNT(*) AS cohorts_with_inconsistent_denominators
   FROM (
     SELECT cohort_month
-    FROM \`YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_cohorts\`
+    FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_cohorts`
     GROUP BY cohort_month
     HAVING COUNT(DISTINCT cohort_customers) != 1
   )

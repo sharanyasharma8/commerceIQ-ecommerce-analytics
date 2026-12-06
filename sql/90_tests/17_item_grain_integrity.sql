@@ -6,22 +6,22 @@ WITH item_integrity AS (
     COUNTIF(parent.event_id IS NULL) AS orphan_item_rows,
     COUNTIF(parent.item_count IS NULL) AS item_rows_with_null_parent_array_length,
     COUNTIF(item.item_offset < 0 OR item.item_offset >= parent.item_count) AS out_of_range_item_offsets
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events\` AS item
-  LEFT JOIN \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\` AS parent
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events` AS item
+  LEFT JOIN `YOUR_GCP_PROJECT.commerceiq_staging.stg_events` AS parent
     ON item.event_id = parent.event_id
 ),
 duplicate_keys AS (
   SELECT COUNT(*) AS duplicate_event_item_keys
   FROM (
     SELECT event_id, item_offset
-    FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events\`
+    FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events`
     GROUP BY event_id, item_offset
     HAVING COUNT(*) > 1
   )
 ),
 source_count AS (
   SELECT SUM(item_count) AS expected_item_rows
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
 )
 SELECT
   item_integrity.*,
