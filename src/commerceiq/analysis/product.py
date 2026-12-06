@@ -90,8 +90,8 @@ def device_funnel_comparison(
     """Compare devices using median SQL stage rates across source rows.
 
     This is a descriptive median across source rows (date/device/OS/browser),
-    not a re-aggregated SQL KPI. Source denominators remain visible as counts in the original mart and should
-    be reviewed when interpreting differences.
+    not a re-aggregated SQL KPI. Source denominators remain available in the original mart
+    and should be reviewed when interpreting differences.
     """
     rates = rate_columns or [column for column in FUNNEL_RATE_COLUMNS if column in funnel.columns]
     require_columns(funnel, ["device_category"] + rates, "mart_funnel_performance")
