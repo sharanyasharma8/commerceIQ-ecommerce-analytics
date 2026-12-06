@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Validate the checked-in SQL build, profiler, test batch and consumer contract.
+
+This is a static repository check. It does not connect to BigQuery or execute SQL.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TICK = chr(96)
+
+MODEL_FILES = [
+    "sql/10_staging/stg_events.sql",
+    "sql/10_staging/stg_item_events.sql",
+    "sql/20_intermediate/int_sessions.sql",
+    "sql/20_intermediate/int_transactions.sql",
+    "sql/20_intermediate/int_transaction_items.sql",
+    "sql/20_intermediate/int_customer_purchases.sql",
+    "sql/20_intermediate/dim_products.sql",
+    "sql/30_marts/mart_daily_kpis.sql",
+    "sql/30_marts/mart_funnel_performance.sql",
+    "sql/30_marts/mart_product_performance.sql",
+    "sql/30_marts/mart_customer_cohorts.sql",
+    "sql/30_marts/mart_customer_rfm.sql",
+    "sql/30_marts/mart_device_performance.sql",
+]
+
+PROFILE_FILES = [
+    "sql/00_profiling/00_schema_inventory.sql",
+    "sql/00_profiling/01_event_inventory.sql",
+    "sql/00_profiling/02_identifier_coverage.sql",
+    "sql/00_profiling/03_nested_parameter_item_coverage.sql",
+    "sql/00_profiling/04_source_duplicate_rows.sql",
+]
+
+TEST_NAMES = [
+    "duplicate_transaction_ids",
+    "missing_identifiers",
+    "invalid_product_identifiers",
+    "purchase_revenue_reconciliation",
+    "event_item_multiplication",
+    "funnel_event_coverage",
+    "invalid_cohort_calculations",
+    "financial_value_checks",
+    "mart_grain_checks",
+    "mart_schema_contract",
+    "session_key_coverage",
+    "funnel_event_sequence_diagnostics",
+    "product_catalog_consistency",
+    "transaction_identifier_coverage",
+    "customer_rfm_cohort_quality",
+    "event_date_validity",
+    "item_grain_integrity",
+    "item_vs_order_revenue_diagnostic",
+    "required_source_field_schema",
+    "duplicate_event_parameter_keys",
+]
+VALIDATION_FILES = [
+    "sql/95_fixtures/fixture_event_item_grain.sql",
+    *[
+        f"sql/90_tests/{number:02d}_{name}.sql"
+        for number, name in enumerate(TEST_NAMES, start=1)
+    ],
+]
+
+errors: list[str] = []
+checks = 0
+
+
+def check(condition: bool, message: str) -> None:
+    global checks
+    checks += 1
+    if not condition:
+        errors.append(message)
+
+
+def read_text(relative_path: str) -> str:
+    path = ROOT / relative_path
+    check(path.is_file(), f"Missing required file: {relative_path}")
+    if not path.is_file():
+        return ""
+    return path.read_text(encoding="utf-8")
+
+
+def wrapper_paths(content: str) -> list[str]:
+    return re.findall(
+        r"^--\\s+(sql/[^\\s]+\\.sql)\\s*$",
+        content,
+        flags=re.MULTILINE,
+    )
+
+
+def validate_build() -> None:
+    build = read_text("sql/99_build_all.sql")
+    read_text("sql/00_setup.sql")
+
+    check(
+        wrapper_paths(build) == MODEL_FILES,
+        "Build wrapper must include all 13 model files once and in dependency order.",
+    )
+
+    targets = re.findall(
+        r"CREATE\\s+OR\\s+REPLACE\\s+TABLE\\s+"
+        + re.escape(TICK)
+        + r"([^"
+        + re.escape(TICK)
+        + r"]+)"
+        + re.escape(TICK),
+        build,
+        flags=re.IGNORECASE,
+    )
+    expected_targets = [
+        f"commerceiq-ecommerce-analytics.{dataset}.{Path(file).stem}"
+        for file in MODEL_FILES
+        for dataset in [
+            "commerceiq_staging"
+            if file.startswith("sql/10_staging/")
+            else "commerceiq_intermediate"
+            if file.startswith("sql/20_intermediate/")
+            else "commerceiq_marts"
+        ]
+    ]
+    check(len(targets) == 13, f"Expected 13 table builds, found {len(targets)}.")
+    check(
+        targets == expected_targets,
+        "Build targets do not match the 13 modular model names and destination datasets.",
+    )
+
+    schemas = re.findall(
+        r"CREATE\\s+SCHEMA\\s+IF\\s+NOT\\s+EXISTS\\s+"
+        + re.escape(TICK)
+        + r"([^"
+        + re.escape(TICK)
+        + r"]+)"
+        + re.escape(TICK),
+        build,
+        flags=re.IGNORECASE,
+    )
+    expected_schemas = [
+        "commerceiq-ecommerce-analytics.commerceiq_staging",
+        "commerceiq-ecommerce-analytics.commerceiq_intermediate",
+        "commerceiq-ecommerce-analytics.commerceiq_marts",
+    ]
+    check(
+        schemas == expected_schemas,
+        "Build wrapper must create the three configured US datasets in order.",
+    )
+
+    for file in MODEL_FILES:
+        module = read_text(file)
+        check(
+            Path(file).stem in build,
+            f"Build wrapper is missing model name {Path(file).stem}.",
+        )
+        check(
+            bool(re.search(r"CREATE\\s+OR\\s+REPLACE\\s+TABLE", module, re.IGNORECASE)),
+            f"Modular model has no CREATE OR REPLACE TABLE statement: {file}.",
+        )
+
+
+def validate_profiler() -> None:
+    profiler = read_text("sql/97_profile_all.sql")
+    paths = wrapper_paths(profiler)
+    check(
+        paths == PROFILE_FILES,
+        "Profiler wrapper must include the five source profiling files exactly once and in order.",
+    )
+
+    for file in PROFILE_FILES:
+        module = read_text(file)
+        check(Path(file).name in profiler, f"Profiler wrapper is missing {Path(file).name}.")
+        if "events_*" in module:
+            check(
+                "_TABLE_SUFFIX BETWEEN '20201101' AND '20210131'" in module,
+                f"Source profiling query has lost its fixed date-window predicate: {file}.",
+            )
+
+
+def validate_data_quality_batch() -> None:
+    validation = read_text("sql/98_validate_all.sql")
+    paths = wrapper_paths(validation)
+    check(
+        paths == VALIDATION_FILES,
+        "Validation wrapper must include the fixture and 20 standalone checks exactly once and in order.",
+    )
+
+    markers = re.findall(
+        r"^--\\s+sql/90_tests/(\\d{2})_[^\\s]+\\.sql\\s*$",
+        validation,
+        re.MULTILINE,
+    )
+    check(
+        markers == [f"{number:02d}" for number in range(1, 21)],
+        "Validation batch must contain each numbered check from 01 through 20 once.",
+    )
+
+    for file in VALIDATION_FILES:
+        read_text(file)
+        check(Path(file).name in validation, f"Validation batch is missing {Path(file).name}.")
+
+
+def validate_contract() -> None:
+    contract = read_text("docs/data_contract.md")
+    sections = list(
+        re.finditer(
+            r"^##\\s+([1-6])\\.\\s+(mart_[a-z0-9_]+)\\s*$",
+            contract,
+            flags=re.MULTILINE,
+        )
+    )
+    expected_marts = [
+        "mart_daily_kpis",
+        "mart_funnel_performance",
+        "mart_product_performance",
+        "mart_customer_cohorts",
+        "mart_customer_rfm",
+        "mart_device_performance",
+    ]
+    check(
+        [match.group(2) for match in sections] == expected_marts,
+        "The data contract must define the six marts in the published order.",
+    )
+
+    total_columns = 0
+    for index, match in enumerate(sections):
+        section_end = sections[index + 1].start() if index + 1 < len(sections) else len(contract)
+        section = contract[match.start():section_end]
+        columns = re.findall(
+            r"^\\|\\s*([a-z][a-z0-9_]*)\\s*\\|\\s*([A-Z0-9]+)\\s*\\|",
+            section,
+            flags=re.MULTILINE,
+        )
+        names = [name for name, _ in columns]
+        check(bool(columns), f"No typed columns found for {match.group(2)}.")
+        check(
+            len(names) == len(set(names)),
+            f"Duplicate column names found in {match.group(2)}.",
+        )
+        total_columns += len(columns)
+
+    check(
+        total_columns == 66,
+        f"Expected 66 contract columns across the six marts, found {total_columns}.",
+    )
+
+
+def main() -> int:
+    validate_build()
+    validate_profiler()
+    validate_data_quality_batch()
+    validate_contract()
+
+    if errors:
+        print(f"FAIL: {len(errors)} issue(s) across {checks} SQL source checks.")
+        for error in errors:
+            print(f"- {error}")
+        return 1
+
+    print(
+        f"PASS: {checks} SQL source checks; 13 model builds, "
+        "5 profilers, 20 data-quality tests and 66 contract columns."
+    )
+    print("Static repository validation only. No BigQuery query was executed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
