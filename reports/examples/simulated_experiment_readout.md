@@ -1,63 +1,88 @@
-# Simulated experiment readout - recommendation placement
+# Simulated recommendation-placement experiment
 
-**Status: SIMULATED ONLY.** The 20,000 user-level observations in this report were generated with seed 42. They are not GA4 events, actual customer behaviour or historical business performance.
+**Status: SIMULATED ONLY. No live recommendation intervention took place.**
 
-## Design
+## Scenario and design
 
-- Randomisation unit: one assignment per user_id.
-- Control cart-conversion baseline: **10.0%**.
-- Configured treatment target: **11.5%** (absolute minimum detectable effect: **1.50 percentage points**).
-- Allocation: **50% / 50%** expected.
-- Primary test: two-sided two-proportion z-test, alpha **5%**.
-- Target power: **80%**.
+- **Control:** Standard product presentation without recommendation placement.
+- **Treatment:** Product presentation with a simulated recommendation placement.
+- **Primary outcome:** Purchase conversion per assigned session.
+- **Assignment unit:** One randomized assignment per session.
+- **Random seed:** 42.
+- **Allocation:** 50% expected control and 50% expected treatment.
 
-## Assignment and power
+The scenario is hypothetical. Generated observations are not actual GA4 events or historical business results.
 
-| Measure | Result |
-|---|---:|
-| Total assigned users | 20,000 |
-| Control users | 9,938 |
-| Treatment users | 10,062 |
-| Observed treatment share | 50.31% |
-| SRM chi-square | 0.7688 |
-| SRM p-value | 0.3806 |
-| SRM flagged | No |
-| Required sample size | 6,687 per arm (13,374 total) |
-| Achieved power at configured MDE | 92.87% |
+## Baseline and assumptions
 
-No evidence of sample-ratio mismatch was detected at the 5% threshold.
+- **Baseline purchase conversion:** 2.50%.
+- **Baseline provenance:** Illustrative simulation assumption only, not an actual GA4 baseline.
+- **Assumed treatment uplift:** +0.500 percentage points. This is a simulation input, not an observed effect.
+- **Assumed treatment target:** 3.00%.
+- **Assumed mean revenue per purchase:** USD 80.00.
+- **Assumed revenue lognormal sigma:** 0.60.
+- **Significance level:** 5%, two-sided.
+- **Target statistical power:** 80%.
+- **Required sample size:** 16,759 sessions per arm, 33,518 total.
+- **Generated sample:** 40,000 sessions (19,853 control, 20,147 treatment).
+- **Achieved power at the configured effect:** 86.44%.
 
-## Primary outcome - add to cart
+## Randomization check
+
+- Expected treatment share: 50.00%.
+- Observed treatment share: 50.37%.
+- Chi-square statistic: 2.1609.
+- SRM p-value: 0.1416.
+- Sample-ratio mismatch flagged at alpha: **No**.
+
+## Primary outcome: purchase conversion
 
 | Measure | Control | Treatment |
 |---|---:|---:|
-| Add-to-cart conversion | 10.052% | 11.389% |
+| Sessions | 19,853 | 20,147 |
+| Purchase conversion | 2.44% | 2.97% |
 
-**Absolute effect:** +1.337 percentage points  
-**Relative effect:** +13.30%  
-**95% Newcombe confidence interval:** +0.480 to +2.195 percentage points  
-**Two-sided p-value:** 0.00225  
-**Cohen's h:** 0.0432
+- **Absolute difference (treatment minus control):** +0.525 percentage points.
+- **Relative lift:** +21.50%.
+- **95% Newcombe confidence interval:** +0.207 to +0.844 percentage points.
+- **Two-sided two-proportion z-test p-value:** 0.001212.
+- **Cohen's h:** 0.0324.
+- **Statistically significant at alpha:** **Yes**.
 
-**Statistical interpretation:** The uplift is statistically significant at alpha 5%; the confidence interval excludes zero.
+The simulated result is a statistically significant positive purchase-conversion uplift and reaches the configured practical-effect threshold.
 
-**Practical interpretation:** The observed +1.337 percentage-point effect is smaller than the preconfigured +1.50 percentage-point practical threshold. The experiment therefore shows statistical evidence of a positive effect, but does **not** meet the configured practical-effect threshold.
+## Secondary funnel diagnostic: add-to-cart
 
-## Guardrails
+- Control rate: 9.88%.
+- Treatment rate: 10.36%.
+- Difference: +0.481 percentage points.
+- 95% Newcombe confidence interval: -0.110 to +1.072 percentage points.
+- Two-sided p-value: 0.110558.
 
-| Guardrail | Control | Treatment | Difference | 95% confidence interval | p-value |
-|---|---:|---:|---:|---:|---:|
-| Purchase conversion | 2.395% | 2.336% | -0.059 pp | -0.482 to +0.363 pp | 0.7825 |
-| Revenue per assigned user | $1.892 | $1.754 | -$0.137 | -$0.526 to +$0.252 | 0.4895 |
+## Revenue guardrail
 
-Neither guardrail difference is statistically significant. This is not proof of equivalence or non-inferiority. Revenue is zero-inflated in the simulator; the Welch test is a simple illustrative mean guardrail, not a complete model of skewed revenue.
+- Mean revenue per assigned session, control: USD 1.95.
+- Mean revenue per assigned session, treatment: USD 2.33.
+- Difference: USD +0.38.
+- 95% Welch confidence interval: USD +0.08 to USD +0.67.
+- Welch two-sample p-value: 0.013349.
+- Test status: Welch two-sample t-test evaluated.
 
-## Conclusion
+Purchase conversion is the primary outcome and is not duplicated as a guardrail. Add-to-cart is a secondary funnel diagnostic. A non-significant revenue result is not proof of equivalence or non-inferiority. Here the simulated revenue guardrail is statistically different, which is expected to vary across generated seeds and assumptions.
 
-The simulated experiment detects a statistically significant positive add-to-cart difference. Its effect is below the configured practical threshold, and neither purchase conversion nor revenue per assigned user shows a statistically significant difference. This readout is a demonstration of the statistical pipeline only. It must not be merged into the weekly report or interpreted as a finding about the GA4 sample.
+## Interpretation and limitations
+
+- The simulated primary outcome is statistically significant and the absolute effect meets the configured threshold.
+- Treatment uplift, allocation, revenue distribution and seed are simulation settings.
+- The baseline above is an illustrative assumption. It was not read from the GA4 mart and must not be represented as an observed sample rate.
+- The simulator assumes independent session assignments. Real deployments may have repeated sessions per user, interference, exposure failures and eligibility effects.
+- The revenue test is a Welch mean comparison on a zero-inflated distribution. It is an illustrative guardrail, not a complete model of skewed ecommerce revenue.
+- A real test requires pre-registered eligibility, exposure logging, attribution windows, sample size, stopping rules and a production randomization mechanism.
+
+**No causal claim about recommendation placement is supported by this simulation.**
 
 ## Reproduction
 
-```bash
-python -m commerceiq.experimentation.evaluation --users 20000 --baseline 0.10 --mde 0.015 --seed 42 --output reports/examples/simulated_experiment.json
+```powershell
+python -m commerceiq.experimentation.evaluation --baseline 0.025 --baseline-label "Illustrative simulation assumption only, not an actual GA4 baseline" --sessions 40000 --mde 0.005 --alpha 0.05 --power 0.80 --allocation 0.50 --seed 42 --output reports\examples\simulated_experiment.json --report reports\examples\simulated_experiment_readout.md
 ```
