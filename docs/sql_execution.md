@@ -35,6 +35,17 @@ Open the file in BigQuery Studio, select the full script, and run it once using 
 
 For the current configured project `commerceiq-ecommerce-analytics`, `sql/99_build_all.sql` creates the three output datasets and builds all 13 staging/intermediate/mart tables in one GoogleSQL script. `sql/98_validate_all.sql` runs the fixture and all 20 SQL test queries as separate result sets. Both scripts target the project name embedded in their table references; replace every occurrence of that project ID before running them in another project. Review each returned result set, not only the overall query-completed status. The modular files below remain the maintainable model definitions and are suitable for independently rerunning individual stages.
 
+## Round 3 final validation of already-built tables
+
+The 13 model tables have already been materialized in the configured project. For the final quality pass, **do not rerun the build script**. Run these two files separately in BigQuery Studio with GoogleSQL and project `commerceiq-ecommerce-analytics` selected:
+
+1. `sql/97_profile_all.sql` — one multi-statement script containing the five existing source profilers. It returns five separate result sets. Review all five.
+2. `sql/98_validate_all.sql` — one multi-statement script containing the regression fixture and all 20 checks. Review every returned result set in the All results panel.
+
+Keep the BigQuery location aligned with the existing US datasets. Review the bytes-processed estimate for the two source-reconciliation checks in the validation batch. If the Sandbox reports a quota, storage, or unsupported-feature error, stop and record the exact error rather than enabling paid billing.
+
+For the release record, capture each query job ID; source event/item counts; identifier coverage; canonical transaction counts; source, transaction, and daily-mart revenue totals and differences; session/transaction key-set differences; item parent/offset results; six mart key-uniqueness outputs; live 66-column schema output; and cohort/RFM cutoff results. Record the actual result rows and classify them as PASS, FAIL, WARN, REVIEW, or UNAVAILABLE in `docs/data_quality_report.md`. An overall “Query completed” message is not data-quality acceptance.
+
 ## Build order
 
 Run with Standard SQL in the following order:
