@@ -70,7 +70,22 @@ def test_evaluator_rejects_non_simulated_or_duplicate_user_rows():
         evaluate_experiment(data)
 
 
-def test_aov_reconciliation_is_an_explicit_test_not_a_runtime_kpi():
-    # Recompute only for a test asserting SQL's published AOV matches its components.
-    result = reconcile_metric(source_value=82.0, recomputed_value=8200.0 / 100.0)
-    assert result.within_tolerance
+def test_sql_funnel_rate_reconciliation_uses_contract_numerators_and_denominators():
+    # The contract states these exact count/rate relationships. Recompute only
+    # in this reconciliation test; runtime analysis passes the SQL rates through.
+    import pandas as pd
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    funnel = pd.read_csv(root / "tests/fixtures/funnel_performance.csv")
+    checks = [
+        ("add_to_cart_sessions", "product_view_sessions", "view_to_cart_rate"),
+        ("checkout_sessions", "add_to_cart_sessions", "cart_to_checkout_rate"),
+        ("purchase_sessions", "checkout_sessions", "checkout_to_purchase_rate"),
+        ("purchase_sessions", "sessions", "session_purchase_conversion_rate"),
+    ]
+    for numerator, denominator, source_rate in checks:
+        for _, row in funnel.iterrows():
+            recomputed = row[numerator] / row[denominator]
+            result = reconcile_metric(row[source_rate], recomputed, tolerance=0.0002)
+            assert result.within_tolerance
