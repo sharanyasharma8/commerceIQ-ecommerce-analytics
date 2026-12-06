@@ -11,7 +11,7 @@
 
 This document describes the six data products currently published on main. It translates their implemented SQL contract into consumer-facing purpose, requirements, ownership, quality controls and release acceptance criteria.
 
-The six marts—not raw events, staging tables, intermediate tables or the unmerged funnel extension—are the released analytical product boundary. The six-mart v1.0 contract remains unchanged. The data source is a fixed, public, obfuscated three-month GA4 sample. Its outputs demonstrate an analytics product pattern; they are not current store performance, a representative customer census or a live operational feed.
+The six v1.0 marts—not raw events, staging tables or intermediate tables—are the published analytical baseline. An additive 14-column v1.1 funnel-segmentation mart is now implemented on main, but its focused BigQuery build and live validation remain unavailable; it is documented separately and is not treated as an accepted product. The six-mart v1.0 contract remains unchanged. The data source is a fixed, public, obfuscated three-month GA4 sample. Its outputs demonstrate an analytics product pattern; they are not current store performance, a representative customer census or a live operational feed.
 
 The exact technical definitions remain authoritative in:
 - docs/data_contract.md — six mart names, 66 fields, BigQuery types, grains and definitions.
@@ -501,27 +501,105 @@ Accept only when:
 6. Power BI device measures match SQL at the exact three-dimension grain and are labelled full-window, not date-filtered.
 7. Missing session keys and purchases not assignable to device remain visible in upstream quality reporting.
 
-## 4. Proposed funnel segmentation data product — not part of v1.0
+## 4. Additive funnel segmentation extension — implemented on main, runtime acceptance pending
 
-**Status: PROPOSED / PENDING IMPLEMENTATION ACCEPTANCE**
+**Status: IMPLEMENTED ON MAIN / PENDING RUNTIME ACCEPTANCE**
 
-**Proposed product:** mart_funnel_segment_performance  
-**Intended purpose:** add funnel stage reach comparison by event/session date, product category, device category, first-user source and first-user medium.
+This is an additive v1.1 product. It is separate from, and does not change, the six-mart v1.0 contract or its 66 columns. Its SQL implementation merged through PR #8 into main on 6 December 2026 (merge commit 9e81f0dae5e298da9b8865392915c3c2741c84cd). The extension is not yet accepted for consumer use because its focused BigQuery build and live validation result sets are unavailable.
 
-**Intended dimensions:** event_date, product_category, device_category, first_user_source, first_user_medium.
+### Product identity and business requirements
 
-**Potential consumers and decisions:** ecommerce category owners, acquisition analysts and product/device analysts could compare stage reach across these segments to prioritize category, channel or device investigations.
+| Attribute | Specification |
+|---|---|
+| Product name | Segmented Shopping Funnel Reach — mart_funnel_segment_performance (v1.1 extension) |
+| Purpose | Compare session-stage reach across product category, device and explicitly named first-user acquisition dimensions. |
+| Business problem | The six-mart v1.0 Funnel mart only exposes device/OS/browser dimensions, so consumers cannot currently compare category or first-user acquisition reach using the published v1.0 interface. |
+| Intended consumers | Ecommerce category analysts, digital acquisition analysts, product analytics, merchandising and BI consumers after release acceptance. |
+| Business questions | How many session-category pairs reach each funnel stage by date, category, device and first-user source/medium? How do the stage-reach ratios differ across those segments? |
+| Decisions supported | Prioritize category, device and first-user acquisition investigations and form follow-up hypotheses. These outputs do not attribute a session to its most recent marketing touch or prove a sequential funnel. |
+| Required dimensions | event_date, product_category, device_category, first_user_source, first_user_medium. |
+| Required metrics | sessions (session-category pairs), product_view_sessions, add_to_cart_sessions, checkout_sessions, purchase_sessions, view_to_cart_rate, cart_to_checkout_rate, checkout_to_purchase_rate and session_purchase_conversion_rate. |
+| Reporting expectations | Keep category row counts labelled as session-category pairs; disclose non-additivity across categories; retain NULL dimensions; compare stage reach, not sequential transitions. |
+| Refresh/availability | Implementation is present on main. The current data-quality report says the focused build is not executed and the 25 validation result sets are unavailable. No scheduled refresh or availability SLA is verified. |
 
-**Current status:** this product is not published on main. PR #8 (“Add product-category and first-user funnel segmentation”) is open and unmerged. PR #9 (“Complete Power BI funnel segmentation report”) is also open and targets the PR #8 branch rather than main. PR presence is proposed implementation evidence only; it does not establish merge, warehouse build, live validation, numerical reconciliation or Power BI acceptance.
+### Technical data specification
 
-**Semantic safeguards for any future version**
-- Product category attribution and session counting grain must be explicitly documented; sessions may appear in multiple categories and category totals may therefore be non-additive.
-- The field names first_user_source and first_user_medium must remain explicit. GA4 traffic_source fields are first-user acquisition fields, not session attribution.
-- Funnel counts must continue to be described as session-stage reach, not ordered transition or sequential abandonment.
-- NULL categories and acquisition/device dimensions must be retained and described.
-- The extension must be separately versioned and must not silently add fields to or change the six-mart v1.0 contract.
+**Target:** commerceiq_marts.mart_funnel_segment_performance  
+**Intermediate bridge:** commerceiq_intermediate.int_session_funnel_segments  
+**Grain / logical key:** one row per event_date × product_category × device_category × first_user_source × first_user_medium.  
+**Published extension schema:** 14 columns. This table is not part of the six-mart v1.0, 66-column contract.
 
-**Acceptance before release:** merge the implementation; execute its focused BigQuery build against the existing warehouse; run the relevant schema, grain, category/acquisition coverage and source-to-existing-funnel reconciliation queries; record actual query job IDs and result values; reconcile the Python and Power BI consumers against the same source snapshot and filter context; obtain business owner role sign-off. Until all steps are evidenced, this remains proposed/pending and must not be represented as an available dimension on the six published marts.
+| Column | BigQuery type | Definition |
+|---|---|---|
+| event_date | DATE | First observed event date for the identified session, matching the date basis of mart_funnel_performance. |
+| product_category | STRING | Primary items.item_category observed on one or more funnel-stage events in the session. NULL is retained when no primary category is available. |
+| device_category | STRING | Device category from the session's deterministic first-event attributes. |
+| first_user_source | STRING | GA4 traffic_source.source — first-user acquisition source, not session attribution. |
+| first_user_medium | STRING | GA4 traffic_source.medium — first-user acquisition medium, not session attribution. |
+| sessions | INT64 | Identified session-category pairs in the dimension segment. A session may appear in more than one product category. |
+| product_view_sessions | INT64 | Distinct session-category pairs with a view_item event associated with that category. |
+| add_to_cart_sessions | INT64 | Distinct session-category pairs with an add_to_cart event associated with that category. |
+| checkout_sessions | INT64 | Distinct session-category pairs with a begin_checkout event associated with that category. |
+| purchase_sessions | INT64 | Distinct session-category pairs with a purchase event associated with that category. |
+| view_to_cart_rate | NUMERIC | add_to_cart_sessions / product_view_sessions using SAFE_DIVIDE. |
+| cart_to_checkout_rate | NUMERIC | checkout_sessions / add_to_cart_sessions using SAFE_DIVIDE. |
+| checkout_to_purchase_rate | NUMERIC | purchase_sessions / checkout_sessions using SAFE_DIVIDE. |
+| session_purchase_conversion_rate | NUMERIC | purchase_sessions / sessions using SAFE_DIVIDE at session-category grain. |
+
+**Upstream tables and source fields**
+- GA4 events_* and commerceiq_staging.stg_events: event_date, event_timestamp, event_name, user_pseudo_id, ga_session_id, device fields, traffic_source.source and traffic_source.medium.
+- commerceiq_staging.stg_item_events: event_id and primary item_category on item rows.
+- commerceiq_intermediate.int_sessions: identified session pair, session_date, device_category, first_user_source and first_user_medium.
+- commerceiq_intermediate.int_session_funnel_segments: one identified session per primary category observed on funnel-stage events, with stage flags.
+
+**Transformation and source-to-target mapping**
+
+| Published fields | Upstream mapping / transformation |
+|---|---|
+| event_date, device_category, first_user_source, first_user_medium | int_sessions.session_date and selected first-event device/first-user attributes. |
+| product_category | Distinct event/session/category combinations from stg_events LEFT JOIN stg_item_events for view_item, add_to_cart, begin_checkout and purchase events. |
+| bridge session key and stage flags | Group by user_pseudo_id, ga_session_id and product_category; LOGICAL_OR each funnel event stage. |
+| no-category and no-stage session rows | Left join category/stage flags back to all identified int_sessions. Sessions with no category or no funnel event retain a NULL-category row. |
+| sessions and stage counts | COUNT(*) / COUNTIF stage flags on int_session_funnel_segments, grouped by the five published dimensions. |
+| four rates | SAFE_DIVIDE stage count by the immediately preceding stage reach, or purchase sessions / session-category pairs for session_purchase_conversion_rate. |
+
+**Important relationships and counting semantics**
+- A session can have multiple product_category rows. Summing sessions or stage counts across categories is not a count of unique sessions and is not additive.
+- Check 25 reconciles distinct session keys across categories to the original general funnel at event_date × device_category grain; it does not sum category rows.
+- product_category is primary item_category only. Category levels 2–5 are not substituted and product names are not used to infer category.
+- first_user_source and first_user_medium are explicitly first-user acquisition dimensions. They are not session source/medium attribution.
+- Stage counts are session-category stage reach. They do not prove event order or sequential drop-off.
+- NULL category/device/source/medium values are retained. Undefined rates remain NULL.
+
+### Data quality requirements
+
+- Completeness/coverage: execute the new profile outputs and quantify category, device and first-user source/medium coverage. Do not assume fields are populated because the field exists in the schema.
+- Validity/types: exact 14-column v1.1 schema; counts are non-negative integers; stage counts cannot exceed the segment session-category denominator; rates must match their SAFE_DIVIDE ratios. First three stage ratios are reach ratios and must not be automatically forced below 1.
+- Uniqueness: unique five-dimension mart key and unique session-category bridge key.
+- Referential integrity: every bridge row maps to an identified int_sessions pair; each category is sourced from the primary item_category of a funnel-stage event; no event/session/category duplicate multiplies counts.
+- Reconciliation: distinct sessions and each stage at event_date × device_category must match the original mart_funnel_performance when counted distinctly across categories.
+- Null handling: all five dimensions can be NULL where the source is missing; preserve a NULL category row for sessions without category; do not fabricate acquisition or category values.
+- Known limitations: category counts are non-additive; source acquisition fields are first-user, not session attributed; stage reach is not ordered transition; all measures depend on the sample's observed field coverage.
+
+### Current implementation and runtime acceptance
+
+- PR #8, “Add product-category and first-user funnel segmentation”, merged into main on 6 December 2026. Main commit: 9e81f0dae5e298da9b8865392915c3c2741c84cd.
+- PR #9, “Complete Power BI funnel segmentation report”, is open and unmerged against main. It proposes a seventh imported mart, 10 segment measures, a fifth date relationship, segment slicers/details and 39 visuals. These changes are not part of the current main Power BI report. PR source checks are not Desktop runtime evidence.
+- Required runtime sequence: run sql/97_profile_all.sql (six profiler modules, seven result sets); run sql/99_build_funnel_segment_performance.sql; run sql/98_validate_all.sql (four fixture assertions and 25 numbered tests); record the actual BigQuery job IDs and every result set.
+- Five new SQL validations are 21_funnel_segment_schema_contract.sql, 22_funnel_segment_grain.sql, 23_funnel_segment_category_nulls.sql, 24_funnel_segment_metric_checks.sql and 25_funnel_segment_reconciliation.sql.
+- Main's latest SQL CI recorded 185 static source checks across 15 model builds, six profiler modules, 25 SQL tests, 66 v1.0 columns and 14 v1.1 extension columns. The job log explicitly states that no BigQuery query was executed: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709414586.
+- Until the focused build and live test results are retained, this extension must not be described as a runtime-validated, available analytical product. Until PR #9 is merged and Power BI Desktop refresh/DAX/visual checks are completed, it must not be described as available in the released Power BI report.
+
+### Acceptance criteria
+
+Accept for consumer use only when:
+1. The focused BigQuery build succeeds and its job ID proves creation of the bridge and 14-column mart.
+2. All seven profiler outputs are reviewed and actual category/device/first-user source/medium coverage is recorded.
+3. Check 21 confirms exact 14-column types; check 22 confirms unique bridge and mart keys.
+4. Check 23 confirms category attribution and NULL-category preservation; check 24 validates counts, rates and acquisition coverage.
+5. Check 25 reconciles distinct sessions and each stage to the original general funnel at event_date × device_category grain.
+6. Python and Power BI consumers compare actual results at identical five-dimension grain and preserve session-category pair semantics.
+7. Business owner and data steward roles approve the dimension definitions, non-additivity and first-user acquisition semantics.
 
 ## 5. Cross-product release governance
 
