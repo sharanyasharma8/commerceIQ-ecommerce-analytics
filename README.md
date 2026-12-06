@@ -86,6 +86,6 @@ python -m compileall -q src scripts tests/python
 
 The automated suite uses deterministic small CSV fixtures and an injected fake BigQuery client. Tests do not require personal credentials or a cloud connection.
 
-## Round 2 source execution status
+## Round 3 actual-data completion status
 
-Actual source-backed Python investigation and weekly-report findings have **not** yet been generated. The Account 1 SQL build has now materialised all six marts in project `commerceiq-ecommerce-analytics`; its validation batch completed, but the output rows still need review. This runtime has no ADC identity and the BigQuery connector is disabled by the account administrator, so a read/export from the real marts is still required. Do not interpret the synthetic fixtures or simulated A/B experiment as GA4 evidence. Exact steps are documented in [docs/round2_source_execution_blockers.md](docs/round2_source_execution_blockers.md).
+The Python implementation, rate-to-count validation, report generators and CI checks are complete. The latest Account 1 build materialised all six marts in `commerceiq-ecommerce-analytics.commerceiq_marts`, but its newest SQL validation batch and five source-profiling queries still need execution/review. This ChatGPT runtime has no ADC credentials or `gcloud` CLI, and the BigQuery connector is disabled by the account administrator. No actual mart exports are attached, so genuine GA4 investigation and weekly reports have not been generated here. Do not interpret synthetic fixtures or the simulated A/B experiment as GA4 evidence. The direct BigQuery and Windows PowerShell CSV/Parquet routes are in [docs/round3_actual_data_execution.md](docs/round3_actual_data_execution.md).
