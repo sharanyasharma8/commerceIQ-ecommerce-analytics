@@ -138,14 +138,17 @@ def build_weekly_report(
     if window_days != 7:
         raise ValueError("The reporting window is fixed at seven calendar days")
     require_nonempty(daily_kpis, "mart_daily_kpis")
-    c = contract or MetricContract(views={}, columns=DEFAULT_COLUMNS)
-    col = lambda key: _field(c, key)
-    date_col = col("event_date")
-    revenue_col = col("revenue")
-    transactions_col = col("transactions")
-    aov_col = col("aov")
-    active_col = col("active_users")
-    purchasers_col = col("purchasers")
+    metric_contract = contract or MetricContract(views={}, columns=DEFAULT_COLUMNS)
+
+    def get_column_name(key: str) -> str:
+        return _field(metric_contract, key)
+
+    date_col = get_column_name("event_date")
+    revenue_col = get_column_name("revenue")
+    transactions_col = get_column_name("transactions")
+    aov_col = get_column_name("aov")
+    active_col = get_column_name("active_users")
+    purchasers_col = get_column_name("purchasers")
 
     required = [
         date_col, revenue_col, transactions_col, aov_col, active_col, purchasers_col
@@ -214,7 +217,7 @@ def build_weekly_report(
         funnel_observation = "No funnel observations are available because the supplied mart is empty."
     funnel_rows = pd.DataFrame()
     if funnel_performance is not None and not funnel_performance.empty:
-        funnel_date = col("event_date")
+        funnel_date = get_column_name("event_date")
         require_columns(funnel_performance, [funnel_date], "mart_funnel_performance")
         validate_date_column(funnel_performance, funnel_date, "mart_funnel_performance")
         funnel_dates = pd.to_datetime(funnel_performance[funnel_date], errors="raise").dt.normalize()
@@ -236,9 +239,9 @@ def build_weekly_report(
             )
             # The analysis helper expects the canonical date/dimension/rate/count names.
             rename = {
-                col("event_date"): "event_date",
-                col("device_category"): "device_category",
-                col("sessions"): "sessions",
+                get_column_name("event_date"): "event_date",
+                get_column_name("device_category"): "device_category",
+                get_column_name("sessions"): "sessions",
             }
             funnel_rows = funnel_rows.rename(
                 columns={source: target for source, target in rename.items() if source != target}
@@ -265,10 +268,10 @@ def build_weekly_report(
     if customer_rfm is not None and customer_rfm.empty:
         customer_line = "mart_customer_rfm returned zero rows for the supplied extract."
     if customer_rfm is not None and not customer_rfm.empty:
-        customer_id_col = col("customer_id")
-        frequency_col = col("frequency_transactions")
-        recency_col = col("recency_days")
-        monetary_col = col("monetary_value_usd")
+        customer_id_col = get_column_name("customer_id")
+        frequency_col = get_column_name("frequency_transactions")
+        recency_col = get_column_name("recency_days")
+        monetary_col = get_column_name("monetary_value_usd")
         require_columns(
             customer_rfm,
             [customer_id_col, frequency_col, recency_col, monetary_col],
@@ -278,7 +281,7 @@ def build_weekly_report(
             customer_rfm, [customer_id_col, frequency_col, recency_col], "mart_customer_rfm"
         )
         require_unique(customer_rfm, [customer_id_col], "mart_customer_rfm")
-        snapshot_col = col("snapshot_date")
+        snapshot_col = get_column_name("snapshot_date")
         snapshot = customer_rfm.copy()
         if snapshot_col in snapshot.columns:
             validate_date_column(snapshot, snapshot_col, "mart_customer_rfm")
