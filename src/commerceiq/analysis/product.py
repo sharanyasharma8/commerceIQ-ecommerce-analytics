@@ -129,7 +129,7 @@ def funnel_stage_comparison(
     rates = rate_columns or FUNNEL_RATE_COLUMNS
     require_columns(
         funnel,
-        rates + ["event_date", "device_category", "operating_system", "browser"],
+        rates + FUNNEL_COUNT_COLUMNS + ["event_date", "device_category", "operating_system", "browser"],
         "mart_funnel_performance",
     )
     validate_date_column(funnel, "event_date", "mart_funnel_performance")
