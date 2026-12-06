@@ -9,40 +9,24 @@ on:
       - "CommerceIQ.Report/**"
       - "CommerceIQ.SemanticModel/**"
       - "powerbi/**"
+      - "docs/data_contract.md"
       - ".github/workflows/powerbi-source-validation.yml"
   push:
     branches:
-      - work/account-3-powerbi
+      - feature/power-bi-report
 
 permissions:
   contents: read
 
 jobs:
   validate-pbip-source:
-    name: Validate PBIP, TMDL, DAX and report bindings
+    name: Validate Power BI model and report
     runs-on: ubuntu-latest
     steps:
-      - name: Check out Account 3 report source
+      - name: Check out the project
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-
-      # The Account 3 PR intentionally does not copy Account 1's contract into
-      # its branch. Pin the exact reviewed Account 1 commit as the contract
-      # input; update this pin whenever Account 1 publishes a changed contract.
-      - name: Check out the reviewed Account 1 contract
-        uses: actions/checkout@v7
-        with:
-          ref: d8a67739b0fc6f2aabc482cf51aa04dfddde6020
-          path: upstream-contract
-          sparse-checkout: |
-            docs/data_contract.md
-          sparse-checkout-cone-mode: false
-
-      - name: Provide the shared contract to the validator
-        run: |
-          mkdir -p docs
-          cp upstream-contract/docs/data_contract.md docs/data_contract.md
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -52,5 +36,5 @@ jobs:
       - name: Compile the validator
         run: python -m py_compile powerbi/validation/validate_project.py
 
-      - name: Validate source-controlled Power BI project
+      - name: Validate the source-controlled report
         run: python powerbi/validation/validate_project.py
