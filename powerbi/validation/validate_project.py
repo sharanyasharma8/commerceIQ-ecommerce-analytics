@@ -127,6 +127,16 @@ def parse_tmdl(path: Path) -> dict:
     }
 
 
+def measure_definition(table_text: str, measure_name: str) -> str:
+    """Return one measure body so its business calculation can be checked."""
+    match = re.search(
+        rf"^\s*measure '{re.escape(measure_name)}' =\s*\n(.*?)(?=^\s*(?:measure|column|partition)\s|\Z)",
+        table_text,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    return match.group(1) if match else ""
+
+
 def main() -> int:
     pbip = read_json(ROOT / "CommerceIQ.pbip")
     check(
@@ -285,6 +295,93 @@ def main() -> int:
               f"Required date relationship missing: {relation}.")
 
     all_measures = {measure for item in inventory.values() for measure in item["measures"]}
+
+    # Check each named measure against its approved source grain and calculation.
+    expected_measure_parts = {
+        "Daily KPIs": {
+            "Purchase Revenue": ["SUM ( 'Daily KPIs'[Gross Revenue USD] )"],
+            "Transactions": ["SUM ( 'Daily KPIs'[Distinct Transactions] )"],
+            "Average Daily AOV": ["AVERAGE ( 'Daily KPIs'[Average Order Value USD] )"],
+            "Daily Product View Sessions": ["SUM ( 'Daily KPIs'[Product View Sessions] )"],
+            "Average Daily Purchase Conversion Rate": ["AVERAGE ( 'Daily KPIs'[Purchase Conversion Rate] )"],
+            "Executive Scope Note": ["full-window snapshots"],
+        },
+        "Funnel": {
+            "Funnel Sessions": ["SUM ( Funnel[Sessions] )"],
+            "Funnel Product View Sessions": ["SUM ( Funnel[Product View Sessions] )"],
+            "Funnel Add to Cart Sessions": ["SUM ( Funnel[Add to Cart Sessions] )"],
+            "Funnel Checkout Sessions": ["SUM ( Funnel[Checkout Sessions] )"],
+            "Funnel Purchase Sessions": ["SUM ( Funnel[Purchase Sessions] )"],
+            "View to Cart Reach Rate": ["DIVIDE ( [Funnel Add to Cart Sessions], [Funnel Product View Sessions] )"],
+            "Cart to Checkout Reach Rate": ["DIVIDE ( [Funnel Checkout Sessions], [Funnel Add to Cart Sessions] )"],
+            "Checkout to Purchase Reach Rate": ["DIVIDE ( [Funnel Purchase Sessions], [Funnel Checkout Sessions] )"],
+            "Funnel Session Purchase Conversion Rate": ["DIVIDE ( [Funnel Purchase Sessions], [Funnel Sessions] )"],
+            "View vs Cart Reach Gap": ["[Funnel Product View Sessions] - [Funnel Add to Cart Sessions]"],
+            "Cart vs Checkout Reach Gap": ["[Funnel Add to Cart Sessions] - [Funnel Checkout Sessions]"],
+            "Checkout vs Purchase Reach Gap": ["[Funnel Checkout Sessions] - [Funnel Purchase Sessions]"],
+            "Funnel Scope Note": ["session reach counts and can overlap"],
+        },
+        "Product Performance": {
+            "Product Item Revenue": ["SUM ( 'Product Performance'[Item Revenue USD] )"],
+            "Product Views": ["SUM ( 'Product Performance'[Product View Item Rows] )"],
+            "Product Add to Cart Activity": ["SUM ( 'Product Performance'[Add to Cart Item Rows] )"],
+            "Product Purchase Item Events": ["SUM ( 'Product Performance'[Purchase Item Rows] )"],
+            "Total Units Sold": ["SUM ( 'Product Performance'[Units Sold] )"],
+            "Buyer-to-Viewer User Ratio": [
+                "HASONEVALUE ( 'Product Performance'[Product ID] )",
+                "DIVIDE ( MAX ( 'Product Performance'[Buyer Users] ), MAX ( 'Product Performance'[Product View Users] ) )",
+                "BLANK ()",
+            ],
+            "Category Revenue Contribution": [
+                "DIVIDE ( [Product Item Revenue], CALCULATE ( [Product Item Revenue], REMOVEFILTERS ( 'Product Performance'[Category] ) ) )"
+            ],
+            "Product Scope Note": ["no unit-price field", "not a conversion probability"],
+        },
+        "Customer Cohorts": {
+            "New Purchasers by Activity Month": [
+                "SUM ( 'Customer Cohorts'[Retained Customers] )",
+                "'Customer Cohorts'[Months Since First Purchase] = 0",
+            ],
+            "Repeat Purchasers by Activity Month": [
+                "SUM ( 'Customer Cohorts'[Retained Customers] )",
+                "'Customer Cohorts'[Months Since First Purchase] > 0",
+            ],
+            "Cohort Retention Rate": [
+                "HASONEVALUE ( 'Cohort Date'[Year Month] )",
+                "HASONEVALUE ( 'Customer Cohorts'[Months Since First Purchase] )",
+                "MAX ( 'Customer Cohorts'[Retention Rate] )",
+                "BLANK ()",
+            ],
+        },
+        "Customer RFM": {
+            "Purchasing Customers Snapshot": ["COUNTROWS ( 'Customer RFM' )"],
+            "One-time Purchasers": ["'Customer RFM'[Frequency Transactions] = 1"],
+            "Repeat Purchasers": ["'Customer RFM'[Frequency Transactions] > 1"],
+            "Repeat Purchase Rate": ["DIVIDE ( [Repeat Purchasers], [Purchasing Customers Snapshot] )"],
+            "Average Transactions per Customer": ["AVERAGE ( 'Customer RFM'[Frequency Transactions] )"],
+            "Average Recency Days": ["AVERAGE ( 'Customer RFM'[Recency Days] )"],
+            "Mean Observed Monetary Value USD": ["AVERAGE ( 'Customer RFM'[Monetary Value USD] )"],
+            "Customer Scope Note": ["observed sample window", "no approved RFM segment rules"],
+        },
+        "Device Performance": {
+            "Device Sessions": ["SUM ( 'Device Performance'[Sessions] )"],
+            "Device Purchase Sessions": ["SUM ( 'Device Performance'[Purchase Sessions] )"],
+            "Device Transactions": ["SUM ( 'Device Performance'[Transactions] )"],
+            "Device Revenue": ["SUM ( 'Device Performance'[Gross Revenue USD] )"],
+            "Device Purchase Conversion Rate": ["DIVIDE ( [Device Purchase Sessions], [Device Sessions] )"],
+        },
+    }
+    for table_name, measures in expected_measure_parts.items():
+        for measure_name, required_parts in measures.items():
+            body = measure_definition(inventory[table_name]["text"], measure_name)
+            check(bool(body), f"{table_name}.{measure_name} is missing.")
+            for required_part in required_parts:
+                check(
+                    required_part in body,
+                    f"{table_name}.{measure_name} has an unexpected or incomplete calculation; "
+                    f"missing {required_part!r}.",
+                )
+
     for table_name, item in inventory.items():
         for referenced_table, referenced_column in re.findall(
             r"'([^']+)'\[([^\]]+)\]", item["text"]
@@ -436,6 +533,21 @@ def main() -> int:
             f"{parameter} must remain a required Power Query parameter.",
         )
 
+    expected_parameter_values = {
+        "pBillingProjectId": "commerceiq-ecommerce-analytics",
+        "pDataProjectId": "commerceiq-ecommerce-analytics",
+        "pMartsDataset": "commerceiq_marts",
+    }
+    for parameter, expected_value in expected_parameter_values.items():
+        definition = re.search(
+            rf'expression {parameter} =\s*"([^"]+)"',
+            expressions,
+        )
+        check(
+            definition is not None and definition.group(1) == expected_value,
+            f"{parameter} must be set to {expected_value}.",
+        )
+
     # Validate the relationship endpoints, not just their display names.
     relationship_specs = [
         ("Daily KPIs to Date", "'Daily KPIs'.'Event Date'", "Date.Date"),
@@ -482,6 +594,41 @@ def main() -> int:
           "DAX reconciliation must include the matching Funnel session-count conversion measure.")
     check("DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31))" in dax_reconciliation,
           "DAX reconciliation must include the frozen SQL comparison date window.")
+    check(dax_reconciliation.count("DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31))") >= 6,
+          "Each dated DAX comparison must use the same inclusive 2020-11-01 to 2021-01-31 window.")
+    check("DECLARE start_date DATE DEFAULT DATE '2020-11-01';" in sql_reconciliation
+          and "DECLARE end_date DATE DEFAULT DATE '2021-01-31';" in sql_reconciliation,
+          "SQL reconciliation must use the same inclusive comparison date window.")
+    check("GROUP BY event_date" in sql_reconciliation,
+          "SQL daily KPI and Funnel comparisons must retain event_date grain.")
+    check("'Date'[Year Month]" in dax_reconciliation
+          and "'Cohort Date'[Year Month]" in dax_reconciliation
+          and "'Customer Cohorts'[Months Since First Purchase]" in dax_reconciliation,
+          "Cohort DAX reconciliation must group cohort month, activity month and month offset.")
+    check("WHERE activity_month BETWEEN DATE_TRUNC(start_date, MONTH) AND DATE_TRUNC(end_date, MONTH)" in sql_reconciliation,
+          "Cohort SQL reconciliation must filter the same activity-month window as DAX.")
+    for field in ("Funnel[Device Category]", "Funnel[Operating System]", "Funnel[Browser]"):
+        check(field in dax_reconciliation,
+              f"Funnel DAX reconciliation is missing dimension {field}.")
+    check("SAFE_DIVIDE(buyer_users, product_view_users)" in sql_reconciliation
+          and "MAX('Product Performance'[Buyer Users])" in dax_reconciliation
+          and "MAX('Product Performance'[Product View Users])" in dax_reconciliation,
+          "Product reconciliation must compare distinct-user counts/ratio at single Product ID grain.")
+    for field in (
+        "'Device Performance'[Device Category]",
+        "'Device Performance'[Operating System]",
+        "'Device Performance'[Browser]",
+    ):
+        check(field in dax_reconciliation,
+              f"Device DAX reconciliation is missing snapshot key {field}.")
+    for label in (
+        "One-time Purchasers",
+        "Average Transactions per Customer",
+        "Average Recency Days",
+        "Mean Observed Monetary Value USD",
+    ):
+        check(label in dax_reconciliation,
+              f"Customer RFM DAX reconciliation is missing {label}.")
 
     if errors:
         print(f"FAIL: {len(errors)} issue(s) across {checks} checks.")
