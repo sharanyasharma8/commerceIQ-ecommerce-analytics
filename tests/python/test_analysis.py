@@ -102,6 +102,7 @@ def test_product_counts_reject_null_or_non_numeric_rows_instead_of_dropping_them
     with pytest.raises(ValueError, match="null values"):
         product_engagement_vs_conversion(products)
     products = load("product_performance")
+    products["add_to_cart_events"] = products["add_to_cart_events"].astype(object)
     products.loc[0, "add_to_cart_events"] = "not-a-count"
     with pytest.raises(ValueError, match="numeric"):
         product_engagement_vs_conversion(products)
