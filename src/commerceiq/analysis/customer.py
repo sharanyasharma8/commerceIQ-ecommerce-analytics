@@ -1,4 +1,4 @@
-"""Customer cohort and observed-window RFM summaries over Account 1 marts."""
+"""Customer cohort and observed-window RFM summaries over curated marts."""
 
 from __future__ import annotations
 
