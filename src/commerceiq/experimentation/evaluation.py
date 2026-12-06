@@ -289,7 +289,7 @@ def evaluate_experiment(
     }
 
     return {
-        "experiment_label": "SIMULATED — recommendation placement",
+        "experiment_label": "SIMULATED  -  recommendation placement",
         "is_simulated": True,
         "randomisation_unit": "user_id",
         "n_users": int(len(clean)),
