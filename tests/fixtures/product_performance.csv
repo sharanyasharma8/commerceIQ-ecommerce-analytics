@@ -1,4 +1,4 @@
-product_id,product_name,brand,category,product_view_events,add_to_cart_events,purchase_events,units_sold,item_revenue_usd,product_view_users,buyer_users
+product_id,product_name,brand,category,product_view_item_rows,add_to_cart_item_rows,purchase_item_rows,units_sold,item_revenue_usd,product_view_users,buyer_users
 P001,Everyday Tee,Northstar,Apparel,1800,270,105,108,3240.00,1450,95
 P002,Running Shoe,Stride,Footwear,1450,319,142,148,13320.00,1220,131
 P003,Ceramic Mug,Homestead,Home,920,101,42,44,880.00,790,40
