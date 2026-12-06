@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Customer RFM"
+                      "Entity": "Date"
                     }
                   },
-                  "Property": "Customer Key Type"
+                  "Property": "Year Month"
                 }
               },
-              "queryRef": "Customer RFM.Customer Key Type",
-              "nativeQueryRef": "Customer Key Type"
+              "queryRef": "Date.Year Month",
+              "nativeQueryRef": "Year Month"
             }
           ]
         },
@@ -38,27 +38,59 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Customer RFM"
+                      "Entity": "Customer Cohorts"
                     }
                   },
-                  "Property": "One-time Purchasers"
+                  "Property": "New Purchasers by Activity Month"
                 }
               },
-              "queryRef": "Customer RFM.One-time Purchasers",
-              "nativeQueryRef": "One-time Purchasers"
+              "queryRef": "Customer Cohorts.New Purchasers by Activity Month",
+              "nativeQueryRef": "New Purchasers by Activity Month"
             },
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Customer RFM"
+                      "Entity": "Customer Cohorts"
                     }
                   },
-                  "Property": "Repeat Purchasers"
+                  "Property": "Repeat Purchasers by Activity Month"
                 }
               },
-              "queryRef": "Customer RFM.Repeat Purchasers",
+              "queryRef": "Customer Cohorts.Repeat Purchasers by Activity Month",
+              "nativeQueryRef": "Repeat Purchasers by Activity Month"
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Customer Cohorts"
+                    }
+                  },
+                  "Property": "New Purchasers by Activity Month"
+                }
+              },
+              "queryRef": "Customer Cohorts.New Purchasers by Activity Month",
+              "nativeQueryRef": "New Purchasers"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Customer Cohorts"
+                    }
+                  },
+                  "Property": "Repeat Purchasers by Activity Month"
+                }
+              },
+              "queryRef": "Customer Cohorts.Repeat Purchasers by Activity Month",
               "nativeQueryRef": "Repeat Purchasers"
             }
           ]
@@ -73,7 +105,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Observed-window one-time vs repeat purchasers by key type'"
+                "Value": "'New vs repeat purchasers by activity month'"
               }
             }
           },
@@ -122,6 +154,19 @@
             "expr": {
               "Literal": {
                 "Value": "8D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "visualTooltip": [
+      {
+        "properties": {
+          "show": {
+            "expr": {
+              "Literal": {
+                "Value": "true"
               }
             }
           }

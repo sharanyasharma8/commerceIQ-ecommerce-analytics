@@ -41,7 +41,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Repeat Purchasers'"
+                "Value": "'Repeat Purchasers (observed-window snapshot)'"
               }
             }
           },

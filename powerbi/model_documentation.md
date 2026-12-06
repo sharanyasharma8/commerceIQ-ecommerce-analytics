@@ -91,9 +91,11 @@ The product-user conversion ratio is not purchase-event conversion. The current 
 
 | Measure | DAX | Meaning |
 |---|---|---|
+| New Purchasers by Activity Month | CALCULATE ( SUM ( 'Customer Cohorts'[Retained Customers] ), 'Customer Cohorts'[Months Since First Purchase] = 0 ) | Distinct purchasers whose first-purchase cohort month equals the current activity month. |
+| Repeat Purchasers by Activity Month | CALCULATE ( SUM ( 'Customer Cohorts'[Retained Customers] ), 'Customer Cohorts'[Months Since First Purchase] > 0 ) | Distinct purchasers from earlier cohorts who purchased in the current activity month. |
 | Cohort Retention Rate | IF ( HASONEVALUE ( 'Cohort Date'[Year Month] ) && HASONEVALUE ( 'Customer Cohorts'[Months Since First Purchase] ), MAX ( 'Customer Cohorts'[Retention Rate] ), BLANK () ) | SQL retention rate for a single cohort month × months-since-first-purchase cell; blank for rolled-up totals. |
 
-The matrix is a monthly purchasing-retention matrix. It is not weekly and does not measure general website activity. At a single matrix cell the contract has one row at the stated grain; MAX returns that row's SQL rate rather than averaging across multiple cohorts or months.
+The matrix is a monthly purchasing-retention matrix. It is not weekly and does not measure general website activity. At a single matrix cell the contract has one row at the stated grain; MAX returns that row's SQL rate rather than averaging across multiple cohorts or months. The new/repeat measures sum retained_customers across disjoint cohort months for each activity month: months_since_first_purchase = 0 is new within that calendar month, and values greater than 0 are repeat purchasers from earlier cohorts. Orders repeated within the same calendar month as a customer's first purchase cannot be separated at this monthly grain.
 
 ### Customer RFM
 
@@ -108,7 +110,7 @@ The matrix is a monthly purchasing-retention matrix. It is not weekly and does n
 | Mean Observed Monetary Value USD | AVERAGE ( 'Customer RFM'[Monetary Value USD] ) | Mean historical monetary value per customer with non-null monetary value. Not lifetime value. |
 | Customer Scope Note | "RFM values describe the observed sample window. Retention is monthly purchasing retention; no approved RFM segment rules exist." | Static scope annotation, not a KPI. |
 
-New-versus-repeat classification for a selected period is not supported by the one-row RFM snapshot. The report uses accurately labelled one-time vs repeat purchasers over the full observed window. No RFM segments are generated because no segment cutoffs are in the contract.
+The one-time and repeat purchaser measures in the RFM table describe transaction frequency across the full observed window; they are not the activity-month new/repeat split. The report's monthly new/repeat visual uses the cohort mart instead. No RFM segments are generated because no segment cutoffs are in the contract.
 
 ### Device Performance
 

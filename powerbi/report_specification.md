@@ -23,13 +23,13 @@ Interpretation boundaries: Product performance is an observed-window snapshot; i
 
 ## Page 3 — Customer Intelligence
 
-Cards: Purchasing Customers, Repeat Purchasers, Repeat Purchase Rate, Mean Observed Monetary Value (USD), Average Transactions per Customer.
+Cards: Purchasing Customers, Repeat Purchasers (observed-window snapshot), Repeat Purchase Rate, Mean Observed Monetary Value (USD), Average Transactions per Customer.
 
 Slicers: Activity month (calendar Year Month) and Cohort month.
 
-Visuals: Monthly purchasing-retention matrix by cohort month and months since first purchase; RFM diagnostic summary by customer-key type; one-time versus repeat purchaser counts by customer-key type.
+Visuals: Monthly purchasing-retention matrix by cohort month and months since first purchase; new vs repeat purchasers by activity month from the cohort mart; RFM diagnostic summary by customer-key type.
 
-Interpretation boundaries: Cohort retention is monthly purchase retention, not weekly retention and not general website activity retention. RFM figures describe the observed transaction window; mean observed monetary value is not lifetime value. The contract contains RFM inputs but no approved segment labels or thresholds, so the report does not assign RFM segments. RFM snapshot cards do not respond to the activity-month slicer.
+Interpretation boundaries: Cohort retention and new/repeat purchaser classification are monthly purchase measures, not weekly retention or general website activity retention. The new/repeat split classifies a customer by whether their first-purchase cohort month equals the current activity month; intra-month repeat orders are not separated. The Repeat Purchasers card is an observed-window RFM snapshot. RFM figures describe the observed transaction window; mean observed monetary value is not lifetime value. The contract contains RFM inputs but no approved segment labels or thresholds, so the report does not assign RFM segments. RFM snapshot cards do not respond to the activity-month slicer.
 
 ## Page 4 — Funnel Diagnostics
 

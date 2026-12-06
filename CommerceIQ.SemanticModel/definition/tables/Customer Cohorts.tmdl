@@ -1,7 +1,23 @@
 /// Curated BigQuery mart mart_customer_cohorts; grain and metric definitions are governed by docs/data_contract.md v1.0.
 table 'Customer Cohorts'
 
-	/// Returns SQL cohort retention at a single cohort-month / months-since cell; blank at rolled-up totals.
+/// First-purchase customers whose first purchase month is the current activity month.
+	measure 'New Purchasers by Activity Month' =
+		CALCULATE (
+			SUM ( 'Customer Cohorts'[Retained Customers] ),
+			'Customer Cohorts'[Months Since First Purchase] = 0
+		)
+		formatString: #,##0
+
+	/// Customers from earlier first-purchase cohorts who purchased in the current activity month.
+	measure 'Repeat Purchasers by Activity Month' =
+		CALCULATE (
+			SUM ( 'Customer Cohorts'[Retained Customers] ),
+			'Customer Cohorts'[Months Since First Purchase] > 0
+		)
+		formatString: #,##0
+
+		/// Returns SQL cohort retention at a single cohort-month / months-since cell; blank at rolled-up totals.
 	measure 'Cohort Retention Rate' =
 		IF ( HASONEVALUE ( 'Cohort Date'[Year Month] ) && HASONEVALUE ( 'Customer Cohorts'[Months Since First Purchase] ), MAX ( 'Customer Cohorts'[Retention Rate] ), BLANK () )
 		formatString: 0.0%

@@ -36,6 +36,17 @@ SUMMARIZECOLUMNS(
     "Cohort Retention Rate", [Cohort Retention Rate]
 )
 
+
+-- New versus repeat purchasers by activity month; the cohort date slicer may
+-- additionally restrict which first-purchase cohorts are included.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Date'[Year Month],
+    "New Purchasers", [New Purchasers by Activity Month],
+    "Repeat Purchasers", [Repeat Purchasers by Activity Month]
+)
+ORDER BY 'Date'[Year Month]
+
 -- Funnel aggregation and device filtering checks.
 EVALUATE
 SUMMARIZECOLUMNS(

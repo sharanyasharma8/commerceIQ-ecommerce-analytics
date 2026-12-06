@@ -49,6 +49,18 @@ FROM commerceiq_marts.mart_customer_cohorts
 WHERE activity_month BETWEEN DATE_TRUNC(start_date, MONTH) AND DATE_TRUNC(end_date, MONTH)
 ORDER BY cohort_month, months_since_first_purchase;
 
+
+-- 3b. New versus repeat purchasers by activity month.
+-- Cohorts are disjoint customer groups, so summing retained_customers across
+-- cohort_month yields distinct purchasers per activity month.
+SELECT
+  activity_month,
+  SUM(IF(months_since_first_purchase = 0, retained_customers, 0)) AS new_purchasers,
+  SUM(IF(months_since_first_purchase > 0, retained_customers, 0)) AS repeat_purchasers
+FROM `your_data_project_id.commerceiq_marts.mart_customer_cohorts`
+GROUP BY activity_month
+ORDER BY activity_month;
+
 -- 4. Funnel stage reach at the date x device x OS x browser grain.
 -- These are reach-session counts and may overlap; they are not ordered events.
 SELECT
