@@ -92,9 +92,9 @@ def _aggregate_period(
     return {
         "revenue": float(revenue_values.sum()) if revenue_complete else None,
         "transactions": int(transaction_values.sum()) if transaction_complete else None,
-        "mean_daily_aov": float(aov_values.mean()) if aov_values.notna().any() else None,
-        "mean_daily_active_users": float(active_values.mean()) if active_values.notna().any() else None,
-        "mean_daily_purchasers": float(purchaser_values.mean()) if purchaser_values.notna().any() else None,
+        "mean_daily_aov": float(aov_values.mean()) if aov_complete else None,
+        "mean_daily_active_users": float(active_values.mean()) if active_complete else None,
+        "mean_daily_purchasers": float(purchaser_values.mean()) if purchasers_complete else None,
         "days_with_data": int(len(observed_dates)),
         "full_dates": full_dates,
         "revenue_complete": revenue_complete,
@@ -398,7 +398,7 @@ RFM is a snapshot from the historical source window and is not a weekly-active c
 - This report uses supplied static analytical outputs. It does not trigger a scheduled refresh or fetch new transactions.
 - Revenue/transaction values are only shown as seven-day totals when all seven daily rows and required values are available. Missing dates and NULL financials are not imputed as zero.
 - Period comparisons are emitted only when both seven-day windows are complete and the compared metric is valid on all seven dates.
-- Period AOV is not reconstructed. The daily mart does not publish the count of revenue-qualified transactions needed for a valid weekly weighted AOV; the mean of available daily SQL AOV values is shown.
+- Period AOV is not reconstructed. The daily mart does not publish the count of revenue-qualified transactions needed for a valid weekly weighted AOV; the mean of daily SQL AOV values is shown only when all seven dates and values are available.
 - Product and customer RFM marts do not contain daily rows; those sections describe the full product source window and the latest RFM snapshot on or before the reporting end date.
 - Account 1's SQL contract remains the authority for KPI definitions. Python passes source rates through and reports their grain and limitations.
 """
