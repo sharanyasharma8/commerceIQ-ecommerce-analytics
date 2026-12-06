@@ -1,0 +1,144 @@
+/// Curated BigQuery mart mart_funnel_performance; grain and metric definitions are governed by docs/data_contract.md v1.0.
+table 'Funnel'
+
+	/// Identified sessions in current date and device context.
+	measure 'Funnel Sessions' =
+		SUM ( Funnel[Sessions] )
+		formatString: #,##0
+
+	/// Sessions with one or more view_item events.
+	measure 'Funnel Product View Sessions' =
+		SUM ( Funnel[Product View Sessions] )
+		formatString: #,##0
+
+	/// Sessions with one or more add_to_cart events.
+	measure 'Funnel Add to Cart Sessions' =
+		SUM ( Funnel[Add to Cart Sessions] )
+		formatString: #,##0
+
+	/// Sessions with one or more begin_checkout events.
+	measure 'Funnel Checkout Sessions' =
+		SUM ( Funnel[Checkout Sessions] )
+		formatString: #,##0
+
+	/// Sessions containing a purchase event.
+	measure 'Funnel Purchase Sessions' =
+		SUM ( Funnel[Purchase Sessions] )
+		formatString: #,##0
+
+	/// Session reach ratio, not sequential transition probability.
+	measure 'View to Cart Reach Rate' =
+		DIVIDE ( [Funnel Add to Cart Sessions], [Funnel Product View Sessions] )
+		formatString: 0.0%
+
+	/// Session reach ratio, stages are not proven ordered.
+	measure 'Cart to Checkout Reach Rate' =
+		DIVIDE ( [Funnel Checkout Sessions], [Funnel Add to Cart Sessions] )
+		formatString: 0.0%
+
+	/// Session reach ratio, stages are not proven ordered.
+	measure 'Checkout to Purchase Reach Rate' =
+		DIVIDE ( [Funnel Purchase Sessions], [Funnel Checkout Sessions] )
+		formatString: 0.0%
+
+	/// Purchase sessions divided by identified sessions.
+	measure 'Session Purchase Conversion Rate' =
+		DIVIDE ( [Funnel Purchase Sessions], [Funnel Sessions] )
+		formatString: 0.0%
+
+	/// Reach-count difference, not a verified event-sequence drop-off.
+	measure 'View vs Cart Reach Gap' =
+		[Funnel Product View Sessions] - [Funnel Add to Cart Sessions]
+		formatString: #,##0
+
+	/// Reach-count difference, not a verified event-sequence drop-off.
+	measure 'Cart vs Checkout Reach Gap' =
+		[Funnel Add to Cart Sessions] - [Funnel Checkout Sessions]
+		formatString: #,##0
+
+	/// Reach-count difference, not a verified event-sequence drop-off.
+	measure 'Checkout vs Purchase Reach Gap' =
+		[Funnel Checkout Sessions] - [Funnel Purchase Sessions]
+		formatString: #,##0
+
+	/// Discloses non-sequential stage semantics and absent category/product dimensions.
+	measure 'Funnel Scope Note' =
+		"Funnel stages are session reach counts and can overlap; the mart has device dimensions only."
+
+	column 'Event Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: event_date
+
+	column 'Device Category'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: device_category
+
+	column 'Operating System'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: operating_system
+
+	column 'Browser'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: browser
+
+	column 'Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: sessions
+
+	column 'Product View Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: product_view_sessions
+
+	column 'Add to Cart Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: add_to_cart_sessions
+
+	column 'Checkout Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: checkout_sessions
+
+	column 'Purchase Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: purchase_sessions
+
+	column 'View to Cart Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: view_to_cart_rate
+
+	column 'Cart to Checkout Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: cart_to_checkout_rate
+
+	column 'Checkout to Purchase Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: checkout_to_purchase_rate
+
+	column 'Session Purchase Conversion Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: session_purchase_conversion_rate
+
+	partition 'Funnel' = m
+		mode: import
+		source =
+			let
+				Source = GoogleBigQuery.Database([BillingProject = pBillingProjectId]),
+				Project = Source{[Name = pDataProjectId]}[Data],
+				Dataset = Project{[Name = pMartsDataset]}[Data],
+				Rows = Dataset{[Name = "mart_funnel_performance", Kind = "Table"]}[Data],
+				Typed = Table.TransformColumnTypes(Rows, {{"event_date", type date}, {"device_category", type text}, {"operating_system", type text}, {"browser", type text}, {"sessions", Int64.Type}, {"product_view_sessions", Int64.Type}, {"add_to_cart_sessions", Int64.Type}, {"checkout_sessions", Int64.Type}, {"purchase_sessions", Int64.Type}, {"view_to_cart_rate", type number}, {"cart_to_checkout_rate", type number}, {"checkout_to_purchase_rate", type number}, {"session_purchase_conversion_rate", type number}})
+			in
+				Typed

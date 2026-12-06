@@ -1,0 +1,13 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+
+ref table Date
+ref table 'Cohort Date'
+ref table 'Daily KPIs'
+ref table 'Funnel'
+ref table 'Product Performance'
+ref table 'Customer Cohorts'
+ref table 'Customer RFM'
+ref table 'Device Performance'

@@ -1,0 +1,15 @@
+relationship 'Daily KPIs to Date'
+	fromColumn: 'Daily KPIs'.'Event Date'
+	toColumn: Date.Date
+
+relationship 'Funnel to Date'
+	fromColumn: Funnel.'Event Date'
+	toColumn: Date.Date
+
+relationship 'Customer Cohorts Activity to Date'
+	fromColumn: 'Customer Cohorts'.'Activity Month'
+	toColumn: Date.Date
+
+relationship 'Customer Cohorts Cohort to Cohort Date'
+	fromColumn: 'Customer Cohorts'.'Cohort Month'
+	toColumn: 'Cohort Date'.Date

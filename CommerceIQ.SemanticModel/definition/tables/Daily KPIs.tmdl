@@ -1,0 +1,127 @@
+/// Curated BigQuery mart mart_daily_kpis; grain and metric definitions are governed by docs/data_contract.md v1.0.
+table 'Daily KPIs'
+
+	/// Sum of daily canonical transaction revenue in USD.
+	measure 'Purchase Revenue' =
+		SUM ( 'Daily KPIs'[Gross Revenue USD] )
+		formatString: $#,##0.00;($#,##0.00);-
+
+	/// Canonical transaction count across selected dates.
+	measure 'Transactions' =
+		SUM ( 'Daily KPIs'[Distinct Transactions] )
+		formatString: #,##0
+
+	/// Unweighted mean of daily AOV values; NULL daily values are ignored.
+	measure 'Average Daily AOV' =
+		AVERAGE ( 'Daily KPIs'[Average Order Value USD] )
+		formatString: $#,##0.00;($#,##0.00);-
+
+	/// Sum of identified sessions containing one or more product-view events.
+	measure 'Product View Sessions' =
+		SUM ( 'Daily KPIs'[Product View Sessions] )
+		formatString: #,##0
+
+	/// Unweighted mean of daily session purchase-conversion rates.
+	measure 'Average Daily Purchase Conversion Rate' =
+		AVERAGE ( 'Daily KPIs'[Purchase Conversion Rate] )
+		formatString: 0.0%
+
+	/// Discloses date-filter boundary for snapshot marts.
+	measure 'Executive Scope Note' =
+		"Product and device performance tables are full-window snapshots and are not filtered by the event-date slicer."
+
+	column 'Event Date'
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: event_date
+
+	column 'Event Count'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: event_count
+
+	column 'Active Users'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: active_users
+
+	column 'Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: sessions
+
+	column 'Product View Events'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: product_view_events
+
+	column 'Product View Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: product_view_sessions
+
+	column 'Add to Cart Events'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: add_to_cart_events
+
+	column 'Add to Cart Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: add_to_cart_sessions
+
+	column 'Checkout Events'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: checkout_events
+
+	column 'Checkout Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: checkout_sessions
+
+	column 'Purchase Events'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: purchase_events
+
+	column 'Distinct Transactions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: distinct_transactions
+
+	column 'Purchasers'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: purchasers
+
+	column 'Gross Revenue USD'
+		dataType: decimal
+		formatString: $#,##0.00;($#,##0.00);-
+		summarizeBy: sum
+		sourceColumn: gross_revenue_usd
+
+	column 'Average Order Value USD'
+		dataType: decimal
+		formatString: $#,##0.00;($#,##0.00);-
+		summarizeBy: average
+		sourceColumn: average_order_value_usd
+
+	column 'Purchase Conversion Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: purchase_conversion_rate
+
+	partition 'Daily KPIs' = m
+		mode: import
+		source =
+			let
+				Source = GoogleBigQuery.Database([BillingProject = pBillingProjectId]),
+				Project = Source{[Name = pDataProjectId]}[Data],
+				Dataset = Project{[Name = pMartsDataset]}[Data],
+				Rows = Dataset{[Name = "mart_daily_kpis", Kind = "Table"]}[Data],
+				Typed = Table.TransformColumnTypes(Rows, {{"event_date", type date}, {"event_count", Int64.Type}, {"active_users", Int64.Type}, {"sessions", Int64.Type}, {"product_view_events", Int64.Type}, {"product_view_sessions", Int64.Type}, {"add_to_cart_events", Int64.Type}, {"add_to_cart_sessions", Int64.Type}, {"checkout_events", Int64.Type}, {"checkout_sessions", Int64.Type}, {"purchase_events", Int64.Type}, {"distinct_transactions", Int64.Type}, {"purchasers", Int64.Type}, {"gross_revenue_usd", Currency.Type}, {"average_order_value_usd", Currency.Type}, {"purchase_conversion_rate", type number}})
+			in
+				Typed

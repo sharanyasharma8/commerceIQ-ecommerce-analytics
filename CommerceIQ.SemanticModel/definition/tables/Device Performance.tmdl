@@ -1,0 +1,96 @@
+/// Curated BigQuery mart mart_device_performance; grain and metric definitions are governed by docs/data_contract.md v1.0.
+table 'Device Performance'
+
+	/// Identified sessions attributed to device segment across the source window.
+	measure 'Device Sessions' =
+		SUM ( 'Device Performance'[Sessions] )
+		formatString: #,##0
+
+	/// Sessions containing a purchase event.
+	measure 'Device Purchase Sessions' =
+		SUM ( 'Device Performance'[Purchase Sessions] )
+		formatString: #,##0
+
+	/// Canonical transactions attributed to identified device sessions.
+	measure 'Device Transactions' =
+		SUM ( 'Device Performance'[Transactions] )
+		formatString: #,##0
+
+	/// Canonical event-level purchase revenue attributed to device sessions.
+	measure 'Device Revenue' =
+		SUM ( 'Device Performance'[Gross Revenue USD] )
+		formatString: $#,##0.00;($#,##0.00);-
+
+	/// Purchase sessions divided by sessions in the device group.
+	measure 'Device Purchase Conversion Rate' =
+		DIVIDE ( [Device Purchase Sessions], [Device Sessions] )
+		formatString: 0.0%
+
+	column 'Device Category'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: device_category
+
+	column 'Operating System'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: operating_system
+
+	column 'Browser'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: browser
+
+	column 'Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: sessions
+
+	column 'Active Users'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: active_users
+
+	column 'Purchase Sessions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: purchase_sessions
+
+	column 'Transactions'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: transactions
+
+	column 'Purchasers'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: purchasers
+
+	column 'Gross Revenue USD'
+		dataType: decimal
+		formatString: $#,##0.00;($#,##0.00);-
+		summarizeBy: sum
+		sourceColumn: gross_revenue_usd
+
+	column 'Average Order Value USD'
+		dataType: decimal
+		formatString: $#,##0.00;($#,##0.00);-
+		summarizeBy: average
+		sourceColumn: average_order_value_usd
+
+	column 'Purchase Conversion Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: purchase_conversion_rate
+
+	partition 'Device Performance' = m
+		mode: import
+		source =
+			let
+				Source = GoogleBigQuery.Database([BillingProject = pBillingProjectId]),
+				Project = Source{[Name = pDataProjectId]}[Data],
+				Dataset = Project{[Name = pMartsDataset]}[Data],
+				Rows = Dataset{[Name = "mart_device_performance", Kind = "Table"]}[Data],
+				Typed = Table.TransformColumnTypes(Rows, {{"device_category", type text}, {"operating_system", type text}, {"browser", type text}, {"sessions", Int64.Type}, {"active_users", Int64.Type}, {"purchase_sessions", Int64.Type}, {"transactions", Int64.Type}, {"purchasers", Int64.Type}, {"gross_revenue_usd", Currency.Type}, {"average_order_value_usd", Currency.Type}, {"purchase_conversion_rate", type number}})
+			in
+				Typed

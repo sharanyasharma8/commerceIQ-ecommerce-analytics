@@ -1,0 +1,65 @@
+/// Contiguous calendar generated from the minimum and maximum event dates in mart_daily_kpis.
+table 'Date'
+	dataCategory: Time
+
+	column 'Date'
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: calendar_date
+
+	column 'Year'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: calendar_year
+
+	column 'Quarter'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: calendar_quarter
+
+	column 'Month'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: month_name
+
+	column 'Month Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: month_number
+
+	column 'Year Month'
+		dataType: string
+		sortByColumn: 'Year Month Sort'
+		summarizeBy: none
+		sourceColumn: year_month
+
+	column 'Year Month Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: year_month_sort
+
+	partition 'Date' = m
+		mode: import
+		source =
+			let
+				Source = GoogleBigQuery.Database([BillingProject = pBillingProjectId]),
+				Project = Source{[Name = pDataProjectId]}[Data],
+				Dataset = Project{[Name = pMartsDataset]}[Data],
+				DailyRows = Dataset{[Name = "mart_daily_kpis", Kind = "Table"]}[Data],
+				Dates = List.Dates(List.Min(DailyRows[event_date]), Duration.Days(List.Max(DailyRows[event_date]) - List.Min(DailyRows[event_date])) + 1, #duration(1, 0, 0, 0)),
+				DateRows = Table.FromList(Dates, Splitter.SplitByNothing(), {"calendar_date"}),
+				Typed = Table.TransformColumnTypes(DateRows, {{"calendar_date", type date}}),
+				AddYear = Table.AddColumn(Typed, "calendar_year", each Date.Year([calendar_date]), Int64.Type),
+				AddQuarter = Table.AddColumn(AddYear, "calendar_quarter", each "Q" & Text.From(Date.QuarterOfYear([calendar_date])), type text),
+				AddMonth = Table.AddColumn(AddQuarter, "month_name", each Date.ToText([calendar_date], "MMMM", "en-US"), type text),
+				AddMonthNumber = Table.AddColumn(AddMonth, "month_number", each Date.Month([calendar_date]), Int64.Type),
+				AddYearMonth = Table.AddColumn(AddMonthNumber, "year_month", each Date.ToText([calendar_date], "yyyy-MM", "en-US"), type text),
+				AddSort = Table.AddColumn(AddYearMonth, "year_month_sort", each Date.Year([calendar_date]) * 100 + Date.Month([calendar_date]), Int64.Type)
+			in
+				AddSort

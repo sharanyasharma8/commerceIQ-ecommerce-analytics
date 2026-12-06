@@ -1,0 +1,110 @@
+/// Curated BigQuery mart mart_product_performance; grain and metric definitions are governed by docs/data_contract.md v1.0.
+table 'Product Performance'
+
+	/// Source item-level USD revenue; not order-level event revenue.
+	measure 'Product Item Revenue' =
+		SUM ( 'Product Performance'[Item Revenue USD] )
+		formatString: $#,##0.00;($#,##0.00);-
+
+	/// Item rows on view_item events.
+	measure 'Product Views' =
+		SUM ( 'Product Performance'[Product View Events] )
+		formatString: #,##0
+
+	/// Item rows on add_to_cart events.
+	measure 'Product Add to Cart Activity' =
+		SUM ( 'Product Performance'[Add to Cart Events] )
+		formatString: #,##0
+
+	/// Purchased item rows, not transaction count.
+	measure 'Product Purchase Item Events' =
+		SUM ( 'Product Performance'[Purchase Item Events] )
+		formatString: #,##0
+
+	/// Non-null item quantity on canonical transaction purchases.
+	measure 'Units Sold' =
+		SUM ( 'Product Performance'[Units Sold] )
+		formatString: #,##0
+
+	/// Per-product buyer users divided by product-view users; users may overlap across products.
+	measure 'Product User Conversion Rate' =
+		DIVIDE ( SUM ( 'Product Performance'[Buyer Users] ), SUM ( 'Product Performance'[Product View Users] ) )
+		formatString: 0.0%
+
+	/// Category share of item-level revenue.
+	measure 'Category Revenue Contribution' =
+		DIVIDE ( [Product Item Revenue], CALCULATE ( [Product Item Revenue], REMOVEFILTERS ( 'Product Performance'[Category] ) ) )
+		formatString: 0.0%
+
+	/// Discloses missing price-band data and conversion grain.
+	measure 'Product Scope Note' =
+		"No unit-price field exists in the approved contract, so price bands are unavailable. Conversion is a per-product user ratio."
+
+	column 'Product ID'
+		dataType: string
+		isKey
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column 'Product Name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_name
+
+	column 'Brand'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: brand
+
+	column 'Category'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category
+
+	column 'Product View Events'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: product_view_events
+
+	column 'Add to Cart Events'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: add_to_cart_events
+
+	column 'Purchase Item Events'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: purchase_events
+
+	column 'Units Sold'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: units_sold
+
+	column 'Item Revenue USD'
+		dataType: decimal
+		formatString: $#,##0.00;($#,##0.00);-
+		summarizeBy: sum
+		sourceColumn: item_revenue_usd
+
+	column 'Product View Users'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: product_view_users
+
+	column 'Buyer Users'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: buyer_users
+
+	partition 'Product Performance' = m
+		mode: import
+		source =
+			let
+				Source = GoogleBigQuery.Database([BillingProject = pBillingProjectId]),
+				Project = Source{[Name = pDataProjectId]}[Data],
+				Dataset = Project{[Name = pMartsDataset]}[Data],
+				Rows = Dataset{[Name = "mart_product_performance", Kind = "Table"]}[Data],
+				Typed = Table.TransformColumnTypes(Rows, {{"product_id", type text}, {"product_name", type text}, {"brand", type text}, {"category", type text}, {"product_view_events", Int64.Type}, {"add_to_cart_events", Int64.Type}, {"purchase_events", Int64.Type}, {"units_sold", Int64.Type}, {"item_revenue_usd", Currency.Type}, {"product_view_users", Int64.Type}, {"buyer_users", Int64.Type}})
+			in
+				Typed

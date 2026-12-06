@@ -1,0 +1,51 @@
+/// Curated BigQuery mart mart_customer_cohorts; grain and metric definitions are governed by docs/data_contract.md v1.0.
+table 'Customer Cohorts'
+
+	/// Returns SQL cohort retention at a single cohort-month / months-since cell; blank at rolled-up totals.
+	measure 'Cohort Retention Rate' =
+		IF ( HASONEVALUE ( 'Cohort Date'[Year Month] ) && HASONEVALUE ( 'Customer Cohorts'[Months Since First Purchase] ), MAX ( 'Customer Cohorts'[Retention Rate] ), BLANK () )
+		formatString: 0.0%
+
+	column 'Cohort Month'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: cohort_month
+
+	column 'Activity Month'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: activity_month
+
+	column 'Months Since First Purchase'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: months_since_first_purchase
+
+	column 'Cohort Customers'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: cohort_customers
+
+	column 'Retained Customers'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: retained_customers
+
+	column 'Retention Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: retention_rate
+
+	partition 'Customer Cohorts' = m
+		mode: import
+		source =
+			let
+				Source = GoogleBigQuery.Database([BillingProject = pBillingProjectId]),
+				Project = Source{[Name = pDataProjectId]}[Data],
+				Dataset = Project{[Name = pMartsDataset]}[Data],
+				Rows = Dataset{[Name = "mart_customer_cohorts", Kind = "Table"]}[Data],
+				Typed = Table.TransformColumnTypes(Rows, {{"cohort_month", type date}, {"activity_month", type date}, {"months_since_first_purchase", Int64.Type}, {"cohort_customers", Int64.Type}, {"retained_customers", Int64.Type}, {"retention_rate", type number}})
+			in
+				Typed
