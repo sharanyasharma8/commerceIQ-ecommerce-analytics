@@ -3,7 +3,10 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from commerceiq.reporting.investigations import build_product_investigation
+from commerceiq.reporting.investigations import (
+    build_device_investigation,
+    build_product_investigation,
+)
 
 from commerceiq.analysis.customer import (
     cohort_retention_summary,
@@ -205,6 +208,30 @@ def test_device_funnel_keeps_null_device_categories():
     assert len(null_device) == 1
     assert null_device.iloc[0]["source_rows"] == 1
     assert pd.notna(null_device.iloc[0]["session_purchase_conversion_rate"])
+
+
+def test_device_investigation_labels_null_device_category():
+    funnel = load("funnel_performance")
+    funnel.loc[0, "device_category"] = None
+    report = build_device_investigation(funnel)
+
+    assert "Unspecified / NULL" in report
+    assert "nan highest" not in report
+    assert "nan lowest" not in report
+
+
+def test_customer_segment_thresholds_must_define_three_distinct_bands():
+    with pytest.raises(ValueError, match="recent_days < cooling_days"):
+        customer_segment_comparison(
+            load("customer_rfm"),
+            recent_days=30,
+            cooling_days=30,
+        )
+
+
+def test_product_outlier_threshold_must_be_finite():
+    with pytest.raises(ValueError, match="finite number"):
+        product_rate_outliers(load("product_performance"), threshold=float("nan"))
 
 
 def test_device_performance_preserves_source_metrics_and_grain():
