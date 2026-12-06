@@ -1,6 +1,6 @@
 # BigQuery execution guide
 
-This guide covers the warehouse build, source profiling and data-quality validation for the public GA4 ecommerce sample.
+This guide covers source profiling, warehouse creation and data-quality validation for the public GA4 ecommerce sample.
 
 ## Requirements
 
@@ -9,9 +9,21 @@ This guide covers the warehouse build, source profiling and data-quality validat
 - Permission to create BigQuery query jobs and create tables in the destination datasets.
 - BigQuery Studio with GoogleSQL selected.
 
-The configured project is `commerceiq-ecommerce-analytics`. The combined build and profiling scripts use this project ID. If a different project is required, update the project ID in the combined scripts before execution. The modular model files use the `YOUR_GCP_PROJECT` placeholder.
+The configured project is `commerceiq-ecommerce-analytics`. The combined scripts use this project ID. If a different project is required, update the project ID in the combined scripts before execution. Modular model files use the `YOUR_GCP_PROJECT` placeholder.
 
-## Build the warehouse
+## 1. Profile the source
+
+Run the complete `sql/97_profile_all.sql` script before building the warehouse. It contains five profiling queries:
+
+1. Live source schema inventory.
+2. Event names, counts and date coverage.
+3. User, session, transaction, device, acquisition and revenue coverage.
+4. Event-parameter and item-field value coverage.
+5. Exact duplicate source-row diagnostics.
+
+Review query estimates before execution. The queries read the public source over the documented three-month window. Save their result sets and record observed values in `docs/source_audit.md` and `docs/data_quality_report.md`.
+
+## 2. Build the warehouse
 
 1. Open BigQuery Studio and select project `commerceiq-ecommerce-analytics`.
 2. Open `sql/99_build_all.sql`.
@@ -25,21 +37,9 @@ The script creates:
 
 It then builds 13 tables in dependency order: two staging tables, five intermediate models and six analytical marts.
 
-The build completed successfully in BigQuery Sandbox on 6 December 2026 with 16 successful statements. This is execution evidence for the build. It is not a data-quality sign-off.
+The build completed successfully in BigQuery Sandbox on 6 December 2026 with 16 successful statements. This is execution evidence for the build, not data-quality sign-off.
 
-## Profile the source
-
-Run the complete `sql/97_profile_all.sql` script after the warehouse build. It contains five profiling queries:
-
-1. Live source schema inventory.
-2. Event names, counts and date coverage.
-3. User, session, transaction, device, acquisition and revenue coverage.
-4. Event-parameter and item-field value coverage.
-5. Exact duplicate source-row diagnostics.
-
-Review query estimates before execution. The queries read the public source over the documented three-month window. Save their result sets and record observed values in `docs/source_audit.md` and `docs/data_quality_report.md`.
-
-## Validate the warehouse
+## 3. Validate the warehouse
 
 Run the complete `sql/98_validate_all.sql` script after the build. It contains the event/item regression fixture and all 20 numbered data-quality checks.
 
@@ -60,7 +60,7 @@ Sandbox use is subject to Google's current quotas and feature limits. Before a s
 
 ## Data and credential handling
 
-The source dataset is public and is not copied into the repository. Do not commit credentials, access tokens, service-account JSON files, local authentication files or downloaded raw source rows. Use Google-supported authentication and keep credentials in the local credential store.
+The source dataset is public and is not copied into the repository. Do not commit credentials, access tokens, service identity files, local authentication files or downloaded raw source rows. Use Google-supported authentication and keep credentials in the local credential store.
 
 ## Troubleshooting
 
