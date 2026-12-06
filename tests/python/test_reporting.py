@@ -4,7 +4,10 @@ import pandas as pd
 import pytest
 
 from commerceiq.contracts import MetricContract
-from commerceiq.reporting.investigations import write_investigation_reports
+from commerceiq.reporting.investigations import (
+    build_customer_investigation,
+    write_investigation_reports,
+)
 from commerceiq.reporting.weekly_report import build_weekly_report
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,6 +40,17 @@ def test_weekly_report_uses_canonical_daily_mart_and_documents_limits():
     assert "does not trigger a scheduled refresh" in report
     assert "not in the v1.0 contract" in report
     assert "2021-01-30 to 2021-01-31" in report
+
+
+def test_weekly_report_includes_source_row_count_and_date_coverage():
+    report = build_weekly_report(
+        load("daily_kpis"),
+        as_of="2021-01-31",
+        data_label="BigQuery curated marts BigQuery exports",
+    )
+    assert "Data label:** BigQuery curated marts BigQuery exports" in report
+    assert "Daily KPI mart source rows:** 14" in report
+    assert "Daily KPI extract date coverage:** 2021-01-18 to 2021-01-31" in report
 
 
 def test_weekly_report_rejects_duplicate_dates_and_non_seven_day_window():
@@ -109,6 +123,13 @@ def test_weekly_report_does_not_use_an_rfm_snapshot_from_after_as_of():
         as_of="2021-01-31",
     )
     assert "No RFM snapshot exists on or before the reporting end date 2021-01-31" in report
+
+
+def test_customer_investigation_rejects_mixed_rfm_snapshot_dates():
+    customers = load("customer_rfm")
+    customers.loc[0, "snapshot_date"] = "2021-01-30"
+    with pytest.raises(ValueError, match="multiple snapshot dates"):
+        build_customer_investigation(customers, load("customer_cohorts"))
 
 
 def test_investigations_are_written_from_canonical_mart_frames(tmp_path):
