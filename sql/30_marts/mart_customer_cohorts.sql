@@ -15,12 +15,12 @@ cohort_sizes AS (
 ),
 customer_activity AS (
   SELECT DISTINCT
-    transaction.customer_id,
+    txn.customer_id,
     cohort.cohort_month,
-    DATE_TRUNC(transaction.purchase_date, MONTH) AS activity_month
-  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions` AS transaction
+    DATE_TRUNC(txn.purchase_date, MONTH) AS activity_month
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions` AS txn
   JOIN cohort_members AS cohort USING (customer_id)
-  WHERE transaction.customer_id IS NOT NULL
+  WHERE txn.customer_id IS NOT NULL
 ),
 retained AS (
   SELECT cohort_month, activity_month, COUNT(DISTINCT customer_id) AS retained_customers

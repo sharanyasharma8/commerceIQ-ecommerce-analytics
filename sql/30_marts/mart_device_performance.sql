@@ -20,14 +20,14 @@ transaction_metrics AS (
     session.device_category,
     session.operating_system,
     session.browser,
-    COUNT(transaction.transaction_id) AS transactions,
-    COUNT(DISTINCT transaction.customer_id) AS purchasers,
-    SUM(transaction.transaction_revenue_usd) AS gross_revenue_usd,
-    COUNTIF(transaction.transaction_revenue_usd IS NOT NULL) AS revenue_transactions
+    COUNT(txn.transaction_id) AS transactions,
+    COUNT(DISTINCT txn.customer_id) AS purchasers,
+    SUM(txn.transaction_revenue_usd) AS gross_revenue_usd,
+    COUNTIF(txn.transaction_revenue_usd IS NOT NULL) AS revenue_transactions
   FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions` AS session
-  JOIN `YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions` AS transaction
-    ON transaction.user_pseudo_id = session.user_pseudo_id
-    AND transaction.ga_session_id = session.ga_session_id
+  JOIN `YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions` AS txn
+    ON txn.user_pseudo_id = session.user_pseudo_id
+    AND txn.ga_session_id = session.ga_session_id
   GROUP BY session.device_category, session.operating_system, session.browser
 )
 SELECT

@@ -79,12 +79,12 @@ The six tables below are the shared interface for downstream analysis. Consumers
 | `product_view_item_rows` | INT64 | Number of item rows on `view_item` events. |
 | `add_to_cart_item_rows` | INT64 | Number of item rows on `add_to_cart` events. |
 | `purchase_item_rows` | INT64 | Number of item rows attached to canonical transaction purchase events. |
-| `units_sold` | INT64 | Sum of non-null item quantities on canonical transaction purchase events. |
+| `units_sold` | INT64 | Sum of non-null item quantities on canonical transaction purchase events; zero when no non-null quantity is available. |
 | `item_revenue_usd` | NUMERIC | Sum of non-null source item revenue in USD; not inferred from event revenue. |
 | `product_view_users` | INT64 | Distinct non-null pseudonymous users with a product view. |
 | `buyer_users` | INT64 | Distinct non-null pseudonymous users with a purchased product item. |
 
-**Inclusions/exclusions:** item-level actions only; rows missing product ID are excluded from this mart and counted by DQ checks. Product revenue remains NULL when no item-revenue value is available. Units sold are not substituted with event counts.
+**Inclusions/exclusions:** item-level actions only; rows missing product ID are excluded from this mart and counted by DQ checks. Product revenue remains NULL when no item-revenue value is available. Null quantities do not contribute to units sold; a product with no non-null purchase quantities exposes zero units, while null quantity rows remain visible in DQ checks.
 
 ## 4. `mart_customer_cohorts`
 
