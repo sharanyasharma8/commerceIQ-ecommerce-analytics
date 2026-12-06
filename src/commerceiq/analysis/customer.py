@@ -1,4 +1,4 @@
-"""Customer behaviour summaries using source-defined SQL metrics."""
+"""Customer behaviour summaries using Account 1 cohort and RFM marts."""
 
 from __future__ import annotations
 
@@ -10,43 +10,51 @@ from commerceiq.quality import require_columns, validate_rate
 def cohort_retention_summary(
     cohorts: pd.DataFrame,
     cohort: str = "cohort_month",
-    period: str = "period_number",
+    activity_month: str = "activity_month",
+    period: str = "months_since_first_purchase",
     retained: str = "retained_customers",
-    cohort_size: str = "cohort_size",
+    cohort_size: str = "cohort_customers",
     retention_rate: str = "retention_rate",
 ) -> pd.DataFrame:
-    """Return the SQL retention curve in a stable cohort/period order."""
-    require_columns(cohorts, [cohort, period, retained, cohort_size, retention_rate], "cohort_retention")
-    validate_rate(cohorts, retention_rate, "cohort_retention")
+    """Return Account 1's purchase-retention curve in cohort/period order."""
+    require_columns(
+        cohorts,
+        [cohort, activity_month, period, retained, cohort_size, retention_rate],
+        "mart_customer_cohorts",
+    )
+    validate_rate(cohorts, retention_rate, "mart_customer_cohorts")
     if (pd.to_numeric(cohorts[retained], errors="coerce") < 0).any():
         raise ValueError("retained_customers cannot be negative")
     if (pd.to_numeric(cohorts[cohort_size], errors="coerce") <= 0).any():
-        raise ValueError("cohort_size must be positive")
+        raise ValueError("cohort_customers must be positive")
+    if (pd.to_numeric(cohorts[period], errors="coerce") < 0).any():
+        raise ValueError("months_since_first_purchase cannot be negative")
     return cohorts.sort_values([cohort, period], kind="stable").reset_index(drop=True)
 
 
 def repeat_purchase_summary(
     customers: pd.DataFrame,
-    repeat_flag: str = "is_repeat_customer",
-    frequency: str = "purchase_frequency",
-    segment: str = "customer_segment",
+    frequency: str = "frequency_transactions",
 ) -> pd.DataFrame:
-    """Summarise repeat-purchase labels and frequency already produced by SQL."""
-    require_columns(customers, [repeat_flag, frequency], "customer_summary")
+    """Summarise repeat purchase behaviour from the SQL transaction frequency.
+
+    A repeat purchaser is a descriptive grouping with more than one observed
+    canonical transaction in the source window; it is not an additional SQL KPI.
+    """
+    require_columns(customers, [frequency], "mart_customer_rfm")
     data = customers.copy()
     data[frequency] = pd.to_numeric(data[frequency], errors="coerce")
     if data[frequency].isna().any() or (data[frequency] < 0).any():
-        raise ValueError("purchase_frequency must be numeric and non-negative")
-    grouping = [segment] if segment in data.columns else []
-    if grouping:
-        return (
-            data.groupby(grouping + [repeat_flag], dropna=False)
-            .agg(customers=(frequency, "size"), median_purchase_frequency=(frequency, "median"))
-            .reset_index()
-        )
+        raise ValueError("frequency_transactions must be numeric and non-negative")
+    data["repeat_purchase_group"] = data[frequency].gt(1).map(
+        {True: "repeat (2+ observed transactions)", False: "single observed transaction"}
+    )
     return (
-        data.groupby(repeat_flag, dropna=False)
-        .agg(customers=(frequency, "size"), median_purchase_frequency=(frequency, "median"))
+        data.groupby("repeat_purchase_group", dropna=False)
+        .agg(
+            customers=(frequency, "size"),
+            median_observed_frequency=(frequency, "median"),
+        )
         .reset_index()
     )
 
@@ -54,37 +62,62 @@ def repeat_purchase_summary(
 def customer_metrics(
     customers: pd.DataFrame,
     customer_id: str = "customer_id",
-    frequency: str = "purchase_frequency",
-    recency: str = "purchase_recency_days",
-    monetary_value: str = "observed_period_monetary_value",
+    frequency: str = "frequency_transactions",
+    recency: str = "recency_days",
+    monetary_value: str = "monetary_value_usd",
+    aov: str = "average_order_value_usd",
 ) -> pd.DataFrame:
-    """Select observed customer metrics; no lifetime value is inferred."""
-    require_columns(customers, [customer_id, frequency, recency, monetary_value], "customer_summary")
-    result = customers[[customer_id, frequency, recency, monetary_value]].copy()
-    for column in [frequency, recency, monetary_value]:
+    """Select RFM values bounded by the SQL snapshot's observation window."""
+    required = [customer_id, frequency, recency, monetary_value]
+    require_columns(customers, required, "mart_customer_rfm")
+    columns = required + ([aov] if aov in customers.columns else [])
+    result = customers[columns].copy()
+    for column in columns[1:]:
         result[column] = pd.to_numeric(result[column], errors="coerce")
-        if result[column].isna().any() or (result[column] < 0).any():
-            raise ValueError(f"{column} must be numeric and non-negative")
+        if (result[column].dropna() < 0).any():
+            raise ValueError(f"{column} cannot be negative")
     return result.sort_values([recency, frequency], ascending=[True, False], kind="stable")
 
 
 def customer_segment_comparison(
     customers: pd.DataFrame,
-    segment: str = "customer_segment",
-    frequency: str = "purchase_frequency",
-    recency: str = "purchase_recency_days",
-    monetary_value: str = "observed_period_monetary_value",
+    frequency: str = "frequency_transactions",
+    recency: str = "recency_days",
+    monetary_value: str = "monetary_value_usd",
+    recent_days: int = 30,
+    cooling_days: int = 60,
 ) -> pd.DataFrame:
-    """Compare segment distributions of SQL-provided frequency, recency and value."""
-    require_columns(customers, [segment, frequency, recency, monetary_value], "customer_summary")
+    """Compare transparent descriptive RFM bands (not SQL-defined segments).
+
+    Frequency bands are single (1), repeat (2-3), and frequent (4+)
+    transactions. Recency bands are recent (<= recent_days), cooling
+    (<= cooling_days), and lapsed (> cooling_days). Thresholds are configurable.
+    """
+    if recent_days < 0 or cooling_days < recent_days:
+        raise ValueError("Recency thresholds must satisfy 0 <= recent_days <= cooling_days")
+    require_columns(customers, [frequency, recency, monetary_value], "mart_customer_rfm")
+    data = customers.copy()
+    for column in [frequency, recency, monetary_value]:
+        data[column] = pd.to_numeric(data[column], errors="coerce")
+    if data[[frequency, recency]].isna().any().any():
+        raise ValueError("Frequency and recency must be present and numeric")
+    if (data[[frequency, recency, monetary_value]].dropna() < 0).any().any():
+        raise ValueError("RFM inputs cannot be negative")
+    data["frequency_band"] = pd.cut(
+        data[frequency], bins=[-float("inf"), 1, 3, float("inf")],
+        labels=["single", "repeat", "frequent"],
+    )
+    data["recency_band"] = pd.cut(
+        data[recency], bins=[-1, recent_days, cooling_days, float("inf")],
+        labels=["recent", "cooling", "lapsed"],
+    )
     return (
-        customers.groupby(segment, dropna=False)
+        data.groupby(["frequency_band", "recency_band"], observed=False, dropna=False)
         .agg(
             customer_count=(frequency, "size"),
-            median_purchase_frequency=(frequency, "median"),
-            median_purchase_recency_days=(recency, "median"),
-            median_observed_period_value=(monetary_value, "median"),
+            median_frequency=(frequency, "median"),
+            median_recency_days=(recency, "median"),
+            median_observed_monetary_value_usd=(monetary_value, "median"),
         )
         .reset_index()
-        .sort_values("customer_count", ascending=False)
     )
