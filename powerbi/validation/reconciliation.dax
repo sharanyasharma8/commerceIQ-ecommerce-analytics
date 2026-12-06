@@ -14,6 +14,29 @@ SUMMARIZECOLUMNS(
 )
 ORDER BY 'Date'[Date]
 
+-- Executive Overview session cards: date-level values from Funnel counts.
+-- This is the ratio of session counts, not an average of precomputed rates.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Date'[Date],
+    "Identified Sessions", [Funnel Sessions],
+    "Purchase Sessions", [Funnel Purchase Sessions],
+    "Session Purchase Conversion", [Funnel Session Purchase Conversion Rate]
+)
+ORDER BY 'Date'[Date]
+
+-- Selected-period value for the Executive Overview card; align the dates with
+-- reconciliation.sql section 1c and the same report date-filter context.
+EVALUATE
+CALCULATETABLE(
+    ROW(
+        "Identified Sessions", [Funnel Sessions],
+        "Purchase Sessions", [Funnel Purchase Sessions],
+        "Session Purchase Conversion", [Funnel Session Purchase Conversion Rate]
+    ),
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31))
+)
+
 -- Product-level conversion and product financials: one row per Product ID.
 EVALUATE
 SUMMARIZECOLUMNS(
