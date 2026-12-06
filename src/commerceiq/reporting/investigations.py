@@ -162,7 +162,7 @@ Account 1 `mart_funnel_performance`: event date, device/OS/browser dimensions, s
 
 ## Numerical results
 
-### Median daily SQL stage rates by device
+### Median SQL stage rates across source rows by device
 
 {_markdown_table(comparison)}
 
@@ -176,7 +176,7 @@ Account 1 `mart_funnel_performance`: event date, device/OS/browser dimensions, s
 - A device row is grouped by date, device category, operating system and browser in the source mart.
 - The device mart separately reports session/device transaction attribution; purchases without an identified session cannot be attributed to a device.
 - Traffic source, geography, returning status and consent/measurement loss may confound raw device comparisons.
-- The median of daily rates is descriptive and must not be read as the full-window conversion rate.
+- Medians across source rows are descriptive and must not be read as the full-window conversion rate.
 
 ## Business interpretation
 
