@@ -1,4 +1,4 @@
-"""Generate a seven-day report from the canonical SQL marts."""
+"""Generate a seven-day report from curated's canonical SQL marts."""
 
 from __future__ import annotations
 
@@ -139,16 +139,12 @@ def build_weekly_report(
         raise ValueError("The reporting window is fixed at seven calendar days")
     require_nonempty(daily_kpis, "mart_daily_kpis")
     metric_contract = contract or MetricContract(views={}, columns=DEFAULT_COLUMNS)
-
-    def get_column_name(key: str) -> str:
-        return _field(metric_contract, key)
-
-    date_col = get_column_name("event_date")
-    revenue_col = get_column_name("revenue")
-    transactions_col = get_column_name("transactions")
-    aov_col = get_column_name("aov")
-    active_col = get_column_name("active_users")
-    purchasers_col = get_column_name("purchasers")
+    date_col = _field(metric_contract, "event_date")
+    revenue_col = _field(metric_contract, "revenue")
+    transactions_col = _field(metric_contract, "transactions")
+    aov_col = _field(metric_contract, "aov")
+    active_col = _field(metric_contract, "active_users")
+    purchasers_col = _field(metric_contract, "purchasers")
 
     required = [
         date_col, revenue_col, transactions_col, aov_col, active_col, purchasers_col
@@ -189,20 +185,26 @@ def build_weekly_report(
 
     product_section = "No product-performance output supplied."
     product_observation = "Product observations are unavailable for this run."
+    product_rows = (
+        f"{len(product_performance)} product rows (full-window snapshot; no event-date column)"
+        if product_performance is not None
+        else "not supplied"
+    )
     if product_performance is not None and product_performance.empty:
         product_section = "mart_product_performance returned zero rows for the supplied extract."
         product_observation = "No product observations are available because the supplied mart is empty."
     if product_performance is not None and not product_performance.empty:
         # The product mart is a full-window snapshot and its action fields are
-        # item rows. Consume the exact source column names; do not alias them
+        # item rows. Consume the exact curated source names; do not alias them
         # to daily event-count names.
+        category_column = _field(metric_contract, "category")
         product_table = category_price_band_comparison(product_performance)
         if not product_table.empty:
             strongest = product_table.sort_values(
                 "median_add_to_cart_item_rows", ascending=False
             ).iloc[0]
             product_observation = (
-                f"Across the full observation window in the product mart, {strongest[get_column_name('category')]} "
+                f"Across the full observation window in the product mart, {strongest[category_column]} "
                 f"has the highest category median add-to-cart item-row count "
                 f"({strongest['median_add_to_cart_item_rows']:.1f} per product; "
                 f"{int(strongest['product_count'])} products). This is not a weekly rate."
@@ -217,10 +219,15 @@ def build_weekly_report(
         funnel_observation = "No funnel observations are available because the supplied mart is empty."
     funnel_rows = pd.DataFrame()
     if funnel_performance is not None and not funnel_performance.empty:
-        funnel_date = get_column_name("event_date")
+        funnel_date = _field(metric_contract, "event_date")
         require_columns(funnel_performance, [funnel_date], "mart_funnel_performance")
         validate_date_column(funnel_performance, funnel_date, "mart_funnel_performance")
         funnel_dates = pd.to_datetime(funnel_performance[funnel_date], errors="raise").dt.normalize()
+        all_funnel_dates = pd.DatetimeIndex(funnel_dates.drop_duplicates().sort_values())
+        funnel_coverage = (
+            f"Funnel mart source rows: {len(funnel_performance)}; full extract date coverage: "
+            f"{all_funnel_dates.min().date()} to {all_funnel_dates.max().date()}. "
+        )
         funnel_rows = funnel_performance.loc[funnel_dates.between(start, end)].copy()
         if funnel_rows.empty:
             funnel_observation = (
@@ -233,15 +240,15 @@ def build_weekly_report(
                 pd.to_datetime(funnel_rows[funnel_date], errors="raise").dt.normalize().drop_duplicates().sort_values()
             )
             funnel_coverage = (
-                f"Funnel source dates represented in this report: {in_period_dates.min().date()} "
+                f"{funnel_coverage}Within the requested week: {in_period_dates.min().date()} "
                 f"to {in_period_dates.max().date()} ({len(in_period_dates)} distinct dates; "
-                f"{len(funnel_rows)} source rows)."
+                f"{len(funnel_rows)} source rows)." 
             )
             # The analysis helper expects the canonical date/dimension/rate/count names.
             rename = {
-                get_column_name("event_date"): "event_date",
-                get_column_name("device_category"): "device_category",
-                get_column_name("sessions"): "sessions",
+                _field(metric_contract, "event_date"): "event_date",
+                _field(metric_contract, "device_category"): "device_category",
+                _field(metric_contract, "sessions"): "sessions",
             }
             funnel_rows = funnel_rows.rename(
                 columns={source: target for source, target in rename.items() if source != target}
@@ -268,10 +275,10 @@ def build_weekly_report(
     if customer_rfm is not None and customer_rfm.empty:
         customer_line = "mart_customer_rfm returned zero rows for the supplied extract."
     if customer_rfm is not None and not customer_rfm.empty:
-        customer_id_col = get_column_name("customer_id")
-        frequency_col = get_column_name("frequency_transactions")
-        recency_col = get_column_name("recency_days")
-        monetary_col = get_column_name("monetary_value_usd")
+        customer_id_col = _field(metric_contract, "customer_id")
+        frequency_col = _field(metric_contract, "frequency_transactions")
+        recency_col = _field(metric_contract, "recency_days")
+        monetary_col = _field(metric_contract, "monetary_value_usd")
         require_columns(
             customer_rfm,
             [customer_id_col, frequency_col, recency_col, monetary_col],
@@ -281,7 +288,7 @@ def build_weekly_report(
             customer_rfm, [customer_id_col, frequency_col, recency_col], "mart_customer_rfm"
         )
         require_unique(customer_rfm, [customer_id_col], "mart_customer_rfm")
-        snapshot_col = get_column_name("snapshot_date")
+        snapshot_col = _field(metric_contract, "snapshot_date")
         snapshot = customer_rfm.copy()
         if snapshot_col in snapshot.columns:
             validate_date_column(snapshot, snapshot_col, "mart_customer_rfm")
@@ -326,6 +333,8 @@ def build_weekly_report(
     report = f"""# Weekly commerce performance report
 
 **Data label:** {data_label}  
+**Daily KPI mart source rows:** {len(daily)}  
+**Daily KPI extract date coverage:** {daily[date_col].min().date()} to {daily[date_col].max().date()}  
 **Reporting period:** {start.date().isoformat()} to {end.date().isoformat()} (7 calendar days)  
 **Current period dates with source rows:** {current['days_with_data']} of 7  
 **Comparison period:** {previous_start.date().isoformat()} to {previous_end.date().isoformat()}  
@@ -349,6 +358,8 @@ Where a period is incomplete, or a metric is NULL for one or more dates, the cor
 {_period_change_line('Mean daily active users', current['mean_daily_active_users'], previous['mean_daily_active_users'], active_valid)}
 
 ## Product and category observations
+
+**Product mart source rows:** {product_rows}
 
 {product_observation}
 
@@ -385,7 +396,7 @@ RFM is a snapshot from the historical source window and is not a weekly-active c
 - Period comparisons are emitted only when both seven-day windows are complete and the compared metric is valid on all seven dates.
 - Period AOV is not reconstructed. The daily mart does not publish the count of revenue-qualified transactions needed for a valid weekly weighted AOV; the mean of daily SQL AOV values is shown only when all seven dates and values are available.
 - Product and customer RFM marts do not contain daily rows; those sections describe the full product source window and the latest RFM snapshot on or before the reporting end date.
-- The shared SQL data contract defines KPI names and calculations. Python preserves published source rates and describes their grain and limitations.
+- curated's SQL contract remains the authority for KPI definitions. Python passes source rates through and reports their grain and limitations.
 """
     return report
 
@@ -396,6 +407,7 @@ def main() -> None:
     parser.add_argument("--input-dir", type=Path, default=None)
     parser.add_argument("--contract", type=Path, default=Path("config/metric_contract.example.json"))
     parser.add_argument("--as-of", type=str, default=None)
+    parser.add_argument("--data-label", default="Curated SQL marts")
     parser.add_argument("--output", type=Path, default=Path("reports/weekly_report.md"))
     args = parser.parse_args()
     contract = MetricContract.from_file(args.contract)
@@ -412,6 +424,7 @@ def main() -> None:
         customer_rfm=frames["customer_rfm"],
         as_of=args.as_of,
         contract=contract,
+        data_label=args.data_label,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(report, encoding="utf-8")
