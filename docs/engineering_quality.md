@@ -9,7 +9,7 @@ The solution is built around one public GA4 ecommerce sample and a fixed six-mar
 The SQL layer contains 15 transformation models:
 
 - Two staging tables preserve source event rows and event-item positions separately.
-- Five intermediate models define identified sessions, canonical transactions, transaction items, customer purchase history and product attributes.
+- Six intermediate models define identified sessions, canonical transactions, transaction items, customer purchase history, product attributes and the session-category funnel bridge.
 - Six frozen v1.0 marts publish daily KPIs, general funnel performance, product performance, customer cohorts, customer RFM and device performance.
 - One additive v1.1 mart publishes funnel reach by primary product category, device category and explicitly first-user source/medium.
 
@@ -47,7 +47,7 @@ The warehouse build completed in BigQuery Sandbox on 6 December 2026 with 16 suc
 
 The latest source profiling and strengthened SQL validation batches, including the new funnel-segment checks, still require execution and review. The original 13 warehouse tables are the only tables with a prior materialization record; the two extension tables have not been runtime-verified. The detailed status and evidence log is maintained in `docs/data_quality_report.md`.
 
-The SQL source validation workflow passed **125 checks** covering all 13 model build targets, five profiling queries, the regression fixture, 20 data-quality queries and the 66-column contract. The [verified main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544949) validates repository source and structure. It does not execute BigQuery queries.
+The previously verified main-branch SQL source validation run passed **125 checks** for the then-current 13 model build targets, five profilers, the regression fixture, 20 data-quality checks and 66-column v1.0 contract. The focused branch extends those checks to 15 model builds, six profilers, 25 tests and the separate 14-column v1.1 extension; its own pull-request CI result is the relevant verification for these additions. The [verified main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544949) validates repository source and structure. It does not execute BigQuery queries.
 
 The Python continuous-integration run passed **62 tests on each supported version: Python 3.10, 3.11 and 3.12**. Ruff, compilation, fixture-backed investigation and weekly-report commands, the simulated experiment command, and optional BigQuery dependency installation also passed. The [verified main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544907) uses deterministic fixtures. It does not replace source-backed report generation.
 
@@ -55,6 +55,6 @@ The Power BI source validator passed **671 source-level checks** covering the si
 
 ## Contract and change control
 
-The six mart names, 66 column names, types and grains are governed by `docs/data_contract.md` version 1.0. Changes to that interface require an explicit contract version update, corresponding SQL schema checks and verification of the Python and Power BI consumers.
+The six original mart names, 66 column names, types and grains remain governed by `docs/data_contract.md` version 1.0. The new 14-column funnel-segment mart is a separate version 1.1 extension and does not alter the existing consumer interface.
 
 No source credentials or raw source exports belong in the repository.
