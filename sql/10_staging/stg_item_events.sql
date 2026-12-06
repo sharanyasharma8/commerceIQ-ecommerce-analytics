@@ -1,6 +1,6 @@
 -- Grain: one row per source event-item position (event_id, item_offset).
 -- Event-level purchase revenue is intentionally not copied into this table.
-CREATE OR REPLACE TABLE \`YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events\`
+CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events`
 OPTIONS(description = 'One row per position in the source event items array; no event-level revenue column.') AS
 SELECT
   evt.event_id,
@@ -29,5 +29,5 @@ SELECT
   SAFE_CAST(item.price_in_usd AS NUMERIC) AS price_usd,
   SAFE_CAST(item.quantity AS INT64) AS quantity,
   SAFE_CAST(item.item_revenue_in_usd AS NUMERIC) AS item_revenue_usd
-FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\` AS evt
+FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events` AS evt
 CROSS JOIN UNNEST(evt.source_items) AS item WITH OFFSET AS item_offset;
