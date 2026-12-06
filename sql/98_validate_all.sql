@@ -489,3 +489,385 @@ SELECT
   'FAIL' AS status
 FROM issues
 ORDER BY table_name, issue, column_name;
+
+-- =============================================================================
+-- sql/90_tests/11_session_key_coverage.sql
+-- =============================================================================
+-- Compare distinct complete source session pairs with the session model.
+-- FAIL if a pair is lost or duplicated; missing keys are reported as WARN.
+WITH source_sessions AS (
+  SELECT DISTINCT user_pseudo_id, ga_session_id
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
+  WHERE user_pseudo_id IS NOT NULL
+    AND ga_session_id IS NOT NULL
+),
+source_counts AS (
+  SELECT COUNT(*) AS identified_source_sessions FROM source_sessions
+),
+model_counts AS (
+  SELECT
+    COUNT(*) AS modeled_sessions,
+    COUNT(DISTINCT session_key) AS distinct_modeled_session_keys
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_sessions`
+),
+missing_counts AS (
+  SELECT
+    COUNTIF(user_pseudo_id IS NULL) AS events_missing_user_pseudo_id,
+    COUNTIF(ga_session_id IS NULL) AS events_missing_ga_session_id,
+    COUNTIF(user_pseudo_id IS NULL OR ga_session_id IS NULL) AS events_missing_complete_session_key
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
+)
+SELECT
+  source_counts.identified_source_sessions,
+  model_counts.modeled_sessions,
+  model_counts.distinct_modeled_session_keys,
+  missing_counts.events_missing_user_pseudo_id,
+  missing_counts.events_missing_ga_session_id,
+  missing_counts.events_missing_complete_session_key,
+  IF(source_counts.identified_source_sessions = model_counts.modeled_sessions
+     AND model_counts.modeled_sessions = model_counts.distinct_modeled_session_keys,
+     'PASS', 'FAIL') AS session_model_status,
+  IF(missing_counts.events_missing_complete_session_key = 0, 'PASS', 'WARN') AS source_key_coverage_status
+FROM source_counts CROSS JOIN model_counts CROSS JOIN missing_counts;
+
+-- =============================================================================
+-- sql/90_tests/12_funnel_event_sequence_diagnostics.sql
+-- =============================================================================
+-- Session-level event-order diagnostics, not a sequential funnel pass/fail test.
+-- GA4 event_timestamp is a received timestamp. Equal timestamps are ambiguous;
+-- batch ordering fields are absent from published examples of this sample's schema.
+WITH diagnostics AS (
+  SELECT
+    COUNT(*) AS identified_sessions,
+    COUNTIF(first_view_item_timestamp IS NOT NULL
+            AND first_add_to_cart_timestamp IS NOT NULL
+            AND first_add_to_cart_timestamp < first_view_item_timestamp) AS cart_timestamp_before_view,
+    COUNTIF(first_view_item_timestamp IS NOT NULL
+            AND first_add_to_cart_timestamp IS NOT NULL
+            AND first_add_to_cart_timestamp = first_view_item_timestamp) AS tied_view_cart_timestamps,
+    COUNTIF(first_add_to_cart_timestamp IS NOT NULL
+            AND first_begin_checkout_timestamp IS NOT NULL
+            AND first_begin_checkout_timestamp < first_add_to_cart_timestamp) AS checkout_timestamp_before_cart,
+    COUNTIF(first_add_to_cart_timestamp IS NOT NULL
+            AND first_begin_checkout_timestamp IS NOT NULL
+            AND first_begin_checkout_timestamp = first_add_to_cart_timestamp) AS tied_cart_checkout_timestamps,
+    COUNTIF(first_begin_checkout_timestamp IS NOT NULL
+            AND first_purchase_timestamp IS NOT NULL
+            AND first_purchase_timestamp < first_begin_checkout_timestamp) AS purchase_timestamp_before_checkout,
+    COUNTIF(first_begin_checkout_timestamp IS NOT NULL
+            AND first_purchase_timestamp IS NOT NULL
+            AND first_purchase_timestamp = first_begin_checkout_timestamp) AS tied_checkout_purchase_timestamps
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_sessions`
+)
+SELECT
+  *,
+  CASE
+    WHEN cart_timestamp_before_view > 0
+      OR checkout_timestamp_before_cart > 0
+      OR purchase_timestamp_before_checkout > 0
+      OR tied_view_cart_timestamps > 0
+      OR tied_cart_checkout_timestamps > 0
+      OR tied_checkout_purchase_timestamps > 0 THEN 'WARN'
+    ELSE 'PASS'
+  END AS event_order_diagnostic_status
+FROM diagnostics;
+
+-- =============================================================================
+-- sql/90_tests/13_product_catalog_consistency.sql
+-- =============================================================================
+-- Report product IDs with conflicting names, brands, or primary categories.
+-- WARN is expected where obfuscated source attributes vary; dim_products selects
+-- the latest non-null observed attribute with a deterministic tie-break.
+SELECT
+  product_id,
+  COUNT(*) AS observed_item_rows,
+  COUNT(DISTINCT item_name) AS distinct_non_null_names,
+  COUNT(DISTINCT item_brand) AS distinct_non_null_brands,
+  COUNT(DISTINCT item_category) AS distinct_non_null_primary_categories,
+  ARRAY_AGG(DISTINCT item_name IGNORE NULLS LIMIT 10) AS observed_names,
+  ARRAY_AGG(DISTINCT item_category IGNORE NULLS LIMIT 10) AS observed_primary_categories,
+  'WARN' AS status
+FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events`
+WHERE product_id IS NOT NULL
+GROUP BY product_id
+HAVING COUNT(DISTINCT item_name) > 1
+    OR COUNT(DISTINCT item_brand) > 1
+    OR COUNT(DISTINCT item_category) > 1
+ORDER BY observed_item_rows DESC, product_id;
+
+-- =============================================================================
+-- sql/90_tests/14_transaction_identifier_coverage.sql
+-- =============================================================================
+-- Quantify purchase events versus distinct transaction IDs and canonical model rows.
+-- Missing/duplicate IDs are warnings; source-to-model count mismatch is a failure.
+WITH source_purchases AS (
+  SELECT
+    COUNT(*) AS purchase_event_rows,
+    COUNTIF(transaction_id IS NULL) AS purchase_events_missing_transaction_id,
+    COUNTIF(transaction_id IS NOT NULL) AS purchase_events_with_transaction_id,
+    COUNT(DISTINCT transaction_id) AS distinct_source_transaction_ids
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
+  WHERE event_name = 'purchase'
+),
+duplicate_ids AS (
+  SELECT COUNT(*) AS duplicated_transaction_ids
+  FROM (
+    SELECT transaction_id
+    FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
+    WHERE event_name = 'purchase' AND transaction_id IS NOT NULL
+    GROUP BY transaction_id
+    HAVING COUNT(*) > 1
+  )
+),
+model_counts AS (
+  SELECT COUNT(*) AS canonical_transaction_rows
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions`
+)
+SELECT
+  source_purchases.*,
+  duplicate_ids.duplicated_transaction_ids,
+  model_counts.canonical_transaction_rows,
+  IF(source_purchases.distinct_source_transaction_ids = model_counts.canonical_transaction_rows,
+     'PASS', 'FAIL') AS transaction_model_status,
+  IF(source_purchases.purchase_events_missing_transaction_id = 0
+     AND duplicate_ids.duplicated_transaction_ids = 0,
+     'PASS', 'WARN') AS identifier_quality_status
+FROM source_purchases CROSS JOIN duplicate_ids CROSS JOIN model_counts;
+
+-- =============================================================================
+-- sql/90_tests/15_customer_rfm_cohort_quality.sql
+-- =============================================================================
+-- Validate RFM uniqueness, source-window snapshot consistency, and customer measures.
+-- Validate cohort month offsets, denominator consistency, and month-zero retention.
+WITH rfm AS (
+  SELECT
+    COUNT(*) AS rfm_rows,
+    COUNT(DISTINCT customer_id) AS distinct_customer_ids,
+    COUNTIF(customer_id IS NULL) AS null_customer_ids,
+    COUNTIF(snapshot_date IS NULL) AS null_snapshot_dates,
+    COUNTIF(first_purchase_date IS NULL OR last_purchase_date IS NULL) AS null_purchase_dates,
+    COUNTIF(first_purchase_date > last_purchase_date) AS invalid_purchase_date_order_rows,
+    COUNTIF(recency_days < 0) AS negative_recency_rows,
+    COUNTIF(frequency_transactions < 1) AS invalid_frequency_rows,
+    COUNTIF(snapshot_date < last_purchase_date) AS snapshot_before_last_purchase_rows,
+    COUNTIF(monetary_value_usd < 0 OR average_order_value_usd < 0) AS negative_rfm_financial_rows,
+    COUNT(DISTINCT snapshot_date) AS distinct_snapshot_dates
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_customer_rfm`
+),
+cohort AS (
+  SELECT
+    COUNT(*) AS cohort_rows,
+    COUNTIF(months_since_first_purchase < 0) AS negative_month_offsets,
+    COUNTIF(
+      months_since_first_purchase != DATE_DIFF(activity_month, cohort_month, MONTH)
+    ) AS inconsistent_month_offsets,
+    COUNTIF(retained_customers > cohort_customers) AS retained_above_cohort_rows,
+    COUNTIF(months_since_first_purchase = 0 AND retained_customers != cohort_customers) AS invalid_month_zero_rows,
+    COUNTIF(
+      retention_rate IS NULL
+      OR retention_rate < 0
+      OR retention_rate > 1
+      OR ABS(retention_rate - SAFE_DIVIDE(
+        CAST(retained_customers AS NUMERIC),
+        CAST(cohort_customers AS NUMERIC)
+      )) > 0.000001
+    ) AS invalid_retention_rates
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_customer_cohorts`
+)
+SELECT
+  rfm.*,
+  cohort.*,
+  IF(
+    rfm.rfm_rows = rfm.distinct_customer_ids
+    AND rfm.null_customer_ids = 0
+    AND rfm.null_snapshot_dates = 0
+    AND rfm.null_purchase_dates = 0
+    AND rfm.invalid_purchase_date_order_rows = 0
+    AND rfm.negative_recency_rows = 0
+    AND rfm.invalid_frequency_rows = 0
+    AND rfm.snapshot_before_last_purchase_rows = 0
+    AND rfm.negative_rfm_financial_rows = 0
+    AND rfm.distinct_snapshot_dates <= 1,
+    'PASS', 'FAIL'
+  ) AS rfm_status,
+  IF(
+    cohort.negative_month_offsets = 0
+    AND cohort.inconsistent_month_offsets = 0
+    AND cohort.retained_above_cohort_rows = 0
+    AND cohort.invalid_month_zero_rows = 0
+    AND cohort.invalid_retention_rates = 0,
+    'PASS', 'FAIL'
+  ) AS cohort_status
+FROM rfm CROSS JOIN cohort;
+
+-- =============================================================================
+-- sql/90_tests/16_event_date_validity.sql
+-- =============================================================================
+-- Ensure every event date parses and remains within the requested source window.
+-- Invalid dates would be excluded from date-based marts and therefore fail.
+SELECT
+  COUNT(*) AS event_rows,
+  COUNTIF(event_date IS NULL) AS invalid_or_null_event_dates,
+  COUNTIF(event_date < DATE '2020-11-01' OR event_date > DATE '2021-01-31') AS out_of_window_event_dates,
+  IF(
+    COUNTIF(event_date IS NULL) = 0
+    AND COUNTIF(event_date < DATE '2020-11-01' OR event_date > DATE '2021-01-31') = 0,
+    'PASS', 'FAIL'
+  ) AS status
+FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`;
+
+-- =============================================================================
+-- sql/90_tests/17_item_grain_integrity.sql
+-- =============================================================================
+-- Validate uniqueness of the item position key and item-row count preservation.
+WITH duplicates AS (
+  SELECT COUNT(*) AS duplicate_event_item_keys
+  FROM (
+    SELECT event_id, item_offset
+    FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events`
+    GROUP BY event_id, item_offset
+    HAVING COUNT(*) > 1
+  )
+),
+source_count AS (
+  SELECT SUM(item_count) AS expected_item_rows
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
+),
+item_count AS (
+  SELECT COUNT(*) AS staged_item_rows
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events`
+)
+SELECT
+  duplicates.duplicate_event_item_keys,
+  source_count.expected_item_rows,
+  item_count.staged_item_rows,
+  IF(duplicates.duplicate_event_item_keys = 0
+     AND COALESCE(source_count.expected_item_rows, 0) = item_count.staged_item_rows,
+     'PASS', 'FAIL') AS status
+FROM duplicates CROSS JOIN source_count CROSS JOIN item_count;
+
+-- =============================================================================
+-- sql/90_tests/18_item_vs_order_revenue_diagnostic.sql
+-- =============================================================================
+-- Diagnostic only: item revenue is not assumed to equal order-level purchase revenue.
+-- Mismatches are REVIEW, not FAIL, because source semantics may differ.
+WITH item_totals AS (
+  SELECT
+    transaction_id,
+    COUNT(*) AS purchase_item_rows,
+    COUNTIF(item_revenue_usd IS NULL) AS item_rows_missing_revenue,
+    SUM(item_revenue_usd) AS item_revenue_usd
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transaction_items`
+  GROUP BY transaction_id
+)
+SELECT
+  txn.transaction_id,
+  txn.transaction_revenue_usd AS order_revenue_usd,
+  item.item_revenue_usd,
+  item.purchase_item_rows,
+  item.item_rows_missing_revenue,
+  ABS(txn.transaction_revenue_usd - item.item_revenue_usd) AS absolute_difference_usd,
+  CASE
+    WHEN txn.transaction_revenue_usd IS NULL OR item.item_revenue_usd IS NULL THEN 'UNAVAILABLE'
+    WHEN ABS(txn.transaction_revenue_usd - item.item_revenue_usd) > 0.01 THEN 'REVIEW'
+    ELSE 'MATCH'
+  END AS reconciliation_status
+FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions` AS txn
+LEFT JOIN item_totals AS item USING (transaction_id)
+ORDER BY absolute_difference_usd DESC, txn.transaction_id;
+
+-- =============================================================================
+-- sql/90_tests/19_required_source_field_schema.sql
+-- =============================================================================
+-- Verify all source field paths referenced by staging are present in every daily table.
+-- Metadata-only check: no event payload scan.
+WITH daily_tables AS (
+  SELECT COUNT(DISTINCT table_name) AS daily_table_count
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.TABLES`
+  WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
+),
+required_fields AS (
+  SELECT field_path
+  FROM UNNEST([
+    'event_date',
+    'event_name',
+    'event_timestamp',
+    'user_pseudo_id',
+    'user_id',
+    'event_params.key',
+    'event_params.value.int_value',
+    'event_params.value.string_value',
+    'ecommerce.transaction_id',
+    'ecommerce.total_item_quantity',
+    'ecommerce.purchase_revenue_in_usd',
+    'ecommerce.purchase_revenue',
+    'ecommerce.refund_value_in_usd',
+    'ecommerce.refund_value',
+    'device.category',
+    'device.operating_system',
+    'device.web_info.browser',
+    'traffic_source.source',
+    'traffic_source.medium',
+    'traffic_source.name',
+    'items.item_id',
+    'items.item_name',
+    'items.item_brand',
+    'items.item_category',
+    'items.item_variant',
+    'items.price',
+    'items.price_in_usd',
+    'items.quantity',
+    'items.item_revenue_in_usd'
+  ]) AS field_path
+),
+field_coverage AS (
+  SELECT
+    field_path,
+    COUNT(DISTINCT table_name) AS tables_with_field
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
+  WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
+  GROUP BY field_path
+)
+SELECT
+  required.field_path,
+  COALESCE(coverage.tables_with_field, 0) AS tables_with_field,
+  daily_tables.daily_table_count,
+  IF(COALESCE(coverage.tables_with_field, 0) = daily_tables.daily_table_count,
+     'PASS', 'FAIL') AS status
+FROM required_fields AS required
+CROSS JOIN daily_tables
+LEFT JOIN field_coverage AS coverage USING (field_path)
+WHERE COALESCE(coverage.tables_with_field, 0) != daily_tables.daily_table_count
+ORDER BY required.field_path;
+
+-- =============================================================================
+-- sql/90_tests/20_duplicate_event_parameter_keys.sql
+-- =============================================================================
+-- Report event-level parameter keys appearing multiple times in one source event.
+-- Staging uses MAX of typed values; duplicate keys with conflicting payloads are ambiguous.
+WITH parameter_rows AS (
+  SELECT
+    _TABLE_SUFFIX AS source_table_suffix,
+    TO_HEX(SHA256(TO_JSON_STRING(event_row))) AS event_fingerprint,
+    parameter.key AS parameter_key,
+    TO_JSON_STRING(parameter.value) AS parameter_value
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS event_row
+  CROSS JOIN UNNEST(event_params) AS parameter
+  WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
+),
+duplicates AS (
+  SELECT
+    source_table_suffix,
+    event_fingerprint,
+    parameter_key,
+    COUNT(*) AS parameter_occurrences,
+    COUNT(DISTINCT parameter_value) AS distinct_parameter_values
+  FROM parameter_rows
+  GROUP BY source_table_suffix, event_fingerprint, parameter_key
+  HAVING COUNT(*) > 1
+)
+SELECT
+  *,
+  'WARN' AS status
+FROM duplicates
+ORDER BY parameter_occurrences DESC, source_table_suffix, parameter_key;
