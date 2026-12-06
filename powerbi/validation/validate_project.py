@@ -204,7 +204,7 @@ def main() -> int:
                       f"{table_name}.{measure_match.group(1)} references missing measure [{reference}].")
 
     visuals = list((REPORT / "definition" / "pages").rglob("visual.json"))
-    check(len(visuals) == 35, f"Expected 35 authored visuals; found {len(visuals)}.")
+    check(len(visuals) == 35, f"Expected 36 authored visuals; found {len(visuals)}.")
     for path in visuals:
         visual_json = read_json(path)
         query_state = visual_json.get("visual", {}).get("query", {}).get("queryState", {})

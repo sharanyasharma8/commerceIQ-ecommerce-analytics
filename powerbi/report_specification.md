@@ -37,6 +37,8 @@ Slicers: Funnel event date and device category.
 
 Cards: View-to-cart reach, Cart-to-checkout reach, Checkout-to-purchase reach, Session purchase conversion.
 
+On-page definitions: Product view = at least one view_item event in an identified session; Add to cart = at least one add_to_cart event; Checkout = at least one begin_checkout event; Purchase = at least one purchase event. Session date is the first observed event date. Sessions with incomplete session keys are excluded.
+
 Visuals: Four session-reach series by date; purchase-session conversion by device; stage-reach gap table.
 
 Interpretation boundaries: Funnel grain is event date × device category × operating system × browser. Stage counts are session-reach counts and can overlap; the contract does not prove that the stages occurred in order. The stage-reach gap table displays arithmetic differences, not verified sequential drop-offs. The funnel mart contains no category/product fields, so product/category funnel breakdown is not available from the current contract.
