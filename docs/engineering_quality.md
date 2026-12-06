@@ -37,21 +37,21 @@ The repository includes:
 - A single-run validation script with one event/item regression fixture and 25 SQL checks.
 - A frozen data contract and full source/model data dictionary.
 - A Python package with local and BigQuery readers, explicit input validation, investigations, weekly reporting, experiment evaluation and automated tests.
-- A source-controlled Power BI project with a six-table semantic model, four report pages, DAX measures and independent SQL/DAX reconciliation queries.
+- A source-controlled Power BI project with seven imported mart tables, four report pages, 53 explicit DAX measures, and independent SQL/DAX reconciliation queries.
 
 Static validation checks cover the contract mappings, SQL model inventory, Python fixtures, report structure and semantic-model definitions. Static validation is distinct from warehouse execution, numerical reconciliation and Power BI Desktop validation.
 
 ## Runtime evidence
 
-The warehouse build completed in BigQuery Sandbox on 6 December 2026 with 16 successful statements: three dataset declarations and 13 table builds.
+The original 13 warehouse tables were reported successful in BigQuery Sandbox on 6 December 2026. That historical record does not include the two v1.1 session-category extension tables.
 
-The latest source profiling and strengthened SQL validation batches, including the new funnel-segment checks, still require execution and review. The original 13 warehouse tables are the only tables with a prior materialization record; the two extension tables have not been runtime-verified. The detailed status and evidence log is maintained in `docs/data_quality_report.md`.
+PR #8 was merged into `main` at `9e81f0dae5e298da9b8865392915c3c2741c84cd`. PR #9 was merged at `1936adbbb7337c6e4f09398aaf8180426ce524f3`. The six original v1.0 mart names, grains, types and 66 columns remain unchanged.
 
-The earlier main-branch SQL source validation passed **125 checks** for the original 13 models, five profilers, 20 tests and the 66-column v1.0 contract. The focused branch's [PR SQL source validation run](<https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47700841794>) passed **185 checks** for 15 models, six profilers, 25 tests, the unchanged 66-column v1.0 contract and the separate 14-column v1.1 extension. The job log explicitly states that no BigQuery query was executed.
+The merged `main` SQL source validation passed **185 checks** in [run 47709553646](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553646). Python CI passed **62 tests on each supported version: Python 3.10, 3.11 and 3.12** in [run 47709553621](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553621). The Power BI source validator passed **767 checks** in [run 47709553647](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553647), covering the six v1.0 schemas, the v1.1 extension, two date dimensions, five relationships, 53 explicit measures, four pages and 39 visuals.
 
-The Python continuous-integration run passed **62 tests on each supported version: Python 3.10, 3.11 and 3.12**. Ruff, compilation, fixture-backed investigation and weekly-report commands, the simulated experiment command, and optional BigQuery dependency installation also passed. The [verified main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544907) uses deterministic fixtures. It does not replace source-backed report generation.
+These workflows validate source structure and automated tests only. No current BigQuery profiling or validation job IDs and result sets have been recorded. The three investigation files remain pending templates, and the weekly report under `reports/examples/` is explicitly synthetic. No source-backed historical findings are claimed.
 
-The Power BI source validator passed **671 source-level checks** covering the six mart schemas, two date dimensions, four relationships, 43 explicit measures, four pages and 36 visuals. The [verified main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544844) validates PBIP, PBIR and TMDL source definitions. A successful Desktop load, BigQuery refresh, DAX evaluation, numerical reconciliation, visual review, screenshot capture and PBIX export are separate release checks.
+Power BI Desktop load and refresh, DAX query execution, SQL/DAX numerical reconciliation, rendered visual review, four genuine screenshots and the genuine PBIX handoff remain uncompleted. The detailed status is maintained in `docs/data_quality_report.md`. This project is not yet runtime accepted.
 
 ## Contract and change control
 
