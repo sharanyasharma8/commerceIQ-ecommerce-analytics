@@ -46,9 +46,9 @@ The warehouse build completed in BigQuery Sandbox on 6 December 2026 with 16 suc
 
 The latest source profiling and strengthened SQL validation batches still require execution and review. The detailed status and evidence log is maintained in `docs/data_quality_report.md`.
 
-Python automated tests run on Python 3.10, 3.11 and 3.12. Fixture-based coverage verifies the package and calculations but does not replace source-backed report generation.
+The Python continuous-integration run passed **58 tests on each supported version: Python 3.10, 3.11 and 3.12**. Ruff, compilation, fixture-backed investigation and weekly-report commands, the simulated experiment command, and optional BigQuery dependency installation also passed. The [verified run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47689844864) uses deterministic fixtures. It does not replace source-backed report generation.
 
-The Power BI source validator checks the six mart schemas, two date dimensions, four relationships, 43 measures, four pages and 36 visuals. A successful Desktop load, refresh, DAX evaluation, numerical reconciliation, visual review and PBIX export are separate release checks.
+The Power BI source validator passed **671 source-level checks** covering the six mart schemas, two date dimensions, four relationships, 43 explicit measures, four pages and 36 visuals. The [verified run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47689766988) validates PBIP, PBIR and TMDL source definitions. A successful Desktop load, BigQuery refresh, DAX evaluation, numerical reconciliation, visual review, screenshot capture and PBIX export are separate release checks.
 
 ## Contract and change control
 
