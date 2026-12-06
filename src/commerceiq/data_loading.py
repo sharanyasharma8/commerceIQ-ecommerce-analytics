@@ -103,5 +103,5 @@ def require_nonempty_views(
     if empty:
         raise ValueError(
             "The following required analytical marts returned no rows: "
-            f"{empty}. Confirm source date coverage and that Account 1 has materialised the marts."
+            f"{empty}. Confirm source date coverage and that the six required marts have been materialised."
         )
