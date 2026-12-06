@@ -1,26 +1,35 @@
 # Source data execution and report generation
 
-## Current status
+## Current source status
 
-The six curated BigQuery marts are materialised in project `commerceiq-ecommerce-analytics`, dataset `commerceiq_marts`. The Python analytics package, source-rate validation, report generators and automated tests are implemented.
+The six curated BigQuery marts are materialised in project `commerceiq-ecommerce-analytics`, dataset `commerceiq_marts`. Python investigations, the weekly report generator, metric checks and experiment evaluation are implemented.
 
-The latest source profiling and strengthened SQL validation outputs still require execution and review. The three investigation reports and the seven-day report in the repository are examples or pending templates, not measured findings from the GA4 sample. No synthetic fixture or simulated experiment output may be presented as historical commerce performance.
+Reports in this repository are templates or examples until generated from the actual curated marts. CI fixtures are synthetic test data and must not be reported as GA4 business findings. The simulated recommendation-placement experiment is a separate hypothetical exercise and must not be mixed into the historical GA4 reports.
 
-Complete the source-backed workflow in this order:
+The current `mart_funnel_performance` contract contains date and device dimensions. It does not publish product category or acquisition source/medium. Category and acquisition funnel comparisons cannot be generated from that mart without the corresponding segmented SQL output. Product-category units and item-level revenue can be summarized from `mart_product_performance`, but item revenue is not transaction gross revenue.
 
-1. Run `sql/97_profile_all.sql` and retain its five result sets.
-2. Run `sql/98_validate_all.sql` against the existing six marts and review every result set.
-3. Read all six actual marts through BigQuery or export them as CSV/Parquet.
-4. Generate the three investigations and `reports/weekly_report.md`.
-5. Review source date coverage, row counts, SQL-to-Python rate checks, metric values and report interpretation before accepting the outputs.
+Do not run `sql/99_build_all.sql` for a reporting refresh. The marts already exist. Run it only for an intentional warehouse rebuild.
 
-Do not run `sql/99_build_all.sql` again for this validation pass. The tables already exist. The build script is reserved for initial materialisation or an intentional model rebuild.
+## Required source files
 
-## Option A: Direct BigQuery access from Windows PowerShell
+The following six marts are needed for the historical investigation and weekly reporting workflow:
 
-Use this route when Google Cloud CLI is installed and the signed-in identity can read the six tables in `commerceiq-ecommerce-analytics.commerceiq_marts`. The Python reader uses the BigQuery table-data API and does not submit SQL query jobs. BigQuery Data Viewer on the six tables, or the equivalent `bigquery.tables.getData` permission, is sufficient for this read path.
+| BigQuery table | Local export filename |
+|---|---|
+| `mart_daily_kpis` | `daily_kpis.csv` or `daily_kpis.parquet` |
+| `mart_funnel_performance` | `funnel_performance.csv` or `funnel_performance.parquet` |
+| `mart_product_performance` | `product_performance.csv` or `product_performance.parquet` |
+| `mart_customer_cohorts` | `customer_cohorts.csv` or `customer_cohorts.parquet` |
+| `mart_customer_rfm` | `customer_rfm.csv` or `customer_rfm.parquet` |
+| `mart_device_performance` | `device_performance.csv` or `device_performance.parquet` |
 
-From the repository root:
+Keep genuine exports under `data\curated\` locally. Do not commit raw customer-level exports or credentials.
+
+## Direct BigQuery reads
+
+The existing table reader uses Application Default Credentials and the BigQuery table-data API. It needs table read access (`bigquery.tables.getData`) on the required marts. It does not submit query jobs.
+
+From Windows PowerShell:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -30,7 +39,6 @@ python -m pip install -e ".[dev,bigquery]"
 
 $env:BIGQUERY_PROJECT = "commerceiq-ecommerce-analytics"
 gcloud auth application-default login
-
 $sourceLabel = "BigQuery: commerceiq-ecommerce-analytics.commerceiq_marts"
 
 python scripts\run_investigations.py --source bigquery --contract config\metric_contract.example.json --data-label $sourceLabel --output-dir reports\investigations
@@ -38,66 +46,81 @@ python scripts\run_investigations.py --source bigquery --contract config\metric_
 python -m commerceiq.reporting.weekly_report --source bigquery --contract config\metric_contract.example.json --as-of 2021-01-31 --data-label $sourceLabel --output reports\weekly_report.md
 ```
 
-The Python reader uses Application Default Credentials and reads existing tables through the BigQuery table-data API. The identity needs BigQuery Data Viewer access, or the equivalent `bigquery.tables.getData` permission, on the six curated tables. This Python read path does not create query jobs. The separate SQL profiling and validation scripts run in BigQuery Studio and require permission to create query jobs.
+## Local CSV or Parquet exports
 
-## Option B: Export the six actual marts
-
-Use this route when a local BigQuery connector or Google Cloud CLI is unavailable. In BigQuery Studio, export the six existing tables as CSV or Parquet. Place the exported files in `data\curated\` with these exact filenames:
-
-| BigQuery table | Local export file |
-|---|---|
-| `mart_daily_kpis` | `daily_kpis.csv` or `daily_kpis.parquet` |
-| `mart_funnel_performance` | `funnel_performance.csv` or `funnel_performance.parquet` |
-| `mart_product_performance` | `product_performance.csv` or `product_performance.parquet` |
-| `mart_customer_cohorts` | `customer_cohorts.csv` or `customer_cohorts.parquet` |
-| `mart_customer_rfm` | `customer_rfm.csv` or `customer_rfm.parquet` |
-| `mart_device_performance` | `device_performance.csv` or `device_performance.parquet` |
-
-Do not use the small files under `tests/fixtures/`. Those are synthetic test data. Do not commit raw customer-level exports or credential files to Git.
-
-Then run:
+Install the Parquet extra only when Parquet files are used:
 
 ```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
 python -m pip install -e ".[dev,parquet]"
-
-$env:BIGQUERY_PROJECT = "commerceiq-ecommerce-analytics"
-$sourceLabel = "BigQuery mart exports: commerceiq-ecommerce-analytics.commerceiq_marts"
-
-python scripts\run_investigations.py --source local --input-dir data\curated --contract config\metric_contract.example.json --data-label $sourceLabel --output-dir reports\investigations
-
-python -m commerceiq.reporting.weekly_report --source local --input-dir data\curated --contract config\metric_contract.example.json --as-of 2021-01-31 --data-label $sourceLabel --output reports\weekly_report.md
 ```
 
-The Parquet extra is not needed when all six files are CSV. Install `.[dev]` instead in that case.
+For CSV-only exports, install `.[dev]` instead.
 
-## Checks performed by the Python package
+Generate the three historical investigations:
 
-Before producing reports, the package checks required mart presence, expected columns, non-empty data, date validity, logical key uniqueness, finite numeric values and valid count ranges.
+```powershell
+$sourceLabel = "GA4 sample mart exports: commerceiq-ecommerce-analytics.commerceiq_marts"
+python scripts\run_investigations.py --source local --input-dir data\curated --contract config\metric_contract.example.json --data-label $sourceLabel --output-dir reports\investigations
+```
 
-It also checks SQL-published rates against their numerator and denominator within the documented comparison tolerance. Funnel stage reach ratios are allowed to exceed 1 because the stage session sets are not guaranteed to be nested. The 0 to 1 bound is applied only to true subset rates such as cohort retention and purchase sessions divided by all identified sessions. A mismatch raises an error rather than silently replacing the SQL rate.
+Generate the seven-day report:
 
-The weekly report requires all seven calendar dates and all seven metric values before publishing a period total or mean. It reports the unweighted mean of daily SQL AOV values, not a weighted weekly AOV, because the frozen mart does not expose the denominator needed for a valid weighted calculation.
+```powershell
+$asOfDate = "2021-01-31"
+python -m commerceiq.reporting.weekly_report --source local --input-dir data\curated --contract config\metric_contract.example.json --as-of $asOfDate --data-label $sourceLabel --output reports\weekly_report.md
+```
 
-## Output review and acceptance
+For a later reporting week, change `$asOfDate` to the final calendar date of that week and regenerate from refreshed daily, product, funnel and customer mart exports. The report checks that all seven calendar dates and metric values are present before publishing period totals or means. The current public sample only covers 1 November 2020 through 31 January 2021, so later dates require a new source extract and compatible mart build.
 
-The investigation command writes:
+The three investigation outputs are:
 
 - `reports/investigations/01_product_engagement_vs_conversion.md`
 - `reports/investigations/02_device_funnel_differences.md`
 - `reports/investigations/03_customer_retention_and_repeat_purchase.md`
 
-The weekly command writes `reports/weekly_report.md`.
+The customer report includes cohort retention at equal observed ages, one-time versus repeat customers (more than one canonical transaction), descriptive RFM summaries, and product-category units and item-level revenue. Product-category values are full-window aggregates because the product mart has no event-date field. They are not a seven-day slice. Item revenue can differ from canonical transaction gross revenue.
 
-Review the source label, observed date range, number of source rows, and table grain in each file. Confirm the product section uses item-row measures, the funnel section retains source SQL rates, and the customer section describes the bounded observation window rather than lifetime value. Compare the outputs with the corresponding SQL result sets before accepting the reports.
+The weekly report is written to `reports/weekly_report.md`. Do not accept a report unless the data label, source row counts, date bounds and output values reflect the genuine source used for the run.
 
-The synthetic examples under `reports/examples/` remain separate from source-backed outputs. Do not overwrite them with unlabelled fixture results.
+## Simulated recommendation-placement experiment
 
-## Local regression checks
+This experiment is hypothetical. It uses one randomized row per synthetic session. Control is the standard product presentation without recommendation placement. Treatment is a product presentation with a simulated placement. Purchase conversion is the primary outcome. Add-to-cart is a secondary diagnostic and revenue per assigned session is the commercial guardrail.
 
-Run the complete automated test suite and source checks:
+When `--baseline` is omitted, the command reads `mart_daily_kpis` and computes the observed GA4 sample session purchase rate as the session-weighted mean of the SQL-published daily purchase-conversion rates. The observed rate is used only as a planning baseline. The treatment MDE is a simulation assumption, not an estimated effect.
+
+Read the baseline directly from BigQuery:
+
+```powershell
+python -m commerceiq.experimentation.evaluation --source bigquery --contract config\metric_contract.example.json --sessions 50000 --mde 0.005 --alpha 0.05 --power 0.80 --allocation 0.50 --seed 42 --output reports\examples\simulated_experiment.json --report reports\examples\simulated_experiment_readout.md
+```
+
+Or use the genuine local `daily_kpis.csv` / Parquet export:
+
+```powershell
+python -m commerceiq.experimentation.evaluation --source local --input-dir data\curated --contract config\metric_contract.example.json --sessions 50000 --mde 0.005 --seed 42 --output reports\examples\simulated_experiment.json --report reports\examples\simulated_experiment_readout.md
+```
+
+For a deliberate smoke test or assumption-only scenario, supply `--baseline` and a clear label. Do not describe that value as measured GA4 data:
+
+```powershell
+python -m commerceiq.experimentation.evaluation --baseline 0.025 --baseline-label "Illustrative assumption only, not GA4 source data" --sessions 30000 --mde 0.005 --seed 42 --output reports\examples\simulated_experiment.json --report reports\examples\simulated_experiment_readout.md
+```
+
+The generated JSON and Markdown remain under `reports/examples/` and are labelled simulated. They must not be copied into the historical business reports.
+
+## Review and acceptance checks
+
+Before accepting historical reports, review:
+
+- The six mart row counts and available date coverage.
+- The product action measures as item rows, not event or session counts.
+- Funnel stage denominators and reconciliation to the SQL-published rates.
+- Cohort first-observed purchase definition, censoring and comparison at equal cohort ages.
+- RFM snapshot date, transaction frequency, recency and observed-window monetary values.
+- Weekly date completeness, NULL handling and the calculation basis for each published period metric.
+- Data provenance labels and the separation of historical GA4 observations from the simulated experiment.
+
+Run the automated checks:
 
 ```powershell
 python -m pytest
@@ -105,4 +128,4 @@ ruff check --select E4,E7,E9,F src scripts tests/python
 python -m compileall -q src scripts tests/python
 ```
 
-These tests use deterministic fixtures and an injected test client. They do not authenticate to Google Cloud or validate the contents of the live BigQuery tables.
+These checks validate code and deterministic fixtures. They do not authenticate to BigQuery, verify the current warehouse contents or execute a Power BI Desktop refresh.
