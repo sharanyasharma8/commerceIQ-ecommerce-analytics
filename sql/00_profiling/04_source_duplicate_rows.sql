@@ -5,7 +5,7 @@ WITH source_rows AS (
   SELECT
     _TABLE_SUFFIX AS source_table_suffix,
     TO_JSON_STRING(event_row) AS source_record_json
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*\` AS event_row
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS event_row
   WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
 ),
 duplicate_groups AS (
