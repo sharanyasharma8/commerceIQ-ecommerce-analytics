@@ -73,7 +73,10 @@ def customer_metrics(
     columns = required + ([aov] if aov in customers.columns else [])
     result = customers[columns].copy()
     for column in columns[1:]:
-        result[column] = pd.to_numeric(result[column], errors="coerce")
+        raw = result[column]
+        result[column] = pd.to_numeric(raw, errors="coerce")
+        if result[column].isna().any() and not raw.isna().any() and column != monetary_value:
+            raise ValueError(f"{column} must be numeric")
         if (result[column].dropna() < 0).any():
             raise ValueError(f"{column} cannot be negative")
     return result.sort_values([recency, frequency], ascending=[True, False], kind="stable")
@@ -98,7 +101,13 @@ def customer_segment_comparison(
     require_columns(customers, [frequency, recency, monetary_value], "mart_customer_rfm")
     data = customers.copy()
     for column in [frequency, recency, monetary_value]:
-        data[column] = pd.to_numeric(data[column], errors="coerce")
+        raw = data[column]
+        data[column] = pd.to_numeric(raw, errors="coerce")
+        if data[column].isna().any() and not raw.isna().any() and column != monetary_value:
+            raise ValueError(f"{column} must be numeric")
+        invalid_numeric = data[column].isna() & ~raw.isna()
+        if invalid_numeric.any():
+            raise ValueError(f"{column} contains non-numeric values")
     if data[[frequency, recency]].isna().any().any():
         raise ValueError("Frequency and recency must be present and numeric")
     if (data[[frequency, recency, monetary_value]].dropna() < 0).any().any():
