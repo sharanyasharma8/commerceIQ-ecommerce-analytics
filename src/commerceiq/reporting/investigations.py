@@ -31,7 +31,7 @@ def _normalise(
 ) -> dict[str, pd.DataFrame]:
     if contract is None:
         return dict(frames)
-    product_only = {
+    product_item_row_logical_names = {
         "product_view_events",
         "add_to_cart_events",
         "purchase_events",
@@ -42,7 +42,7 @@ def _normalise(
             source: logical
             for logical, source in contract.columns.items()
             if source != logical
-            and (logical not in product_only or name == "product_performance")
+            and logical not in product_item_row_logical_names
         }
         normalised[name] = frame.rename(columns=rename)
     return normalised
@@ -65,23 +65,14 @@ def build_product_investigation(
     )
     purchase_cols = [
         column for column in
-        ["product_id", "product_name", "category", "product_view_events",
-         "add_to_cart_events", "purchase_events", "product_view_users",
+        ["product_id", "product_name", "category", "product_view_item_rows",
+         "add_to_cart_item_rows", "purchase_item_rows", "product_view_users",
          "buyer_users", "units_sold", "item_revenue_usd"]
         if column in analysis["products"].columns
     ]
-    display_names = {
-        "product_view_events": "product_view_item_rows",
-        "add_to_cart_events": "add_to_cart_item_rows",
-        "purchase_events": "purchase_item_rows",
-    }
-    top_products = analysis["products"][purchase_cols].head(10).rename(columns=display_names)
-    shortlist_table = shortlist[purchase_cols].rename(columns=display_names)
-    category_table = category.rename(columns={
-        "median_product_view_events": "median_product_view_item_rows",
-        "median_add_to_cart_events": "median_add_to_cart_item_rows",
-        "median_purchase_events": "median_purchase_item_rows",
-    })
+    top_products = analysis["products"][purchase_cols].head(10)
+    shortlist_table = shortlist[purchase_cols]
+    category_table = category
     price_note = (
         "The supplied mart includes a price-band field; the table is split by category and price band."
         if analysis["price_band_available"]
