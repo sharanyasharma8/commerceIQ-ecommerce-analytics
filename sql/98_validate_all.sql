@@ -288,6 +288,8 @@ item_financials AS (
     COUNT(*) AS item_rows,
     COUNTIF(event_name = 'purchase' AND item_revenue_usd IS NULL) AS null_purchase_item_revenue_rows,
     COUNTIF(item_revenue_usd < 0) AS negative_item_revenue_rows,
+    COUNTIF(price_usd IS NULL) AS null_item_price_usd_rows,
+    COUNTIF(price_local IS NULL) AS null_item_price_local_rows,
     COUNTIF(price_usd < 0 OR price_local < 0) AS negative_item_price_rows
   FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events`
 )
@@ -302,12 +304,13 @@ SELECT
     WHEN null_purchase_revenue_usd_rows > 0
       OR null_purchase_revenue_local_rows > 0
       OR null_refund_value_rows > 0
-      OR null_purchase_item_revenue_rows > 0 THEN 'WARN'
+      OR null_purchase_item_revenue_rows > 0
+      OR null_item_price_usd_rows > 0
+      OR null_item_price_local_rows > 0 THEN 'WARN'
     ELSE 'PASS'
   END AS status
 FROM event_financials CROSS JOIN item_financials;
 
--- =============================================================================
 -- sql/90_tests/09_mart_grain_checks.sql
 -- =============================================================================
 -- No returned rows (zero duplicate key groups) means all mart grains pass.
