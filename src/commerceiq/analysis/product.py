@@ -8,7 +8,6 @@ does not invent a conversion denominator.
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
@@ -88,7 +87,7 @@ def device_funnel_comparison(
     funnel: pd.DataFrame,
     rate_columns: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Compare devices using the median of the SQL-provided daily stage rates.
+    """Compare devices using median SQL stage rates across source rows.
 
     This is a descriptive median across source rows (date/device/OS/browser),
     not a re-aggregated SQL KPI. Source denominators remain visible as counts in the original mart and should
