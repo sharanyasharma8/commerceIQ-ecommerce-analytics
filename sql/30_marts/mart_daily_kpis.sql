@@ -54,7 +54,10 @@ SELECT
   COALESCE(transactions.purchasers, 0) AS purchasers,
   transactions.gross_revenue_usd,
   transactions.average_order_value_usd,
-  SAFE_DIVIDE(sessions.purchase_sessions, sessions.sessions) AS purchase_conversion_rate
+  SAFE_DIVIDE(
+    CAST(sessions.purchase_sessions AS NUMERIC),
+    CAST(sessions.sessions AS NUMERIC)
+  ) AS purchase_conversion_rate
 FROM event_daily AS events
 LEFT JOIN session_daily AS sessions USING (event_date)
 LEFT JOIN transaction_daily AS transactions USING (event_date);

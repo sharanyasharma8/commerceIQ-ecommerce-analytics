@@ -1,5 +1,6 @@
 -- Grain: one row per cohort month and activity month with observed purchases.
 -- Retention means a repeat purchase in the month, not merely any site activity.
+-- Cast counts to NUMERIC so retention_rate matches the published mart contract.
 CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_cohorts`
 OPTIONS(description = 'Monthly repeat-purchase cohort table for identified customers.') AS
 WITH cohort_members AS (
@@ -33,6 +34,9 @@ SELECT
   DATE_DIFF(retained.activity_month, retained.cohort_month, MONTH) AS months_since_first_purchase,
   sizes.cohort_customers,
   retained.retained_customers,
-  SAFE_DIVIDE(retained.retained_customers, sizes.cohort_customers) AS retention_rate
+  SAFE_DIVIDE(
+    CAST(retained.retained_customers AS NUMERIC),
+    CAST(sizes.cohort_customers AS NUMERIC)
+  ) AS retention_rate
 FROM retained
 JOIN cohort_sizes AS sizes USING (cohort_month);

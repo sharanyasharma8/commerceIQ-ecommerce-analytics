@@ -1,7 +1,6 @@
 -- Grain: one row per first-observed device category, OS, and browser.
 -- Session counts are aggregated before transaction joins to prevent fan-out.
--- Transactions are attributed through the session key; purchases without a
--- complete session key cannot be assigned to a device segment.
+-- Rate expressions use NUMERIC counts to match the published data contract.
 CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_marts.mart_device_performance`
 OPTIONS(description = 'Session, transaction, and revenue measures by device segment.') AS
 WITH session_metrics AS (
@@ -41,7 +40,10 @@ SELECT
   COALESCE(transaction.purchasers, 0) AS purchasers,
   transaction.gross_revenue_usd,
   SAFE_DIVIDE(transaction.gross_revenue_usd, transaction.revenue_transactions) AS average_order_value_usd,
-  SAFE_DIVIDE(session.purchase_sessions, session.sessions) AS purchase_conversion_rate
+  SAFE_DIVIDE(
+    CAST(session.purchase_sessions AS NUMERIC),
+    CAST(session.sessions AS NUMERIC)
+  ) AS purchase_conversion_rate
 FROM session_metrics AS session
 LEFT JOIN transaction_metrics AS transaction
   ON session.device_category IS NOT DISTINCT FROM transaction.device_category
