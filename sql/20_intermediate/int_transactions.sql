@@ -2,11 +2,11 @@
 -- Repeated purchase events sharing an ID are diagnosed; the earliest received event is canonical.
 -- event_timestamp is a GA4 received timestamp. Ties are deterministically broken by event_id,
 -- not treated as evidence of true device-side ordering.
-CREATE OR REPLACE TABLE \`YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions\`
+CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions`
 OPTIONS(description = 'One canonical purchase row per non-empty transaction identifier.') AS
 WITH purchase_events AS (
   SELECT *
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
   WHERE event_name = 'purchase'
     AND transaction_id IS NOT NULL
 ),
