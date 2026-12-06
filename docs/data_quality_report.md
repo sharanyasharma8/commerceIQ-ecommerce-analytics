@@ -19,6 +19,7 @@ The source is documented as an obfuscated GA4 export covering 2020-11-01 through
 | Cohort calculations | `07_invalid_cohort_calculations.sql` | Negative month offset, retained customers exceed cohort size, rate outside [0,1], or month-zero retention differs from 1. | Cohorts describe repeat purchases, not active website visits. |
 | Financial values | `08_financial_value_checks.sql` | Negative purchase revenue, negative refund value, negative item revenue, or negative item price. | Null purchase or item revenue is WARN; null values are never coerced to zero. |
 | Mart row grain | `09_mart_grain_checks.sql` | Any duplicate logical key in the six marts. | Zero duplicate key groups means the grain checks pass. |
+| Mart schema contract | `10_mart_schema_contract.sql` | Any missing/extra column or data type differing from the v1.0 contract. | The check reads the target dataset's `INFORMATION_SCHEMA.COLUMNS`; no rows means the six mart schemas match the contract. |
 
 ## Expected model-level safeguards
 
@@ -28,7 +29,7 @@ The source is documented as an obfuscated GA4 export covering 2020-11-01 through
 4. Transactions require a non-empty transaction identifier and use one canonical event per identifier.
 5. Customer and cohort models exclude transactions without an identifiable customer key.
 6. Product performance excludes item rows without a product identifier.
-7. Ratios use `SAFE_DIVIDE`; a missing denominator produces NULL.
+7. Ratios use `SAFE_DIVIDE` with explicit NUMERIC casts for count-based rates; a missing denominator produces NULL.
 8. Revenue remains NULL when all contributing source revenue values are NULL.
 
 ## Runtime result log
