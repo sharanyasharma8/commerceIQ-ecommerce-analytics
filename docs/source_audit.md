@@ -1,58 +1,68 @@
 # Source data audit
 
-## Source and scope
+## Source and observation window
 
-- **Project:** bigquery-public-data
-- **Dataset:** ga4_obfuscated_sample_ecommerce
-- **Table family:** events_YYYYMMDD
-- **Documented window:** 2020-11-01 through 2021-01-31
-- **Source grain:** one GA4 exported event row. event_params and items are repeated nested records.
+| Property | Value |
+|---|---|
+| Google Cloud project | `bigquery-public-data` |
+| Dataset | `ga4_obfuscated_sample_ecommerce` |
+| Table family | `events_YYYYMMDD` |
+| Observation window | 1 November 2020 to 31 January 2021 |
+| Source grain | One exported GA4 event row |
+| Nested collections | `event_params`, `items`, `user_properties` and other repeated records |
 
-Google documents this source as an obfuscated three-month sample of Google Merchandise Store GA4 export data. It warns that placeholder values including <Other>, NULL, and empty strings occur, and that internal consistency may be limited. It must not be treated as production-grade reference data.
+The dataset is a public, obfuscated sample of Google Merchandise Store GA4 export data. The publisher notes that placeholder values, NULLs, empty strings and limited internal consistency may occur. The sample is suitable for demonstrating analytical engineering and reporting methods, but it is not a production benchmark.
 
-## Dataset-specific schema evidence
+## Schema evidence
 
-Google's dataset-specific documentation confirms the public dataset name, daily event table family, three-month observation window, and examples of root fields such as event_date, event_name, event_timestamp, and user_pseudo_id. Google's GA4 export query examples show event_params values including ga_session_id and repeated items fields such as item_id, item_name, quantity, and item_revenue_in_usd.
+The source references are supported by Google's sample-dataset documentation and GA4 export documentation. The source profiling queries inspect the live BigQuery metadata and values rather than assuming every documented field exists or is populated.
 
-Important event-order limitation: Google's GA4 basic-query documentation explicitly notes that batch_page_id, batch_ordering_id, and batch_event_index are not in this sample schema. Therefore the implementation cannot recover a total device-side event order from those batch fields. It uses event_timestamp for first-stage order diagnostics only; equal timestamps are explicitly ambiguous.
+The pipeline references these field groups:
 
-The source metadata queries in sql/00_profiling/00_schema_inventory.sql and sql/90_tests/19_required_source_field_schema.sql inspect current live field paths and table coverage. The staging pipeline references the fields in the profiling inventory, including:
-- event_date, event_name, event_timestamp, user_pseudo_id, user_id
-- event_params.key and typed values used for ga_session_id, ga_session_number, engagement_time_msec, page_location, page_title, page_referrer, and currency
-- ecommerce.transaction_id, total_item_quantity, purchase_revenue_in_usd, purchase_revenue, refund_value_in_usd, and refund_value
-- items.item_id, item_name, item_brand, item_category, item_variant, price, price_in_usd, quantity, and item_revenue_in_usd
-- device.category, device.operating_system, device.web_info.browser
-- traffic_source.source, traffic_source.medium, traffic_source.name
+| Field group | Fields used |
+|---|---|
+| Event | `event_date`, `event_name`, `event_timestamp` |
+| Identity | `user_pseudo_id`, `user_id` |
+| Event parameters | `ga_session_id`, `ga_session_number`, `engagement_time_msec`, `page_location`, `page_title`, `page_referrer`, `currency` |
+| Ecommerce | `transaction_id`, `total_item_quantity`, `purchase_revenue_in_usd`, `purchase_revenue`, `refund_value_in_usd`, `refund_value` |
+| Items | `item_id`, `item_name`, `item_brand`, `item_category`, `item_variant`, `price`, `price_in_usd`, `quantity`, `item_revenue_in_usd` |
+| Device | `category`, `operating_system`, `web_info.browser` |
+| First-user acquisition | `traffic_source.source`, `traffic_source.medium`, `traffic_source.name` |
 
-Published GA4 schema documentation is broader than a dataset-specific schema. The live INFORMATION_SCHEMA inventory is the authoritative check for this sample; no field is assumed to be populated just because it is documented generically.
+The live source schema inventory is produced by `sql/00_profiling/00_schema_inventory.sql`. Required source-field coverage is checked by `sql/90_tests/19_required_source_field_schema.sql`. Value coverage for event, identifier, parameter and item fields is reported by the other profiling queries.
 
-## Findings not measured in this workspace
+## Execution evidence and current status
 
-No authenticated BigQuery execution was available during this audit. The BigQuery integration is disabled by the account administrator. For that reason, this document does not assert actual event names/counts, parameter value coverage, item-field coverage, user/session/transaction coverage, device/acquisition coverage, revenue completeness, duplicates, missingness, or query results.
+The warehouse build was executed in BigQuery Sandbox in project `commerceiq-ecommerce-analytics` on 6 December 2026. The build completed with 16 successful statements: three dataset declarations and 13 table builds. This confirms that the staging, intermediate and six mart tables were materialised.
 
-| Audit topic | Query / implementation | Status |
+Source profiling is a separate operation from building the tables. The following live measurements must be captured from `sql/97_profile_all.sql` before the source audit can be considered complete:
+
+| Audit topic | Query | Evidence status |
 |---|---|---|
-| Required root/nested field paths and day-table coverage | sql/00_profiling/00_schema_inventory.sql and sql/90_tests/19_required_source_field_schema.sql | Query committed; not executed |
-| Event names, counts, active dates and actual date bounds | sql/00_profiling/01_event_inventory.sql | Query committed; not executed |
-| User, session, transaction, device, acquisition and revenue field coverage | sql/00_profiling/02_identifier_coverage.sql | Query committed; not executed |
-| Parameter keys, typed parameter values and item field coverage | sql/00_profiling/03_nested_parameter_item_coverage.sql | Query committed; not executed |
-| Exact duplicate source records | sql/00_profiling/04_source_duplicate_rows.sql | Query committed; not executed |
-| Transaction ID coverage | sql/90_tests/14_transaction_identifier_coverage.sql | Query committed; not executed |
-| Session key coverage | sql/90_tests/11_session_key_coverage.sql | Query committed; not executed |
-| Purchase revenue and item/event financial comparison | sql/90_tests/04_purchase_revenue_reconciliation.sql and sql/90_tests/18_item_vs_order_revenue_diagnostic.sql | Queries committed; not executed |
+| Nested source schema and daily table coverage | `00_schema_inventory.sql` | Pending execution and review |
+| Event names, row counts and actual date bounds | `01_event_inventory.sql` | Pending execution and review |
+| User, session, transaction, device, acquisition and revenue coverage | `02_identifier_coverage.sql` | Pending execution and review |
+| Parameter values and item-field coverage | `03_nested_parameter_item_coverage.sql` | Pending execution and review |
+| Exact duplicate source records | `04_source_duplicate_rows.sql` | Pending execution and review |
 
-## Identity and model decisions
+The current strengthened validation batch must also be run and its returned result sets reviewed. The successful completion of an earlier version of the batch is not evidence that later test changes passed. No event counts, coverage rates, revenue amounts, duplicate counts or data-quality outcomes are stated until the corresponding query output has been recorded.
 
-1. **Event identity.** The source query examples do not expose a universal event primary key. Staging creates a full-row content fingerprint and duplicate occurrence ordinal. event_id is a generated analytical surrogate, not a source-provided identifier. Exact duplicate rows are retained in event counts and reported separately.
-2. **Session identity.** A session is the pair user_pseudo_id + ga_session_id extracted from event_params. Either missing component prevents an identified session; no session is synthesized. The session_key field is JSON encoding of the pair; the pair columns remain the authoritative key.
-3. **Customer identity.** Customer analytics use user_id where non-empty, otherwise user_pseudo_id. The key type is prefixed to prevent collisions. This does not stitch a person's anonymous and authenticated activity across devices.
-4. **Transaction identity.** A transaction requires a non-empty ecommerce.transaction_id on a purchase event. Repeated purchase events sharing an ID are flagged. The earliest received event is the canonical record, with event_id used only as a deterministic tie-break when timestamps match.
-5. **Revenue.** Canonical event-level purchase revenue feeds transaction and daily revenue. Item-level item_revenue_in_usd feeds product revenue only. Event-level revenue is never aggregated after item unnesting. Gross purchase revenue is not net of refunds; refund values remain staged for quality review.
-6. **Product attributes.** Product IDs are trimmed. The product dimension chooses the latest non-null item name, brand, and primary category with a deterministic tie-break. Catalog conflicts are reported by a separate query.
-7. **Acquisition.** traffic_source describes first-user acquisition dimensions in this implementation, not session-attributed campaign/source.
+## Identity and modelling decisions
+
+1. **Event identity.** The sample does not expose a universal source event primary key. Staging creates a full-row fingerprint and duplicate occurrence ordinal. The generated `event_id` is an analytical surrogate, not a GA4 identifier. Exact duplicate rows remain in event counts and are diagnosed separately.
+2. **Session identity.** A session is the pair `(user_pseudo_id, ga_session_id)`. Both fields are required. The JSON `session_key` is a convenient representation; the pair remains authoritative.
+3. **Customer identity.** Customer metrics use non-empty `user_id` when available and otherwise use `user_pseudo_id`. The type-prefixed key prevents collisions but does not stitch anonymous and authenticated activity across devices.
+4. **Transaction identity.** A transaction requires a non-empty `ecommerce.transaction_id` on a purchase event. Repeated purchase events sharing an ID are flagged, and the earliest received event is selected as the canonical financial record. Timestamp ties are broken deterministically for repeatable processing, not as proof of device-side order.
+5. **Revenue.** Canonical event-level purchase revenue feeds transaction and daily revenue. Item-level revenue feeds product revenue only. Event revenue is never summed after item unnesting. Purchase revenue is gross of refunds; refund values are retained for profiling and validation but are not netted.
+6. **Product attributes.** Product IDs are trimmed. The product dimension selects the latest non-null item name, brand and primary category with deterministic tie-breaking. Conflicting values are reported separately.
+7. **Acquisition.** `traffic_source` fields describe first-user acquisition attributes. They are not session-attributed source, medium or campaign values.
+
+## Event ordering limitation
+
+The sample schema does not include GA4 batch ordering fields `batch_page_id`, `batch_ordering_id` and `batch_event_index`. Event timestamps support broad ordering diagnostics, but equal timestamps are ambiguous. The funnel marts therefore report session-stage reach and do not claim exact sequential transitions.
 
 ## References
 
-- Google for Developers, BigQuery sample dataset for Google Analytics ecommerce web implementation: https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset
-- Google for Developers, Basic queries for Google Analytics event data export: https://developers.google.com/analytics/bigquery/basic-queries
-- Google Analytics Help, BigQuery Export schema: https://support.google.com/analytics/answer/7029846
+- [Google for Developers: BigQuery sample dataset for Google Analytics ecommerce](https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset)
+- [Google Analytics Help: BigQuery Export schema](https://support.google.com/analytics/answer/7029846)
+- [Google for Developers: Basic queries for Google Analytics event data export](https://developers.google.com/analytics/bigquery/basic-queries)
