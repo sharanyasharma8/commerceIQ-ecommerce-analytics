@@ -35,7 +35,7 @@ The SQL pipeline contains:
 
 ### Python analytics
 
-The Python package reads the six frozen marts plus the versioned funnel-segment extension from BigQuery using Application Default Credentials or from local CSV and Parquet extracts. It provides:
+The Python package currently reads the six frozen v1.0 marts from BigQuery using Application Default Credentials or from local CSV and Parquet extracts. The v1.1 funnel-segment mart is a separate SQL output and is not yet wired into the Python or Power BI consumers. It provides:
 
 - Product engagement and item-row activity analysis.
 - Device-level shopping funnel comparisons.
@@ -55,7 +55,7 @@ The source-controlled Power BI project contains four report pages:
 3. Customer Intelligence
 4. Funnel Diagnostics
 
-The report definition includes 36 visuals, a semantic model with 43 explicit measures, six BigQuery Import tables, two date dimensions and four date relationships. The semantic model and report are maintained as PBIP, PBIR and TMDL source files.
+The report definition includes 36 visuals, a semantic model with 43 explicit measures, six BigQuery Import tables for the existing v1.0 contract, two date dimensions and four date relationships. The semantic model and report are maintained as PBIP, PBIR and TMDL source files.
 
 The project must be opened and refreshed in Power BI Desktop before producing the final binary `.pbix` handoff. Source validation is not a substitute for a Desktop refresh or visual review.
 
