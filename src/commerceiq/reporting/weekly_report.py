@@ -130,10 +130,10 @@ def build_weekly_report(
 ) -> str:
     """Build a fixed seven-calendar-day report using source SQL metric fields.
 
-    AOV is the mean of the daily SQL AOV values, not a reconstructed weekly
-    weighted AOV, because v1.0 has no non-null-revenue transaction denominator.
-    Period comparisons are emitted only when both seven-day date windows are
-    complete and the relevant metric is non-null on all seven dates.
+    AOV is the mean of the seven daily SQL AOV values, not a reconstructed
+    weekly weighted AOV. Each reported seven-day mean is suppressed unless all
+    seven source dates and all seven values for that metric are present.
+    Period comparisons require complete coverage in both seven-day windows.
     """
     if window_days != 7:
         raise ValueError("The reporting window is fixed at seven calendar days")
