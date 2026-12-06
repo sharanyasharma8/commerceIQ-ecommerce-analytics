@@ -207,7 +207,7 @@ def validate_duplicate_transaction_severity() -> None:
     validation = read_text("sql/98_validate_all.sql")
     marker = "-- sql/90_tests/01_duplicate_transaction_ids.sql"
     start = validation.find(marker)
-    next_marker = validation.find("\\n-- sql/90_tests/02_", start + len(marker))
+    next_marker = validation.find("\n-- sql/90_tests/02_", start + len(marker))
     embedded = validation[start:next_marker] if start >= 0 and next_marker >= 0 else ""
 
     check(
