@@ -1,12 +1,12 @@
 -- Grain: one row per source GA4 event row, including exact duplicates.
 -- event_id is a deterministic analytical surrogate, not a GA4 source primary key.
-CREATE OR REPLACE TABLE \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
 OPTIONS(description = 'One row per source GA4 event; raw items retained as an array and event revenue retained at event grain.') AS
 WITH source_rows AS (
   SELECT _TABLE_SUFFIX AS source_table_suffix, source_record
   FROM (
     SELECT _TABLE_SUFFIX, t AS source_record
-    FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*\` AS t
+    FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS t
     WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
   )
 ),
