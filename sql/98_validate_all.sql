@@ -1028,7 +1028,7 @@ WITH expected AS (
 ),
 actual AS (
   SELECT column_name, data_type
-  FROM `YOUR_GCP_PROJECT.commerceiq_marts.INFORMATION_SCHEMA.COLUMNS`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.INFORMATION_SCHEMA.COLUMNS`
   WHERE table_name = 'mart_funnel_segment_performance'
 ),
 issues AS (
@@ -1058,7 +1058,7 @@ WITH duplicate_mart_keys AS (
       event_date, product_category, device_category, first_user_source, first_user_medium
     )) AS key_value,
     COUNT(*) AS duplicate_rows
-  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_segment_performance`
   GROUP BY event_date, product_category, device_category, first_user_source, first_user_medium
   HAVING COUNT(*) > 1
 ),
@@ -1067,7 +1067,7 @@ duplicate_session_category_keys AS (
     'SESSION_CATEGORY_KEY' AS key_type,
     TO_JSON_STRING(STRUCT(user_pseudo_id, ga_session_id, product_category)) AS key_value,
     COUNT(*) AS duplicate_rows
-  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_session_funnel_segments`
   GROUP BY user_pseudo_id, ga_session_id, product_category
   HAVING COUNT(*) > 1
 )
@@ -1082,15 +1082,15 @@ ORDER BY key_type, key_value;
 -- Validate source category attribution and preservation of NULL product-category segments.
 WITH source_categories AS (
   SELECT DISTINCT item.item_category AS product_category
-  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events` AS event
-  JOIN `YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events` AS item
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events` AS event
+  JOIN `commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events` AS item
     ON item.event_id = event.event_id
   WHERE event.event_name IN ('view_item', 'add_to_cart', 'begin_checkout', 'purchase')
     AND item.item_category IS NOT NULL
 ),
 mart_categories AS (
   SELECT DISTINCT product_category
-  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_segment_performance`
   WHERE product_category IS NOT NULL
 ),
 invalid_categories AS (
@@ -1106,7 +1106,7 @@ expected_null_segments AS (
   SELECT
     TO_JSON_STRING(STRUCT(event_date, device_category, first_user_source, first_user_medium)) AS segment_key,
     COUNT(*) AS session_category_rows
-  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_session_funnel_segments`
   WHERE product_category IS NULL
   GROUP BY event_date, device_category, first_user_source, first_user_medium
 ),
@@ -1114,7 +1114,7 @@ actual_null_segments AS (
   SELECT
     TO_JSON_STRING(STRUCT(event_date, device_category, first_user_source, first_user_medium)) AS segment_key,
     sessions AS session_category_rows
-  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_segment_performance`
   WHERE product_category IS NULL
 ),
 null_segment_differences AS (
@@ -1129,36 +1129,36 @@ null_segment_differences AS (
 ),
 expected_null_dimensions AS (
   SELECT 'product_category' AS dimension_name, COUNT(*) AS expected_rows
-  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_session_funnel_segments`
   WHERE product_category IS NULL
   UNION ALL
   SELECT 'device_category', COUNT(*)
-  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_session_funnel_segments`
   WHERE device_category IS NULL
   UNION ALL
   SELECT 'first_user_source', COUNT(*)
-  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_session_funnel_segments`
   WHERE first_user_source IS NULL
   UNION ALL
   SELECT 'first_user_medium', COUNT(*)
-  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_session_funnel_segments`
   WHERE first_user_medium IS NULL
 ),
 actual_null_dimensions AS (
   SELECT 'product_category' AS dimension_name, COALESCE(SUM(sessions), 0) AS actual_rows
-  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_segment_performance`
   WHERE product_category IS NULL
   UNION ALL
   SELECT 'device_category', COALESCE(SUM(sessions), 0)
-  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_segment_performance`
   WHERE device_category IS NULL
   UNION ALL
   SELECT 'first_user_source', COALESCE(SUM(sessions), 0)
-  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_segment_performance`
   WHERE first_user_source IS NULL
   UNION ALL
   SELECT 'first_user_medium', COALESCE(SUM(sessions), 0)
-  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_segment_performance`
   WHERE first_user_medium IS NULL
 ),
 null_dimension_differences AS (
@@ -1188,7 +1188,7 @@ ORDER BY issue, issue_detail;
 -- Validate segment stage counts/rates and report actual first-user acquisition coverage.
 WITH mart AS (
   SELECT *
-  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_segment_performance`
 ),
 metric_issues AS (
   SELECT 'NEGATIVE_OR_EXCESS_STAGE_COUNT' AS check_name,
@@ -1256,13 +1256,13 @@ acquisition_coverage AS (
     'first_user_source' AS field_name,
     COUNT(*) AS sessions,
     COUNTIF(first_user_source IS NOT NULL) AS populated_sessions
-  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_sessions`
   UNION ALL
   SELECT
     'first_user_medium',
     COUNT(*),
     COUNTIF(first_user_medium IS NOT NULL)
-  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_sessions`
 )
 SELECT check_name, segment_key, observed_value, expected_value, 'FAIL' AS status
 FROM metric_issues
@@ -1292,7 +1292,7 @@ WITH segmented AS (
     COUNT(DISTINCT IF(has_add_to_cart, session_key, NULL)) AS add_to_cart_sessions,
     COUNT(DISTINCT IF(has_begin_checkout, session_key, NULL)) AS checkout_sessions,
     COUNT(DISTINCT IF(has_purchase, session_key, NULL)) AS purchase_sessions
-  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_session_funnel_segments`
   GROUP BY event_date, device_category
 ),
 general AS (
@@ -1304,7 +1304,7 @@ general AS (
     SUM(add_to_cart_sessions) AS add_to_cart_sessions,
     SUM(checkout_sessions) AS checkout_sessions,
     SUM(purchase_sessions) AS purchase_sessions
-  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_performance`
+  FROM `commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_performance`
   GROUP BY event_date, device_category
 )
 SELECT
