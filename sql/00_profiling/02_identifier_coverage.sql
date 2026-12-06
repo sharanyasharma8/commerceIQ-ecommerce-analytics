@@ -16,6 +16,7 @@ WITH profiled AS (
     traffic_source.name AS first_user_campaign,
     (SELECT MAX(p.value.string_value) FROM UNNEST(event_params) AS p WHERE p.key = 'page_location') AS page_location
   FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+  WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
 )
 SELECT
   COUNT(*) AS event_rows,
