@@ -1,0 +1,136 @@
+
+# Semantic model and DAX documentation
+
+## Purpose and source boundary
+
+The semantic model is a reporting layer over the approved BigQuery mart contract v1.0 in docs/data_contract.md. It imports six curated marts from commerceiq_marts; it does not read the raw GA4 event export.
+
+The Power BI model uses Import mode. Source fields are mapped to readable display names. Explicit measures are used for report KPIs, and implicit measures are discouraged.
+
+## Tables and grain
+
+| Model table | BigQuery source | Grain / key | Date behavior |
+|---|---|---|---|
+| Daily KPIs | mart_daily_kpis | One row per event_date | Related to Date |
+| Funnel | mart_funnel_performance | Event date × device category × OS × browser | Related to Date |
+| Product Performance | mart_product_performance | One row per non-null product_id | Full-window snapshot |
+| Customer Cohorts | mart_customer_cohorts | Cohort month × activity month | Activity month related to Date; cohort month related to Cohort Date |
+| Customer RFM | mart_customer_rfm | One row per identified customer key | Full-window snapshot |
+| Device Performance | mart_device_performance | Device category × OS × browser | Full-window snapshot |
+| Date | Generated calendar | One row per contiguous calendar date, bounded by Daily KPIs | Filters dated marts |
+| Cohort Date | Generated role-playing calendar | One row per calendar date, same calendar window | Filters cohort month |
+
+## Relationships
+
+All relationships are one-to-many, single-direction from the date table to the mart:
+
+| From (one side) | To (many side) | Use |
+|---|---|---|
+| Date[Date] | Daily KPIs[Event Date] | Daily KPI date filtering |
+| Date[Date] | Funnel[Event Date] | Funnel date filtering |
+| Date[Date] | Customer Cohorts[Activity Month] | Select retained purchase activity month |
+| Cohort Date[Date] | Customer Cohorts[Cohort Month] | Select first-purchase cohort |
+
+The two date dimensions intentionally role-play the activity and cohort date axes. Product Performance, Customer RFM and Device Performance are un-related full-window snapshots because their contract does not include an event date at the relevant grain. They are not made artificially date-aware.
+
+## Measures
+
+DAX expressions below are the semantic definitions. Financial measures are USD. Percentages use DIVIDE, returning BLANK when the denominator is unavailable or zero.
+
+### Daily KPIs
+
+| Measure | DAX | Meaning |
+|---|---|---|
+| Purchase Revenue | SUM ( 'Daily KPIs'[Gross Revenue USD] ) | Sum of canonical transaction-level USD revenue across selected dates. |
+| Transactions | SUM ( 'Daily KPIs'[Distinct Transactions] ) | Sum of canonical transaction IDs across selected dates. |
+| Average Daily AOV | AVERAGE ( 'Daily KPIs'[Average Order Value USD] ) | Unweighted mean of daily AOV values; NULL daily values are ignored. |
+| Product View Sessions | SUM ( 'Daily KPIs'[Product View Sessions] ) | Sum of identified sessions containing at least one view_item event. |
+| Average Daily Purchase Conversion Rate | AVERAGE ( 'Daily KPIs'[Purchase Conversion Rate] ) | Unweighted mean of daily purchase-conversion rates. |
+| Executive Scope Note | "Product and device performance tables are full-window snapshots and are not filtered by the event-date slicer." | Static scope annotation, not a KPI. |
+
+Important: the daily mart does not expose the count of transactions with non-null USD revenue. Consequently, a mathematically weighted multi-day AOV cannot be reconstructed exactly from the published columns. The report displays Average Daily AOV and names it accordingly rather than dividing total revenue by all transactions.
+
+Daily Purchasers is a distinct count per day. Summing that column across days would count purchaser-days, not distinct purchasing customers over the selected date range. The customer card uses the one-row-per-customer RFM snapshot instead.
+
+### Funnel
+
+| Measure | DAX | Meaning |
+|---|---|---|
+| Funnel Sessions | SUM ( Funnel[Sessions] ) | Identified sessions in current date/device context. |
+| Funnel Product View Sessions | SUM ( Funnel[Product View Sessions] ) | Session reach of view_item. |
+| Funnel Add to Cart Sessions | SUM ( Funnel[Add to Cart Sessions] ) | Session reach of add_to_cart. |
+| Funnel Checkout Sessions | SUM ( Funnel[Checkout Sessions] ) | Session reach of begin_checkout. |
+| Funnel Purchase Sessions | SUM ( Funnel[Purchase Sessions] ) | Session reach of purchase events. |
+| View to Cart Reach Rate | DIVIDE ( [Funnel Add to Cart Sessions], [Funnel Product View Sessions] ) | Add-to-cart session reach / product-view session reach. |
+| Cart to Checkout Reach Rate | DIVIDE ( [Funnel Checkout Sessions], [Funnel Add to Cart Sessions] ) | Checkout session reach / add-to-cart session reach. |
+| Checkout to Purchase Reach Rate | DIVIDE ( [Funnel Purchase Sessions], [Funnel Checkout Sessions] ) | Purchase session reach / checkout session reach. |
+| Session Purchase Conversion Rate | DIVIDE ( [Funnel Purchase Sessions], [Funnel Sessions] ) | Purchase sessions / identified sessions. |
+| View vs Cart Reach Gap | [Funnel Product View Sessions] - [Funnel Add to Cart Sessions] | Difference between session-reach counts; not verified abandonment. |
+| Cart vs Checkout Reach Gap | [Funnel Add to Cart Sessions] - [Funnel Checkout Sessions] | Difference between session-reach counts; not verified abandonment. |
+| Checkout vs Purchase Reach Gap | [Funnel Checkout Sessions] - [Funnel Purchase Sessions] | Difference between session-reach counts; not verified abandonment. |
+| Funnel Scope Note | "Funnel stages are session reach counts and can overlap; the mart has device dimensions only." | Static scope annotation, not a KPI. |
+
+The contract defines session-stage reach, not ordered event paths. A session may qualify for multiple stages and is not guaranteed to have the events in order. Reach gaps must not be called sequential drop-offs.
+
+### Product Performance
+
+| Measure | DAX | Meaning |
+|---|---|---|
+| Product Item Revenue | SUM ( 'Product Performance'[Item Revenue USD] ) | Sum of source item-level revenue, separate from event-level order revenue. |
+| Product Views | SUM ( 'Product Performance'[Product View Events] ) | Item rows on view_item events. |
+| Product Add to Cart Activity | SUM ( 'Product Performance'[Add to Cart Events] ) | Item rows on add_to_cart events. |
+| Product Purchase Item Events | SUM ( 'Product Performance'[Purchase Item Events] ) | Item rows on canonical purchase events, not transaction count. |
+| Units Sold | SUM ( 'Product Performance'[Units Sold] ) | Non-null item quantity on canonical transaction purchases. |
+| Product User Conversion Rate | DIVIDE ( SUM ( 'Product Performance'[Buyer Users] ), SUM ( 'Product Performance'[Product View Users] ) ) | Per-product buyer users / product-view users. Use at product detail grain; users may repeat across product rows. |
+| Category Revenue Contribution | DIVIDE ( [Product Item Revenue], CALCULATE ( [Product Item Revenue], REMOVEFILTERS ( 'Product Performance'[Category] ) ) ) | Category share of item-level product revenue under current non-category filters. |
+| Product Scope Note | "No unit-price field exists in the approved contract, so price bands are unavailable. Conversion is a per-product user ratio." | Static scope annotation, not a KPI. |
+
+The product-user conversion ratio is not purchase-event conversion. The contract has distinct pseudonymous users per product; adding these distinct counts across products can count the same person more than once. There is no unit price or price-band field.
+
+### Customer Cohorts
+
+| Measure | DAX | Meaning |
+|---|---|---|
+| Cohort Retention Rate | IF ( HASONEVALUE ( 'Cohort Date'[Year Month] ) && HASONEVALUE ( 'Customer Cohorts'[Months Since First Purchase] ), MAX ( 'Customer Cohorts'[Retention Rate] ), BLANK () ) | SQL retention rate for a single cohort month × months-since-first-purchase cell; blank for rolled-up totals. |
+
+The matrix is a monthly purchasing-retention matrix. It is not weekly and does not measure general website activity. At a single matrix cell the contract has one row at the stated grain; MAX returns that row's SQL rate rather than averaging across multiple cohorts or months.
+
+### Customer RFM
+
+| Measure | DAX | Meaning |
+|---|---|---|
+| Purchasing Customers Snapshot | COUNTROWS ( 'Customer RFM' ) | Count of identified customers with at least one canonical transaction in the observed window. |
+| One-time Purchasers | CALCULATE ( COUNTROWS ( 'Customer RFM' ), 'Customer RFM'[Frequency Transactions] = 1 ) | Customers with one canonical transaction in the observed window. |
+| Repeat Purchasers | CALCULATE ( COUNTROWS ( 'Customer RFM' ), 'Customer RFM'[Frequency Transactions] > 1 ) | Customers with more than one canonical transaction in the observed window. |
+| Repeat Purchase Rate | DIVIDE ( [Repeat Purchasers], [Purchasing Customers Snapshot] ) | Repeat customers / snapshot customers. |
+| Average Transactions per Customer | AVERAGE ( 'Customer RFM'[Frequency Transactions] ) | Mean transaction frequency per identified customer. |
+| Average Recency Days | AVERAGE ( 'Customer RFM'[Recency Days] ) | Mean days since last purchase at the source snapshot date. |
+| Mean Observed Monetary Value USD | AVERAGE ( 'Customer RFM'[Monetary Value USD] ) | Mean historical monetary value per customer with non-null monetary value. Not lifetime value. |
+| Customer Scope Note | "RFM values describe the observed sample window. Retention is monthly purchasing retention; no approved RFM segment rules exist." | Static scope annotation, not a KPI. |
+
+New-versus-repeat classification for a selected period is not supported by the one-row RFM snapshot. The report uses accurately labelled one-time vs repeat purchasers over the full observed window. No RFM segments are generated because no segment cutoffs are in the contract.
+
+### Device Performance
+
+| Measure | DAX | Meaning |
+|---|---|---|
+| Device Sessions | SUM ( 'Device Performance'[Sessions] ) | Identified sessions in each device segment across the source window. |
+| Device Purchase Sessions | SUM ( 'Device Performance'[Purchase Sessions] ) | Sessions containing a purchase event. |
+| Device Transactions | SUM ( 'Device Performance'[Transactions] ) | Canonical transactions attributed to identified device sessions. |
+| Device Revenue | SUM ( 'Device Performance'[Gross Revenue USD] ) | Canonical event-level purchase revenue attributed to device sessions. |
+| Device Purchase Conversion Rate | DIVIDE ( [Device Purchase Sessions], [Device Sessions] ) | Purchase sessions / sessions in current device grouping. |
+
+The device mart is a full-window aggregate with no event date. Date slicers do not affect it. Transactions without an identified session may contribute to daily/customer revenue but are not attributed to a device segment.
+
+## Numeric formats and null handling
+
+- USD currency: $#,##0.00;($#,##0.00);-.
+- Counts: #,##0.
+- Rates: 0.0%.
+- Date: yyyy-mm-dd.
+- The upstream contract preserves NULL. DAX SUM, AVERAGE and DIVIDE retain blank semantics; no missing financial values are recoded to zero.
+- BigQuery NUMERIC is mapped through Power Query numeric values into Power BI decimal model columns. Reconciliation should compare at the displayed business precision and inspect source precision for large or scale-sensitive totals.
+
+## Refresh and validation expectations
+
+See data_source_and_refresh.md for credentials, parameters and refresh. See validation/reconciliation.sql and validation/reconciliation.dax for the independent comparison set. No data-backed DAX measure has been executed in this environment because the curated marts are not yet in the repository and Power BI Desktop is unavailable.
