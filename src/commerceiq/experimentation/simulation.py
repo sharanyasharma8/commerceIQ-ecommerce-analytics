@@ -1,4 +1,4 @@
-"""Synthetic experiment data generation for the recommendation-placement test."""
+"""Synthetic user-level data generator for the recommendation-placement experiment."""
 
 from __future__ import annotations
 
@@ -16,16 +16,29 @@ def generate_experiment_data(
     revenue_sigma: float = 0.60,
     seed: int = 42,
 ) -> pd.DataFrame:
-    """Generate user-randomized synthetic experiment observations.
+    """Generate a reproducible, user-randomized experiment (simulation only).
 
-    The primary outcome is whether an assigned user adds at least one product
-    to cart. The treatment has a configured absolute uplift in that outcome.
-    Purchase conversion is generated independently of treatment as a guardrail,
-    so the simulator does not assume that more carts necessarily mean more sales.
-    Every user appears once and has one immutable assignment in the generated run.
+    Each user is assigned once. Cart conversion is generated from the configured
+    baseline and absolute treatment uplift. Purchase conversion is independent of
+    assignment by design and serves only as a synthetic guardrail.
     """
-    if n_users < 4:
-        raise ValueError("n_users must be at least 4")
+    if not isinstance(n_users, (int, np.integer)) or n_users < 4:
+        raise ValueError("n_users must be an integer of at least 4")
+    if not isinstance(seed, (int, np.integer)) or seed < 0:
+        raise ValueError("seed must be a non-negative integer")
+    numeric = np.asarray(
+        [
+            baseline_conversion_rate,
+            minimum_detectable_effect,
+            purchase_conversion_rate,
+            treatment_allocation,
+            mean_revenue_per_purchase,
+            revenue_sigma,
+        ],
+        dtype=float,
+    )
+    if not np.isfinite(numeric).all():
+        raise ValueError("Experiment configuration values must be finite")
     if not 0 < baseline_conversion_rate < 1:
         raise ValueError("baseline_conversion_rate must be between 0 and 1")
     if minimum_detectable_effect <= 0:
@@ -37,9 +50,9 @@ def generate_experiment_data(
     if not 0 < treatment_allocation < 1:
         raise ValueError("treatment_allocation must be between 0 and 1")
     if mean_revenue_per_purchase <= 0 or revenue_sigma < 0:
-        raise ValueError("Revenue parameters must be positive (sigma may be zero)")
+        raise ValueError("mean revenue must be positive and revenue sigma non-negative")
 
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(int(seed))
     user_ids = np.array([f"user_{index:08d}" for index in range(n_users)])
     treatment = rng.binomial(1, treatment_allocation, size=n_users).astype(bool)
     cart_probabilities = np.where(
@@ -49,7 +62,7 @@ def generate_experiment_data(
     )
     add_to_cart = rng.binomial(1, cart_probabilities, size=n_users).astype(int)
 
-    # Keep the purchase guardrail independent of experiment assignment.
+    # The synthetic purchase guardrail is deliberately independent of assignment.
     purchase = rng.binomial(1, purchase_conversion_rate, size=n_users).astype(int)
     purchase_revenue = rng.lognormal(
         mean=np.log(mean_revenue_per_purchase) - (revenue_sigma**2) / 2,
@@ -65,8 +78,8 @@ def generate_experiment_data(
             "add_to_cart": add_to_cart,
             "purchase": purchase,
             "revenue_per_user": revenue_per_user,
-            "allocation_probability": treatment_allocation,
+            "allocation_probability": float(treatment_allocation),
             "is_simulated": True,
-            "seed": seed,
+            "seed": int(seed),
         }
     )
