@@ -57,7 +57,7 @@ SELECT
   activity_month,
   SUM(IF(months_since_first_purchase = 0, retained_customers, 0)) AS new_purchasers,
   SUM(IF(months_since_first_purchase > 0, retained_customers, 0)) AS repeat_purchasers
-FROM `your_data_project_id.commerceiq_marts.mart_customer_cohorts`
+FROM `commerceiq_marts.mart_customer_cohorts`
 GROUP BY activity_month
 ORDER BY activity_month;
 

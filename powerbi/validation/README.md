@@ -22,6 +22,7 @@ The independent BigQuery queries are in reconciliation.sql; set the BigQuery edi
 | Average Daily AOV | Daily AOV values, then unweighted average | Not run: BigQuery tables/runtime evidence not supplied |
 | Product conversion | One row per product_id | Not run: BigQuery tables/runtime evidence not supplied |
 | Cohort retention | cohort_month × months_since_first_purchase | Not run: BigQuery tables/runtime evidence not supplied |
+| New/repeat purchasers | activity_month, split by months_since_first_purchase = 0 vs > 0 | Not run: BigQuery tables/runtime evidence not supplied |
 | Filter behavior | Date to Daily KPIs/Funnel/Cohort Activity; Cohort Date to Cohort Month | Structural relationships authored; Desktop verification pending |
 | Aggregation grain | Table grains and one-to-many date dimensions | Defined in TMDL; engine load validation pending |
 | Refresh and connector | Six BigQuery curated marts | Not run: BigQuery access and Desktop are not available here |
