@@ -19,7 +19,7 @@ The latest Account 1 SQL branch is
 ## Account 2 integration and offline verification
 
 - The Python package reads the six exact v1.0 mart tables through BigQuery using Application Default Credentials (ADC), or from six CSV/Parquet exports.
-- The product mart adapter maps the final frozen source fields `product_view_item_rows`, `add_to_cart_item_rows`, and `purchase_item_rows`. These aliases are scoped only to `product_performance`; daily mart event counts keep their event-grain names.
+- Product analysis consumes the final frozen source fields `product_view_item_rows`, `add_to_cart_item_rows`, and `purchase_item_rows` directly. The contract adapter keeps these distinct from the daily mart's event-grain `product_view_events`, `add_to_cart_events`, and `purchase_events` selectors; product rows are not renamed into event-sounding aliases.
 - Fixture headers match all six Account 1 mart output schemas. Tests verify product alias scope, preservation of daily event counts, cohort/device SQL-rate formulas, data validation, weekly coverage gates, and report generation.
 - Latest exact-head PR CI on Account 2 commit `800bf1ee2191ba03421f820de795e47d55f8de8b`: 50 tests passed on Python 3.10, 3.11 and 3.12; compileall passed; fixture-backed investigations, weekly report, and simulated experiment CLIs all succeeded. This is offline integration evidence, not actual GA4 analysis.
 
