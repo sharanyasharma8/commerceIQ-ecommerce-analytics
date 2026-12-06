@@ -202,7 +202,7 @@ def build_weekly_report(
                 "median_add_to_cart_item_rows", ascending=False
             ).iloc[0]
             product_observation = (
-                f"Across the full observation window in the product mart, {strongest[col('category')]} "
+                f"Across the full observation window in the product mart, {strongest[get_column_name('category')]} "
                 f"has the highest category median add-to-cart item-row count "
                 f"({strongest['median_add_to_cart_item_rows']:.1f} per product; "
                 f"{int(strongest['product_count'])} products). This is not a weekly rate."
