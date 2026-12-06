@@ -1,19 +1,22 @@
+# Power BI visual evidence
 
-# Dashboard screenshot evidence
+The source-controlled report contains four complete page definitions. Rendered Desktop screenshots are not yet included in this repository. Screenshots must be captured only after the Power BI model loads and refreshes successfully.
 
-No rendered Power BI screenshots are included.
+## Capture procedure
 
-Power BI Desktop is not installed in the Linux execution environment used for this implementation. A source PBIP/PBIR project is not evidence that the pages have rendered. After the six curated marts are provisioned and the report opens in Desktop:
+1. Open `CommerceIQ.pbip` in Power BI Desktop.
+2. Set the BigQuery project and dataset parameters as described in `../data_source_and_refresh.md`.
+3. Refresh all six curated tables and resolve any errors.
+4. Review the page layout, visual titles, axes, tooltips, tables, filters, cross-filter behavior and blank states.
+5. Capture one full-page image at 1280 × 720 pixels or larger for each page.
+6. Save the original images in this folder.
+7. Record the Power BI Desktop version, refresh time and screenshot filenames below.
 
-1. Set the BigQuery parameters and credentials as described in ../data_source_and_refresh.md.
-2. Refresh all tables and confirm there are no load errors.
-3. Capture one 1280 × 720 or larger full-page image of each of the four implemented pages.
-4. Review every visual, slicer, axis, tooltip, table width, cross-filter behavior and blank state.
-5. Add the four original captures to this folder and record Desktop version, refresh time, and filenames below.
-
-| Page | Screenshot | Status |
+| Page | Screenshot file | Status |
 |---|---|---|
-| Executive Overview | Pending Desktop capture | Blocked |
-| Product Analytics | Pending Desktop capture | Blocked |
-| Customer Intelligence | Pending Desktop capture | Blocked |
-| Funnel Diagnostics | Pending Desktop capture | Blocked |
+| Executive Overview | Pending Desktop capture | Pending |
+| Product Analytics | Pending Desktop capture | Pending |
+| Customer Intelligence | Pending Desktop capture | Pending |
+| Funnel Diagnostics | Pending Desktop capture | Pending |
+
+A source PBIP/PBIR definition is not evidence of a rendered report. Do not create synthetic or placeholder screenshots.
