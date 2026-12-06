@@ -46,7 +46,7 @@ FROM commerceiq_marts.mart_funnel_performance
 WHERE event_date BETWEEN start_date AND end_date;
 
 -- 2. Product conversion and item-level revenue at the contract product grain.
--- Compare buyer_users / product_view_users per product; do not interpret
+-- Compare buyer_users / product_view_users per product (descriptive ratio, not a probability); do not interpret
 -- cross-product unique-user totals as distinct people.
 SELECT
   product_id,
@@ -59,7 +59,7 @@ SELECT
   item_revenue_usd,
   buyer_users,
   product_view_users,
-  SAFE_DIVIDE(buyer_users, product_view_users) AS product_user_conversion_rate
+  SAFE_DIVIDE(buyer_users, product_view_users) AS buyer_to_viewer_user_ratio
 FROM commerceiq_marts.mart_product_performance
 ORDER BY product_id;
 
