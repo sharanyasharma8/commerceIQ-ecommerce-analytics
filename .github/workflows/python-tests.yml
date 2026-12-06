@@ -14,7 +14,33 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: \${{ matrix.python-version }}
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[dev]"
       - run: pytest
+      - name: Compile Python package and scripts
+        run: python -m compileall -q src scripts tests/python
+      - name: Run fixture-backed investigation CLI
+        run: >
+          python scripts/run_investigations.py
+          --source local
+          --input-dir tests/fixtures
+          --contract config/metric_contract.example.json
+          --data-label "SYNTHETIC FIXTURES — CI smoke test only"
+          --output-dir /tmp/commerceiq-investigation-smoke
+      - name: Run fixture-backed weekly report CLI
+        run: >
+          python -m commerceiq.reporting.weekly_report
+          --source local
+          --input-dir tests/fixtures
+          --contract config/metric_contract.example.json
+          --as-of 2021-01-31
+          --output /tmp/commerceiq-weekly-smoke.md
+      - name: Run simulated experiment CLI
+        run: >
+          python -m commerceiq.experimentation.evaluation
+          --users 20000
+          --baseline 0.10
+          --mde 0.015
+          --seed 42
+          --output /tmp/commerceiq-simulated-experiment.json
