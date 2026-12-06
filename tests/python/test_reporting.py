@@ -39,6 +39,17 @@ def test_weekly_report_uses_canonical_daily_mart_and_documents_limits():
     assert "2021-01-30 to 2021-01-31" in report
 
 
+def test_weekly_report_includes_source_row_count_and_date_coverage():
+    report = build_weekly_report(
+        load("daily_kpis"),
+        as_of="2021-01-31",
+        data_label="Account 1 BigQuery exports",
+    )
+    assert "Data label:** Account 1 BigQuery exports" in report
+    assert "Daily KPI mart source rows:** 14" in report
+    assert "Daily KPI extract date coverage:** 2021-01-18 to 2021-01-31" in report
+
+
 def test_weekly_report_rejects_duplicate_dates_and_non_seven_day_window():
     daily = load("daily_kpis")
     duplicate = pd.concat([daily, daily.iloc[[0]]], ignore_index=True)
