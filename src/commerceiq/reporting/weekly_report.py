@@ -40,6 +40,7 @@ DEFAULT_COLUMNS = {
     "recency_days": "recency_days",
     "monetary_value_usd": "monetary_value_usd",
     "snapshot_date": "snapshot_date",
+    "customer_id": "customer_id",
 }
 
 
@@ -185,6 +186,9 @@ def build_weekly_report(
 
     product_section = "No product-performance output supplied."
     product_observation = "Product observations are unavailable for this run."
+    if product_performance is not None and product_performance.empty:
+        product_section = "mart_product_performance returned zero rows for the supplied extract."
+        product_observation = "No product observations are available because the supplied mart is empty."
     if product_performance is not None and not product_performance.empty:
         product_table = category_price_band_comparison(product_performance)
         product_section = product_table.to_markdown(index=False, floatfmt=".2f")
@@ -202,6 +206,9 @@ def build_weekly_report(
     funnel_observation = "No funnel rows were supplied."
     funnel_section = "No funnel output supplied."
     funnel_coverage = "No funnel date coverage is available."
+    if funnel_performance is not None and funnel_performance.empty:
+        funnel_section = "mart_funnel_performance returned zero rows for the supplied extract."
+        funnel_observation = "No funnel observations are available because the supplied mart is empty."
     funnel_rows = pd.DataFrame()
     if funnel_performance is not None and not funnel_performance.empty:
         funnel_date = col("event_date")
@@ -209,7 +216,13 @@ def build_weekly_report(
         validate_date_column(funnel_performance, funnel_date, "mart_funnel_performance")
         funnel_dates = pd.to_datetime(funnel_performance[funnel_date], errors="raise").dt.normalize()
         funnel_rows = funnel_performance.loc[funnel_dates.between(start, end)].copy()
-        if not funnel_rows.empty:
+        if funnel_rows.empty:
+            funnel_observation = (
+                f"No funnel rows fall within the requested reporting period "
+                f"({start.date()} to {end.date()}); check the source extract's date coverage."
+            )
+            funnel_section = "No mart_funnel_performance rows were available in the seven-day period."
+        else:
             in_period_dates = pd.DatetimeIndex(
                 pd.to_datetime(funnel_rows[funnel_date], errors="raise").dt.normalize().drop_duplicates().sort_values()
             )
@@ -246,13 +259,22 @@ def build_weekly_report(
                 funnel_observation = "Fewer than two device categories were present in this reporting period."
 
     customer_line = "Customer RFM snapshot was not supplied."
+    if customer_rfm is not None and customer_rfm.empty:
+        customer_line = "mart_customer_rfm returned zero rows for the supplied extract."
     if customer_rfm is not None and not customer_rfm.empty:
+        customer_id_col = col("customer_id")
         frequency_col = col("frequency_transactions")
         recency_col = col("recency_days")
         monetary_col = col("monetary_value_usd")
         require_columns(
-            customer_rfm, [frequency_col, recency_col, monetary_col], "mart_customer_rfm"
+            customer_rfm,
+            [customer_id_col, frequency_col, recency_col, monetary_col],
+            "mart_customer_rfm",
         )
+        require_non_null(
+            customer_rfm, [customer_id_col, frequency_col, recency_col], "mart_customer_rfm"
+        )
+        require_unique(customer_rfm, [customer_id_col], "mart_customer_rfm")
         snapshot_col = col("snapshot_date")
         snapshot = customer_rfm.copy()
         if snapshot_col in snapshot.columns:
@@ -271,6 +293,12 @@ def build_weekly_report(
             require_finite_numeric(snapshot, [monetary_col], "mart_customer_rfm", allow_null=True)
             if frequency.isna().any() or recency.isna().any():
                 raise ValueError("mart_customer_rfm frequency and recency must be numeric and non-null")
+            if (frequency < 1).any() or (frequency % 1 != 0).any():
+                raise ValueError("mart_customer_rfm frequency_transactions must be positive integers")
+            if (recency % 1 != 0).any():
+                raise ValueError("mart_customer_rfm recency_days must be integer days")
+            if snapshot_col in snapshot.columns and snapshot[snapshot_col].nunique() > 1:
+                raise ValueError("mart_customer_rfm contains multiple snapshot dates; select one snapshot before reporting")
             repeat_count = int((frequency > 1).sum())
             customer_line = (
                 f"The latest supplied RFM snapshot on or before the report end contains "
