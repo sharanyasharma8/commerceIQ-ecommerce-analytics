@@ -1,65 +1,90 @@
 {
-  "experiment_label": "SIMULATED — recommendation placement",
+  "experiment_label": "SIMULATED ONLY: recommendation placement",
   "is_simulated": true,
-  "randomisation_unit": "user_id",
-  "seed": 42,
-  "n_users": 20000,
-  "control_users": 9938,
-  "treatment_users": 10062,
-  "configured_baseline_conversion_rate": 0.1,
-  "configured_treatment_target_rate": 0.115,
+  "scenario": {
+    "control": "Standard product presentation without recommendation placement",
+    "treatment": "Product presentation with a simulated recommendation placement",
+    "primary_outcome": "Purchase conversion per assigned session",
+    "assignment_unit": "session_id",
+    "random_seed": 42,
+    "baseline_source": {
+      "source": "Explicit simulation assumption",
+      "note": "Illustrative planning assumption only, not an actual GA4 baseline."
+    }
+  },
+  "n_sessions": 40000,
+  "control_sessions": 19853,
+  "treatment_sessions": 20147,
+  "baseline_purchase_rate": 0.025,
+  "assumed_treatment_purchase_rate": 0.03,
+  "treatment_uplift_assumption": 0.005,
   "sample_ratio_mismatch": {
-    "chi_square": 0.7688,
-    "p_value": 0.3805885381012786,
+    "chi_square": 2.1609,
+    "p_value": 0.14156175398336693,
     "flagged": false,
     "expected_treatment_share": 0.5,
-    "observed_treatment_share": 0.5031
+    "observed_treatment_share": 0.503675
   },
   "sample_size": {
-    "required_per_arm": 6687,
-    "required_total": 13374,
-    "observed_minimum_arm": 9938,
-    "achieved_power_at_configured_mde": 0.928701776854365,
+    "required_per_arm": 16759,
+    "required_total": 33518,
+    "observed_minimum_arm": 19853,
+    "achieved_power": 0.8644458239429788,
     "target_power": 0.8,
-    "arm_allocation_ratio": 1.012477359629704
+    "alpha": 0.05
   },
-  "primary_add_to_cart": {
-    "control_rate": 0.10052324411350372,
-    "treatment_rate": 0.1138938580799046,
-    "absolute_effect": 0.01337061396640088,
-    "relative_effect": 0.1330101717698618,
-    "confidence_interval": [0.00479511585780453, 0.02194659265470563],
-    "p_value": 0.002247797833422703,
-    "cohens_h": 0.04323735896205283,
+  "primary_purchase_conversion": {
+    "control_rate": 0.02442955724575631,
+    "treatment_rate": 0.02968183848711967,
+    "absolute_effect": 0.005252281241363361,
+    "relative_effect": 0.2149969886284264,
+    "confidence_interval": [
+      0.002072804635751788,
+      0.008439615761478572
+    ],
+    "p_value": 0.0012120531407625828,
+    "cohens_h": 0.03240998145917484,
     "statistically_significant": true
   },
-  "purchase_conversion_guardrail": {
-    "control_rate": 0.02394848057959348,
-    "treatment_rate": 0.023355197773802426,
-    "absolute_effect": -0.0005932828057910525,
-    "relative_effect": -0.024773296319123863,
-    "confidence_interval": [-0.004824474158489882, 0.0036302766567343388],
-    "p_value": 0.7824938803807386,
-    "cohens_h": -0.0039042296394824483,
+  "add_to_cart_secondary": {
+    "control_rate": 0.09877600362665592,
+    "treatment_rate": 0.10358862361641932,
+    "absolute_effect": 0.0048126199897634,
+    "relative_effect": 0.04872256229310188,
+    "confidence_interval": [
+      -0.0010996788809659744,
+      0.010723509157307565
+    ],
+    "p_value": 0.1105584097855251,
+    "cohens_h": 0.015959609379105233,
     "statistically_significant": false
   },
-  "revenue_per_assigned_user_guardrail": {
-    "control_mean": 1.8915279837782595,
-    "treatment_mean": 1.7544158472849711,
-    "absolute_effect": -0.13711213649328835,
-    "confidence_interval": [-0.5259845782634899, 0.2517603052769132],
-    "p_value": 0.4895083104195713,
+  "revenue_per_assigned_session_guardrail": {
+    "control_mean": 1.9526863554976537,
+    "treatment_mean": 2.329280688518942,
+    "absolute_effect": 0.3765943330212884,
+    "confidence_interval": [
+      0.07828857561676072,
+      0.6749000904258161
+    ],
+    "p_value": 0.013349401893138688,
     "test_status": "Welch two-sample t-test evaluated"
   },
   "interpretation": {
     "statistical_significance": "statistically significant",
-    "practical_significance": "absolute effect is below the configured threshold",
+    "practical_significance": "absolute effect meets the configured threshold",
     "direction": "positive",
-    "primary_outcome": "The simulated result is statistically significant and positive, but the observed effect is below the configured practical-effect threshold.",
-    "guardrail_note": "Purchase and revenue are evaluated as guardrails; lack of statistical significance is not proof of equivalence or non-inferiority."
+    "primary_outcome": "The simulated result is a statistically significant positive purchase-conversion uplift and reaches the configured practical-effect threshold.",
+    "guardrail_note": "Purchase conversion is the primary outcome, not a separate guardrail. Add-to-cart is a secondary funnel diagnostic and revenue per assigned session is the commercial guardrail. Non-significant results do not establish equivalence or non-inferiority."
   },
-  "alpha": 0.05,
-  "minimum_detectable_effect": 0.015,
-  "practical_effect_threshold": 0.015,
-  "data_scope": "Synthetic observations only; excluded from all historical GA4 business reporting."
+  "assumptions": {
+    "minimum_detectable_effect": 0.005,
+    "practical_effect_threshold": 0.005,
+    "treatment_allocation": 0.5,
+    "add_to_cart_rate": 0.1012025,
+    "revenue_distribution": "Lognormal purchase amount; zero for sessions without purchase",
+    "mean_revenue_per_purchase_assumption": 80,
+    "revenue_sigma_assumption": 0.6
+  },
+  "data_scope": "Synthetic randomized session outcomes only. No recommendation intervention took place. GA4 is used only as an optional baseline planning input and is not included in the simulated treatment results."
 }
