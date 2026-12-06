@@ -3,6 +3,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from commerceiq.contracts import MetricContract
+from commerceiq.reporting.investigations import _normalise, build_product_investigation
+
 from commerceiq.analysis.customer import (
     cohort_retention_summary,
     customer_metrics,
@@ -36,6 +39,31 @@ def test_product_activity_uses_published_counts_and_diagnostic_shortlist():
     assert "buyer_users" in result["products"].columns
     assert set(result["high_engagement_lower_buyer_count"]["product_id"]) == {"P003"}
 
+
+
+def test_final_account1_item_row_columns_normalise_into_product_investigation():
+    contract = MetricContract.from_file(ROOT / "config/metric_contract.example.json")
+    source = load("product_performance").rename(
+        columns={
+            "product_view_events": "product_view_item_rows",
+            "add_to_cart_events": "add_to_cart_item_rows",
+            "purchase_events": "purchase_item_rows",
+        }
+    )
+    normalised = _normalise(
+        {"product_performance": source}, contract
+    )["product_performance"]
+
+    assert {
+        "product_view_events", "add_to_cart_events", "purchase_events"
+    }.issubset(normalised.columns)
+    result = product_engagement_vs_conversion(normalised)
+    assert result["n_products"] == 8
+
+    report = build_product_investigation(normalised)
+    assert "product_view_item_rows" in report
+    assert "add_to_cart_item_rows" in report
+    assert "purchase_item_rows" in report
 
 def test_category_summary_uses_purchase_fields_and_does_not_invent_price_band():
     summary = category_price_band_comparison(load("product_performance"))
