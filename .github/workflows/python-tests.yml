@@ -46,3 +46,19 @@ jobs:
           --mde 0.015
           --seed 42
           --output /tmp/commerceiq-simulated-experiment.json
+
+
+  bigquery-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip
+      - name: Install optional BigQuery dependencies
+        run: python -m pip install -e ".[bigquery]"
+      - name: Verify BigQuery client and dataframe dependencies
+        run: >-
+          python -c "from google.cloud import bigquery; import db_dtypes, pyarrow;
+          print('BigQuery client, db-dtypes and pyarrow imports succeeded')"
