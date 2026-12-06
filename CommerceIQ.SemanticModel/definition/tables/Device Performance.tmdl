@@ -91,6 +91,6 @@ table 'Device Performance'
 				Project = Source{[Name = pDataProjectId]}[Data],
 				Dataset = Project{[Name = pMartsDataset]}[Data],
 				Rows = Dataset{[Name = "mart_device_performance", Kind = "Table"]}[Data],
-				Typed = Table.TransformColumnTypes(Rows, {{"device_category", type text}, {"operating_system", type text}, {"browser", type text}, {"sessions", Int64.Type}, {"active_users", Int64.Type}, {"purchase_sessions", Int64.Type}, {"transactions", Int64.Type}, {"purchasers", Int64.Type}, {"gross_revenue_usd", Currency.Type}, {"average_order_value_usd", Currency.Type}, {"purchase_conversion_rate", type number}})
+				Typed = Table.TransformColumnTypes(Rows, {{"device_category", type text}, {"operating_system", type text}, {"browser", type text}, {"sessions", Int64.Type}, {"active_users", Int64.Type}, {"purchase_sessions", Int64.Type}, {"transactions", Int64.Type}, {"purchasers", Int64.Type}, {"gross_revenue_usd", type number}, {"average_order_value_usd", type number}, {"purchase_conversion_rate", type number}})
 			in
 				Typed

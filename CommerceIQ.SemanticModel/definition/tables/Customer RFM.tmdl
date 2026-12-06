@@ -99,6 +99,6 @@ table 'Customer RFM'
 				Project = Source{[Name = pDataProjectId]}[Data],
 				Dataset = Project{[Name = pMartsDataset]}[Data],
 				Rows = Dataset{[Name = "mart_customer_rfm", Kind = "Table"]}[Data],
-				Typed = Table.TransformColumnTypes(Rows, {{"customer_id", type text}, {"customer_key_type", type text}, {"snapshot_date", type date}, {"first_purchase_date", type date}, {"last_purchase_date", type date}, {"recency_days", Int64.Type}, {"frequency_transactions", Int64.Type}, {"monetary_value_usd", Currency.Type}, {"average_order_value_usd", Currency.Type}})
+				Typed = Table.TransformColumnTypes(Rows, {{"customer_id", type text}, {"customer_key_type", type text}, {"snapshot_date", type date}, {"first_purchase_date", type date}, {"last_purchase_date", type date}, {"recency_days", Int64.Type}, {"frequency_transactions", Int64.Type}, {"monetary_value_usd", type number}, {"average_order_value_usd", type number}})
 			in
 				Typed

@@ -105,6 +105,6 @@ table 'Product Performance'
 				Project = Source{[Name = pDataProjectId]}[Data],
 				Dataset = Project{[Name = pMartsDataset]}[Data],
 				Rows = Dataset{[Name = "mart_product_performance", Kind = "Table"]}[Data],
-				Typed = Table.TransformColumnTypes(Rows, {{"product_id", type text}, {"product_name", type text}, {"brand", type text}, {"category", type text}, {"product_view_events", Int64.Type}, {"add_to_cart_events", Int64.Type}, {"purchase_events", Int64.Type}, {"units_sold", Int64.Type}, {"item_revenue_usd", Currency.Type}, {"product_view_users", Int64.Type}, {"buyer_users", Int64.Type}})
+				Typed = Table.TransformColumnTypes(Rows, {{"product_id", type text}, {"product_name", type text}, {"brand", type text}, {"category", type text}, {"product_view_events", Int64.Type}, {"add_to_cart_events", Int64.Type}, {"purchase_events", Int64.Type}, {"units_sold", Int64.Type}, {"item_revenue_usd", type number}, {"product_view_users", Int64.Type}, {"buyer_users", Int64.Type}})
 			in
 				Typed

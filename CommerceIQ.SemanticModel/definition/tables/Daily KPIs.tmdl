@@ -122,6 +122,6 @@ table 'Daily KPIs'
 				Project = Source{[Name = pDataProjectId]}[Data],
 				Dataset = Project{[Name = pMartsDataset]}[Data],
 				Rows = Dataset{[Name = "mart_daily_kpis", Kind = "Table"]}[Data],
-				Typed = Table.TransformColumnTypes(Rows, {{"event_date", type date}, {"event_count", Int64.Type}, {"active_users", Int64.Type}, {"sessions", Int64.Type}, {"product_view_events", Int64.Type}, {"product_view_sessions", Int64.Type}, {"add_to_cart_events", Int64.Type}, {"add_to_cart_sessions", Int64.Type}, {"checkout_events", Int64.Type}, {"checkout_sessions", Int64.Type}, {"purchase_events", Int64.Type}, {"distinct_transactions", Int64.Type}, {"purchasers", Int64.Type}, {"gross_revenue_usd", Currency.Type}, {"average_order_value_usd", Currency.Type}, {"purchase_conversion_rate", type number}})
+				Typed = Table.TransformColumnTypes(Rows, {{"event_date", type date}, {"event_count", Int64.Type}, {"active_users", Int64.Type}, {"sessions", Int64.Type}, {"product_view_events", Int64.Type}, {"product_view_sessions", Int64.Type}, {"add_to_cart_events", Int64.Type}, {"add_to_cart_sessions", Int64.Type}, {"checkout_events", Int64.Type}, {"checkout_sessions", Int64.Type}, {"purchase_events", Int64.Type}, {"distinct_transactions", Int64.Type}, {"purchasers", Int64.Type}, {"gross_revenue_usd", type number}, {"average_order_value_usd", type number}, {"purchase_conversion_rate", type number}})
 			in
 				Typed
