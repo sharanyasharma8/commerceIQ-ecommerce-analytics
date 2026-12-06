@@ -33,7 +33,7 @@ table 'Product Performance'
 			DIVIDE ( MAX ( 'Product Performance'[Buyer Users] ), MAX ( 'Product Performance'[Product View Users] ) ),
 			BLANK ()
 		)
-		formatString: 0.0%
+		formatString: 0.00
 
 	/// Category share of item-level revenue.
 	measure 'Category Revenue Contribution' =
