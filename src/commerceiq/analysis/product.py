@@ -51,10 +51,18 @@ def product_engagement_vs_conversion(
     The optional shortlist marks products at/above median product-view events and
     at/below median buyer users. It is a descriptive screening rule, not a KPI.
     """
-    required = [product_id, engagement, cart_activity]
+    required = [
+        product_id, product_name, "category", engagement, cart_activity,
+        "product_view_users", "buyer_users", "purchase_events", "units_sold",
+        "item_revenue_usd",
+    ]
     require_nonempty(products, "mart_product_performance")
     require_columns(products, required, "mart_product_performance")
-    require_non_null(products, required, "mart_product_performance")
+    require_non_null(
+        products,
+        [product_id, engagement, cart_activity, "product_view_users", "buyer_users", "purchase_events", "units_sold"],
+        "mart_product_performance",
+    )
     require_unique(products, [product_id], "mart_product_performance")
     require_non_negative(products, [engagement, cart_activity], "mart_product_performance")
 
@@ -69,10 +77,6 @@ def product_engagement_vs_conversion(
                 require_finite_numeric(data, [column], "mart_product_performance", allow_null=True)
             else:
                 require_non_negative(data, [column], "mart_product_performance")
-    if product_name in data.columns and data[product_name].isna().any():
-        # Null product names are permitted by the source contract; product_id is the key.
-        pass
-
     correlation = None
     correlation_p = None
     if len(data) >= 3 and data[engagement].nunique() > 1 and data[cart_activity].nunique() > 1:
@@ -121,8 +125,12 @@ def funnel_stage_comparison(
 ) -> pd.DataFrame:
     """Reshape SQL-supplied funnel rates to long format without recomputation."""
     require_nonempty(funnel, "mart_funnel_performance")
-    rates = rate_columns or [column for column in FUNNEL_RATE_COLUMNS if column in funnel.columns]
-    require_columns(funnel, rates + ["event_date", "device_category"], "mart_funnel_performance")
+    rates = rate_columns or FUNNEL_RATE_COLUMNS
+    require_columns(
+        funnel,
+        rates + ["event_date", "device_category", "operating_system", "browser"],
+        "mart_funnel_performance",
+    )
     validate_date_column(funnel, "event_date", "mart_funnel_performance")
     for column in rates:
         validate_rate(funnel, column, "mart_funnel_performance")
@@ -148,8 +156,8 @@ def device_funnel_comparison(
     The summed session and stage counts are counts only; no percentage is rebuilt.
     """
     require_nonempty(funnel, "mart_funnel_performance")
-    rates = rate_columns or [column for column in FUNNEL_RATE_COLUMNS if column in funnel.columns]
-    required = ["event_date", "device_category"] + rates + FUNNEL_COUNT_COLUMNS
+    rates = rate_columns or FUNNEL_RATE_COLUMNS
+    required = ["event_date", "device_category", "operating_system", "browser"] + rates + FUNNEL_COUNT_COLUMNS
     require_columns(funnel, required, "mart_funnel_performance")
     validate_date_column(funnel, "event_date", "mart_funnel_performance")
     require_non_null(
