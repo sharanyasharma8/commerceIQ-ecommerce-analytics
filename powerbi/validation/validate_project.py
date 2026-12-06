@@ -74,7 +74,8 @@ def contract_columns(source_name: str, ordinal: int) -> set[str]:
 def parse_tmdl(path: Path) -> dict:
     if not path.exists():
         errors.append(f"Missing TMDL table: {path.relative_to(ROOT)}")
-        return {"columns": set(), "measures": set(), "source_columns": set(), "text": ""}
+        return {"columns": set(), "measures": set(), "source_columns": set(), "m_columns": set(), "text": ""}
+        "m_columns": set(re.findall(r'\{"([^"]+)",\s*(?:Int64\.Type|type\s+[a-zA-Z]+)', text)),
     text = path.read_text(encoding="utf-8")
     return {
         "columns": set(re.findall(r"^\s*column '([^']+)'", text, flags=re.MULTILINE)),
@@ -135,6 +136,12 @@ def main() -> int:
         inventory[model_name] = item
         expected = contract_columns(source_name, ordinal)
         check(bool(expected), f"No contract columns parsed for {source_name}.")
+        check(
+            item["m_columns"] == expected,
+            f"{model_name} Power Query type map mismatch; "
+            f"missing={sorted(expected - item['m_columns'])}, "
+            f"extra={sorted(item['m_columns'] - expected)}.",
+        )
         check(
             item["source_columns"] == expected,
             f"{model_name} source columns mismatch; "
