@@ -1,0 +1,36 @@
+name: SQL source validation
+
+on:
+  push:
+    branches:
+      - feature/sql-foundation
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "sql/**"
+      - "docs/data_contract.md"
+      - "scripts/validate_sql_assets.py"
+      - ".github/workflows/sql-source-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-sql-assets:
+    name: Validate SQL source assets and contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile the source validator
+        run: python -m py_compile scripts/validate_sql_assets.py
+
+      - name: Validate SQL build, profiling, tests and contract
+        run: python scripts/validate_sql_assets.py
