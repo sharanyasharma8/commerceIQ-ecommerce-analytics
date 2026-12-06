@@ -37,7 +37,7 @@ CALCULATETABLE(
     DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31))
 )
 
--- Product-level conversion and product financials: one row per Product ID.
+-- Product-level buyer-to-viewer ratio and product financials: one row per Product ID.
 EVALUATE
 SUMMARIZECOLUMNS(
     'Product Performance'[Product ID],
@@ -46,7 +46,7 @@ SUMMARIZECOLUMNS(
     "Product Views", [Product Views],
     "Add to Cart Activity", [Product Add to Cart Activity],
     "Purchased Item Rows", [Product Purchase Item Events],
-    "Buyer/View User Ratio", [Product User Conversion Rate],
+    "Buyer-to-Viewer User Ratio", [Buyer-to-Viewer User Ratio],
     "Product Item Revenue USD", [Product Item Revenue],
     "Units Sold", [Total Units Sold]
 )
