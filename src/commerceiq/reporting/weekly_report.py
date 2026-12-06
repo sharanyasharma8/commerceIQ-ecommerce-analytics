@@ -186,6 +186,11 @@ def build_weekly_report(
 
     product_section = "No product-performance output supplied."
     product_observation = "Product observations are unavailable for this run."
+    product_rows = (
+        f"{len(product_performance)} product rows (full-window snapshot; no event-date column)"
+        if product_performance is not None
+        else "not supplied"
+    )
     if product_performance is not None and product_performance.empty:
         product_section = "mart_product_performance returned zero rows for the supplied extract."
         product_observation = "No product observations are available because the supplied mart is empty."
@@ -218,6 +223,11 @@ def build_weekly_report(
         require_columns(funnel_performance, [funnel_date], "mart_funnel_performance")
         validate_date_column(funnel_performance, funnel_date, "mart_funnel_performance")
         funnel_dates = pd.to_datetime(funnel_performance[funnel_date], errors="raise").dt.normalize()
+        all_funnel_dates = pd.DatetimeIndex(funnel_dates.drop_duplicates().sort_values())
+        funnel_coverage = (
+            f"Funnel mart source rows: {len(funnel_performance)}; full extract date coverage: "
+            f"{all_funnel_dates.min().date()} to {all_funnel_dates.max().date()}. "
+        )
         funnel_rows = funnel_performance.loc[funnel_dates.between(start, end)].copy()
         if funnel_rows.empty:
             funnel_observation = (
@@ -230,9 +240,9 @@ def build_weekly_report(
                 pd.to_datetime(funnel_rows[funnel_date], errors="raise").dt.normalize().drop_duplicates().sort_values()
             )
             funnel_coverage = (
-                f"Funnel source dates represented in this report: {in_period_dates.min().date()} "
+                f"{funnel_coverage}Within the requested week: {in_period_dates.min().date()} "
                 f"to {in_period_dates.max().date()} ({len(in_period_dates)} distinct dates; "
-                f"{len(funnel_rows)} source rows)."
+                f"{len(funnel_rows)} source rows)." 
             )
             # The analysis helper expects the canonical date/dimension/rate/count names.
             rename = {
@@ -323,6 +333,8 @@ def build_weekly_report(
     report = f"""# Weekly commerce performance report
 
 **Data label:** {data_label}  
+**Daily KPI mart source rows:** {len(daily)}  
+**Daily KPI extract date coverage:** {daily[date_col].min().date()} to {daily[date_col].max().date()}  
 **Reporting period:** {start.date().isoformat()} to {end.date().isoformat()} (7 calendar days)  
 **Current period dates with source rows:** {current['days_with_data']} of 7  
 **Comparison period:** {previous_start.date().isoformat()} to {previous_end.date().isoformat()}  
@@ -346,6 +358,8 @@ Where a period is incomplete, or a metric is NULL for one or more dates, the cor
 {_period_change_line('Mean daily active users', current['mean_daily_active_users'], previous['mean_daily_active_users'], active_valid)}
 
 ## Product and category observations
+
+**Product mart source rows:** {product_rows}
 
 {product_observation}
 
