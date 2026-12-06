@@ -142,8 +142,6 @@ Review every result set. A green SQL execution status confirms that a statement 
 
 ### 4. Run Python analytics
 
-Install the package and development tools. The complete Windows PowerShell route, including direct BigQuery access and CSV/Parquet exports, is documented in [the source execution guide](docs/source_data_execution.md).
-
 For the complete Windows PowerShell route, including direct BigQuery access and CSV/Parquet exports, see [the source data execution guide](docs/source_data_execution.md).
 
 Install the package and development tools:
