@@ -86,7 +86,7 @@ table 'Product Performance'
 		sourceColumn: units_sold
 
 	column 'Item Revenue USD'
-		dataType: decimal
+		dataType: double
 		formatString: $#,##0.00;($#,##0.00);-
 		summarizeBy: sum
 		sourceColumn: item_revenue_usd
