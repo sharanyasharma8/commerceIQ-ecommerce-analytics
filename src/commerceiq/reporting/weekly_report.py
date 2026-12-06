@@ -188,7 +188,7 @@ def build_weekly_report(
             high = grouped.loc[grouped[first_rate].idxmax()]
             low = grouped.loc[grouped[first_rate].idxmin()]
             funnel_observation = (
-                f"For the median daily view-to-cart SQL rate, {high[device_col]} is highest "
+                f"Across the source rows, the median view-to-cart SQL rate is highest on {high[device_col]} is highest "
                 f"({high[first_rate]:.1%}) and {low[device_col]} is lowest ({low[first_rate]:.1%})."
             )
 
@@ -245,7 +245,7 @@ The v1.0 product mart publishes item-row event counts and distinct user counts, 
 
 {funnel_section}
 
-Rates above are median daily values from the SQL mart; they are not a re-aggregation of the weekly denominator counts.
+Rates above are medians across SQL source rows grouped by device. Source rows are split by date, operating system and browser; these medians are not re-aggregated weekly rates.
 
 ## Customer activity
 
