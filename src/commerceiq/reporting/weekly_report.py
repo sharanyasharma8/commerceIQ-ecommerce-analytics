@@ -188,8 +188,8 @@ def build_weekly_report(
             high = grouped.loc[grouped[first_rate].idxmax()]
             low = grouped.loc[grouped[first_rate].idxmin()]
             funnel_observation = (
-                f"Across the source rows, the median view-to-cart SQL rate is highest on {high[device_col]} is highest "
-                f"({high[first_rate]:.1%}) and {low[device_col]} is lowest ({low[first_rate]:.1%})."
+                f"Across source rows, the median view-to-cart SQL rate is highest on {high[device_col]} "
+                f"({high[first_rate]:.1%}) and lowest on {low[device_col]} ({low[first_rate]:.1%})."
             )
 
     customer_line = "Customer RFM snapshot was not supplied."
