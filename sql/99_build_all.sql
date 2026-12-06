@@ -280,3 +280,264 @@ FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions` A
 JOIN `commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events` AS item
   ON item.event_id = txn.canonical_purchase_event_id
 WHERE item.event_name = 'purchase';
+
+-- -----------------------------------------------------------------------------
+-- sql/20_intermediate/int_customer_purchases.sql
+-- -----------------------------------------------------------------------------
+-- Grain: one row per identified customer key with at least one canonical transaction.
+-- first_purchase_date is the first purchase observed inside the sample window, not lifetime-first.
+CREATE OR REPLACE TABLE `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_customer_purchases`
+OPTIONS(description = 'Customer-level canonical transaction rollup within the fixed GA4 sample window.') AS
+SELECT
+  customer_id,
+  customer_key_type,
+  COUNT(*) AS frequency_transactions,
+  MIN(purchase_date) AS first_purchase_date,
+  MAX(purchase_date) AS last_purchase_date,
+  SUM(transaction_revenue_usd) AS monetary_value_usd,
+  COUNTIF(transaction_revenue_usd IS NOT NULL) AS transactions_with_usd_revenue,
+  SAFE_DIVIDE(
+    SUM(transaction_revenue_usd),
+    CAST(COUNTIF(transaction_revenue_usd IS NOT NULL) AS NUMERIC)
+  ) AS average_order_value_usd
+FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions`
+WHERE customer_id IS NOT NULL
+GROUP BY customer_id, customer_key_type;
+
+-- -----------------------------------------------------------------------------
+-- sql/20_intermediate/dim_products.sql
+-- -----------------------------------------------------------------------------
+-- Grain: one row per non-empty product identifier.
+-- Descriptive attributes use the latest non-null observed value. Ties are deterministic.
+CREATE OR REPLACE TABLE `commerceiq-ecommerce-analytics.commerceiq_intermediate.dim_products`
+OPTIONS(description = 'Product dimension deduplicated by item_id; attribute inconsistencies are separately profiled.') AS
+SELECT
+  product_id,
+  ARRAY_AGG(item_name IGNORE NULLS
+            ORDER BY event_timestamp DESC, event_id DESC, item_offset DESC
+            LIMIT 1)[SAFE_OFFSET(0)] AS product_name,
+  ARRAY_AGG(item_brand IGNORE NULLS
+            ORDER BY event_timestamp DESC, event_id DESC, item_offset DESC
+            LIMIT 1)[SAFE_OFFSET(0)] AS brand,
+  ARRAY_AGG(item_category IGNORE NULLS
+            ORDER BY event_timestamp DESC, event_id DESC, item_offset DESC
+            LIMIT 1)[SAFE_OFFSET(0)] AS category,
+  MIN(event_date) AS first_seen_date,
+  MAX(event_date) AS last_seen_date,
+  COUNT(*) AS observed_item_rows
+FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events`
+WHERE product_id IS NOT NULL
+GROUP BY product_id;
+
+-- -----------------------------------------------------------------------------
+-- sql/30_marts/mart_daily_kpis.sql
+-- -----------------------------------------------------------------------------
+-- Grain: one row per GA4 event_date.
+-- Event counts use event date; sessions use their first observed event date;
+-- canonical transaction revenue/counts use purchase date.
+CREATE OR REPLACE TABLE `commerceiq-ecommerce-analytics.commerceiq_marts.mart_daily_kpis`
+OPTIONS(description = 'Daily event, user, session, funnel reach, transaction, and gross purchase revenue KPIs.') AS
+WITH event_daily AS (
+  SELECT
+    event_date,
+    COUNT(*) AS event_count,
+    COUNT(DISTINCT user_pseudo_id) AS active_users,
+    COUNTIF(event_name = 'view_item') AS product_view_events,
+    COUNTIF(event_name = 'add_to_cart') AS add_to_cart_events,
+    COUNTIF(event_name = 'begin_checkout') AS checkout_events,
+    COUNTIF(event_name = 'purchase') AS purchase_events
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
+  WHERE event_date IS NOT NULL
+  GROUP BY event_date
+),
+session_daily AS (
+  SELECT
+    session_date AS event_date,
+    COUNT(*) AS sessions,
+    COUNTIF(has_view_item) AS product_view_sessions,
+    COUNTIF(has_add_to_cart) AS add_to_cart_sessions,
+    COUNTIF(has_begin_checkout) AS checkout_sessions,
+    COUNTIF(has_purchase) AS purchase_sessions
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_sessions`
+  WHERE session_date IS NOT NULL
+  GROUP BY event_date
+),
+transaction_daily AS (
+  SELECT
+    purchase_date AS event_date,
+    COUNT(*) AS distinct_transactions,
+    COUNT(DISTINCT customer_id) AS purchasers,
+    SUM(transaction_revenue_usd) AS gross_revenue_usd,
+    SAFE_DIVIDE(
+      SUM(transaction_revenue_usd),
+      CAST(COUNTIF(transaction_revenue_usd IS NOT NULL) AS NUMERIC)
+    ) AS average_order_value_usd
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions`
+  WHERE purchase_date IS NOT NULL
+  GROUP BY event_date
+)
+SELECT
+  events.event_date,
+  events.event_count,
+  events.active_users,
+  COALESCE(sessions.sessions, 0) AS sessions,
+  events.product_view_events,
+  COALESCE(sessions.product_view_sessions, 0) AS product_view_sessions,
+  events.add_to_cart_events,
+  COALESCE(sessions.add_to_cart_sessions, 0) AS add_to_cart_sessions,
+  events.checkout_events,
+  COALESCE(sessions.checkout_sessions, 0) AS checkout_sessions,
+  events.purchase_events,
+  COALESCE(transactions.distinct_transactions, 0) AS distinct_transactions,
+  COALESCE(transactions.purchasers, 0) AS purchasers,
+  transactions.gross_revenue_usd,
+  transactions.average_order_value_usd,
+  SAFE_DIVIDE(
+    CAST(sessions.purchase_sessions AS NUMERIC),
+    CAST(sessions.sessions AS NUMERIC)
+  ) AS purchase_conversion_rate
+FROM event_daily AS events
+LEFT JOIN session_daily AS sessions USING (event_date)
+LEFT JOIN transaction_daily AS transactions USING (event_date);
+
+-- -----------------------------------------------------------------------------
+-- sql/30_marts/mart_funnel_performance.sql
+-- -----------------------------------------------------------------------------
+-- Grain: one row per session date and device dimension combination.
+-- Rate expressions cast integer counts to NUMERIC to match the published contract.
+CREATE OR REPLACE TABLE `commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_performance`
+OPTIONS(description = 'Session-based funnel stage reach and conditional conversion rates by date/device.') AS
+SELECT
+  session_date AS event_date,
+  device_category,
+  operating_system,
+  browser,
+  COUNT(*) AS sessions,
+  COUNTIF(has_view_item) AS product_view_sessions,
+  COUNTIF(has_add_to_cart) AS add_to_cart_sessions,
+  COUNTIF(has_begin_checkout) AS checkout_sessions,
+  COUNTIF(has_purchase) AS purchase_sessions,
+  SAFE_DIVIDE(CAST(COUNTIF(has_add_to_cart) AS NUMERIC),
+              CAST(COUNTIF(has_view_item) AS NUMERIC)) AS view_to_cart_rate,
+  SAFE_DIVIDE(CAST(COUNTIF(has_begin_checkout) AS NUMERIC),
+              CAST(COUNTIF(has_add_to_cart) AS NUMERIC)) AS cart_to_checkout_rate,
+  SAFE_DIVIDE(CAST(COUNTIF(has_purchase) AS NUMERIC),
+              CAST(COUNTIF(has_begin_checkout) AS NUMERIC)) AS checkout_to_purchase_rate,
+  SAFE_DIVIDE(CAST(COUNTIF(has_purchase) AS NUMERIC),
+              CAST(COUNT(*) AS NUMERIC)) AS session_purchase_conversion_rate
+FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_sessions`
+GROUP BY event_date, device_category, operating_system, browser;
+
+-- -----------------------------------------------------------------------------
+-- sql/30_marts/mart_product_performance.sql
+-- -----------------------------------------------------------------------------
+-- Grain: one row per non-empty product_id. Product action counts are item rows,
+-- not event counts; the daily mart exposes event-level counts separately.
+CREATE OR REPLACE TABLE `commerceiq-ecommerce-analytics.commerceiq_marts.mart_product_performance`
+OPTIONS(description = 'Product-level item action, unit, revenue, and user measures.') AS
+WITH item_actions AS (
+  SELECT
+    product_id,
+    COUNTIF(event_name = 'view_item') AS product_view_item_rows,
+    COUNTIF(event_name = 'add_to_cart') AS add_to_cart_item_rows,
+    COUNT(DISTINCT IF(event_name = 'view_item', user_pseudo_id, NULL)) AS product_view_users
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_item_events`
+  WHERE product_id IS NOT NULL
+  GROUP BY product_id
+),
+purchase_items AS (
+  SELECT
+    product_id,
+    COUNT(*) AS purchase_item_rows,
+    SUM(quantity) AS units_sold,
+    SUM(item_revenue_usd) AS item_revenue_usd,
+    COUNT(DISTINCT user_pseudo_id) AS buyer_users
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transaction_items`
+  WHERE product_id IS NOT NULL
+  GROUP BY product_id
+)
+SELECT
+  product.product_id,
+  product.product_name,
+  product.brand,
+  product.category,
+  COALESCE(actions.product_view_item_rows, 0) AS product_view_item_rows,
+  COALESCE(actions.add_to_cart_item_rows, 0) AS add_to_cart_item_rows,
+  COALESCE(purchases.purchase_item_rows, 0) AS purchase_item_rows,
+  COALESCE(purchases.units_sold, 0) AS units_sold,
+  purchases.item_revenue_usd,
+  COALESCE(actions.product_view_users, 0) AS product_view_users,
+  COALESCE(purchases.buyer_users, 0) AS buyer_users
+FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.dim_products` AS product
+LEFT JOIN item_actions AS actions USING (product_id)
+LEFT JOIN purchase_items AS purchases USING (product_id);
+
+-- -----------------------------------------------------------------------------
+-- sql/30_marts/mart_customer_cohorts.sql
+-- -----------------------------------------------------------------------------
+-- Grain: one row per cohort month and activity month with observed purchases.
+-- Retention means a repeat purchase in the month, not merely any site activity.
+-- Cast counts to NUMERIC so retention_rate matches the published mart contract.
+CREATE OR REPLACE TABLE `commerceiq-ecommerce-analytics.commerceiq_marts.mart_customer_cohorts`
+OPTIONS(description = 'Monthly repeat-purchase cohort table for identified customers.') AS
+WITH cohort_members AS (
+  SELECT
+    customer_id,
+    DATE_TRUNC(first_purchase_date, MONTH) AS cohort_month
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_customer_purchases`
+),
+cohort_sizes AS (
+  SELECT cohort_month, COUNT(*) AS cohort_customers
+  FROM cohort_members
+  GROUP BY cohort_month
+),
+customer_activity AS (
+  SELECT DISTINCT
+    txn.customer_id,
+    cohort.cohort_month,
+    DATE_TRUNC(txn.purchase_date, MONTH) AS activity_month
+  FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_transactions` AS txn
+  JOIN cohort_members AS cohort USING (customer_id)
+  WHERE txn.customer_id IS NOT NULL
+),
+retained AS (
+  SELECT cohort_month, activity_month, COUNT(DISTINCT customer_id) AS retained_customers
+  FROM customer_activity
+  GROUP BY cohort_month, activity_month
+)
+SELECT
+  retained.cohort_month,
+  retained.activity_month,
+  DATE_DIFF(retained.activity_month, retained.cohort_month, MONTH) AS months_since_first_purchase,
+  sizes.cohort_customers,
+  retained.retained_customers,
+  SAFE_DIVIDE(
+    CAST(retained.retained_customers AS NUMERIC),
+    CAST(sizes.cohort_customers AS NUMERIC)
+  ) AS retention_rate
+FROM retained
+JOIN cohort_sizes AS sizes USING (cohort_month);
+
+-- -----------------------------------------------------------------------------
+-- sql/30_marts/mart_customer_rfm.sql
+-- -----------------------------------------------------------------------------
+-- Grain: one row per identified customer with one or more canonical transactions.
+-- Snapshot date is the maximum event date in the observed source window.
+CREATE OR REPLACE TABLE `commerceiq-ecommerce-analytics.commerceiq_marts.mart_customer_rfm`
+OPTIONS(description = 'Historical recency, frequency, and monetary measures for identified purchasers.') AS
+WITH snapshot AS (
+  SELECT MAX(event_date) AS snapshot_date
+  FROM `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
+)
+SELECT
+  customer.customer_id,
+  customer.customer_key_type,
+  snapshot.snapshot_date,
+  customer.first_purchase_date,
+  customer.last_purchase_date,
+  DATE_DIFF(snapshot.snapshot_date, customer.last_purchase_date, DAY) AS recency_days,
+  customer.frequency_transactions,
+  customer.monetary_value_usd,
+  customer.average_order_value_usd
+FROM `commerceiq-ecommerce-analytics.commerceiq_intermediate.int_customer_purchases` AS customer
+CROSS JOIN snapshot;
