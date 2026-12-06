@@ -1,24 +1,33 @@
 # CommerceIQ E-commerce Analytics
 
-A reusable Python analytics package for curated e-commerce SQL outputs, statistical experimentation and repeatable weekly reporting.
+A reusable Python analytics package for Account 1's curated GA4 BigQuery marts, descriptive customer and product analysis, statistical experimentation, and repeatable seven-day reporting.
 
-## Repository status and data provenance
+## Shared SQL contract and source data
 
-The repository was empty when this implementation began. No Account 1 SQL views, metric dictionary, historical extracts or BigQuery access configuration were present. The package therefore includes a **starter contract adapter** and deterministic **synthetic fixtures** for tests and report-format examples. It does not claim business findings from those fixtures. The three investigation reports in `reports/investigations/` are explicitly marked as awaiting execution against the authoritative SQL outputs.
+The canonical downstream interface is **Account 1's version 1.0 contract** in [`docs/data_contract.md`](docs/data_contract.md). The package is aligned to its six marts:
 
-Before production analysis, copy `config/metric_contract.example.json` to `config/metric_contract.json`, then replace the view references and column aliases with the canonical Account 1 data contract. Python reads SQL-provided KPI fields and does not establish alternate definitions. The single metric recomputation helper exists only for explicit reconciliation tests.
+- `mart_daily_kpis`
+- `mart_funnel_performance`
+- `mart_product_performance`
+- `mart_customer_cohorts`
+- `mart_customer_rfm`
+- `mart_device_performance`
+
+`config/metric_contract.example.json` maps those mart names and exact column names. Replace `YOUR_GCP_PROJECT` with the GCP project that hosts `commerceiq_marts`; do not rename or redefine source KPIs in Python. The source audit is in [`docs/source_audit.md`](docs/source_audit.md). It documents the GA4 obfuscated sample ecommerce export and the 2020-11-01 through 2021-01-31 published observation window. Account 2 did not run a live BigQuery query while building this package, so the investigation reports remain marked as awaiting source execution.
+
+**Important v1.0 contract limitations:** `mart_product_performance` publishes item-row `product_view_events` and `add_to_cart_events`, and distinct `product_view_users` / `buyer_users`; it does not publish a product add-to-cart conversion-rate field or price band. Python therefore compares the supplied counts and does not invent a denominator or price band. `mart_daily_kpis` publishes daily AOV but not the number of transactions with non-null revenue required to construct a valid weekly weighted AOV, so the weekly report presents the mean of daily SQL AOV values instead of redefining the KPI. Customer segments are explicitly descriptive RFM bands; the SQL contract does not publish segment labels.
 
 ## Package layout
 
-- `src/commerceiq/data_access/`: optional BigQuery reader using Application Default Credentials.
-- `src/commerceiq/data_loading.py`: CSV/Parquet and BigQuery loading.
-- `src/commerceiq/quality.py`: schema, null, key, range and date checks.
-- `src/commerceiq/analysis/`: product/funnel and customer summaries.
-- `src/commerceiq/experimentation/`: independent synthetic experiment generator and evaluator.
-- `src/commerceiq/statistics.py`: power, sample-size, confidence-interval and reconciliation utilities.
+- `src/commerceiq/data_access/`: optional BigQuery access using Application Default Credentials.
+- `src/commerceiq/data_loading.py`: CSV/Parquet and BigQuery data loading.
+- `src/commerceiq/quality.py`: schema, key, date, range and rate validation.
+- `src/commerceiq/analysis/`: product/funnel, cohort and customer RFM summaries.
+- `src/commerceiq/experimentation/`: separate deterministic synthetic A/B generation and evaluation.
+- `src/commerceiq/statistics.py`: power, sample size, confidence intervals and explicit reconciliation helpers.
 - `src/commerceiq/reporting/`: investigations and seven-day Markdown reporting.
 - `tests/python/`: deterministic tests that do not connect to BigQuery.
-- `tests/fixtures/`: small clearly illustrative CSV inputs.
+- `tests/fixtures/`: small synthetic fixture files matching the v1.0 mart schemas.
 
 ## Local setup
 
@@ -30,25 +39,27 @@ pip install -e ".[dev]"
 pytest
 ```
 
-For optional BigQuery support:
+Optional BigQuery support:
 
 ```bash
 pip install -e ".[bigquery]"
 gcloud auth application-default login
 ```
 
-Set `BIGQUERY_PROJECT` in the environment or rely on the project configured in Application Default Credentials. Do not commit credentials. Populate the `views` section of your own contract JSON with fully qualified `project.dataset.view` identifiers.
+Set `BIGQUERY_PROJECT` where needed, or rely on the project configured in Application Default Credentials. Do not commit keys or credentials. Install the Parquet extra if required: `pip install -e ".[parquet]"`.
 
-## Run against curated local outputs
+## Run against curated Account 1 outputs
 
-The loader expects files named after logical views, with `.csv` or `.parquet` extensions. Example:
+The local loader expects files named after the logical view keys in the contract, with `.csv` or `.parquet` extensions. For example:
 
 ```bash
 python scripts/run_investigations.py --source local --input-dir data/curated --contract config/metric_contract.json
-python -m commerceiq.reporting.weekly_report --source local --input-dir data/curated --contract config/metric_contract.json --as-of 2026-12-06 --output reports/weekly_report.md
+python -m commerceiq.reporting.weekly_report --source local --input-dir data/curated --contract config/metric_contract.json --as-of 2021-01-31 --output reports/weekly_report.md
 ```
 
-Use `--source bigquery` with either command to read the views configured in the contract. BigQuery calls use the same configured logical views and do not refresh or alter the source tables. The folder should contain the logical views named in the contract: `product_performance`, `device_funnel`, `customer_summary`, `cohort_retention` and `weekly_kpis`. `funnel_by_stage` is available for stage-only analysis. The input files must be curated SQL outputs, not raw event exports.
+For BigQuery, pass `--source bigquery` and use a configured contract. BigQuery access reads the configured views and does not alter or refresh source tables. No scheduler fetches new transactions.
+
+For the three investigations, the local input folder must contain `product_performance`, `funnel_performance`, `customer_rfm`, and `customer_cohorts`. The weekly report additionally expects `daily_kpis`. A separate `device_performance` view is included in the contract for additional device-level summaries.
 
 ## Simulated A/B experiment
 
@@ -56,20 +67,21 @@ Use `--source bigquery` with either command to read the views configured in the 
 python -m commerceiq.experimentation.evaluation --users 20000 --baseline 0.10 --mde 0.015 --seed 42
 ```
 
-The JSON result is labelled simulated and must remain separate from historical business analysis. See `docs/experiment_methodology.md` for assumptions and interpretation.
+The experiment is **simulated** and intentionally isolated from all GA4 reporting inputs. It evaluates a user-randomized product recommendation-placement test, sample size/power, sample-ratio mismatch, two-proportion outcomes, confidence intervals, effect sizes, and purchase/revenue guardrails. See [`docs/experiment_methodology.md`](docs/experiment_methodology.md).
 
 ## Example reporting output
 
-`reports/examples/weekly_report_fixture.md` demonstrates the report layout using synthetic fixture rows only. Regenerate it with:
+`reports/examples/weekly_report_fixture.md` demonstrates the layout using clearly labelled synthetic fixtures shaped to the v1.0 marts. It is not a measured result from the published GA4 sample. Regenerate with:
 
 ```bash
 python scripts/generate_fixture_report.py
 ```
 
-## BigQuery data access
+## Testing
 
-`BigQueryReader` reads configured fully-qualified views through `google-cloud-bigquery`. Authentication is delegated to Application Default Credentials. BigQuery is optional and no local test requires credentials. The report and loader work with either CSV or Parquet extracts for repeatable offline execution.
+```bash
+pytest
+python -m compileall -q src scripts tests/python
+```
 
-## Historical/static data limitation
-
-A report is generated only from the supplied static analytical inputs. No scheduler or process fetches new transactions. Date windows and period comparisons refer only to the dates available in the supplied outputs.
+The automated suite uses deterministic small CSV fixtures and an injected fake BigQuery client. Tests do not require personal credentials or a cloud connection.
