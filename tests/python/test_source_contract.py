@@ -78,6 +78,14 @@ def test_product_item_row_names_remain_source_native_and_daily_events_stay_separ
     assert daily.loc[0, "add_to_cart_events"] == frames["daily_kpis"].loc[0, "add_to_cart_events"]
     assert daily.loc[0, "purchase_events"] == frames["daily_kpis"].loc[0, "purchase_events"]
 
+    # Contract selectors distinguish daily event counts from product item rows.
+    assert contract.column("product_view_events") == "product_view_events"
+    assert contract.column("add_to_cart_events") == "add_to_cart_events"
+    assert contract.column("purchase_events") == "purchase_events"
+    assert contract.column("product_view_item_rows") == "product_view_item_rows"
+    assert contract.column("add_to_cart_item_rows") == "add_to_cart_item_rows"
+    assert contract.column("purchase_item_rows") == "purchase_item_rows"
+
     # Global financial aliases remain consumable by device performance analysis.
     device = normalised["device_performance"]
     assert {"revenue", "aov"}.issubset(device.columns)
