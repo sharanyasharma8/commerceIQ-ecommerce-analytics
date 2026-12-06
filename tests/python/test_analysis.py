@@ -94,6 +94,27 @@ def test_cohort_retention_summary_uses_source_rates_and_orders_periods():
     assert result.iloc[1]["retention_rate"] == 0.42
 
 
+def test_funnel_rates_must_match_sql_published_numerators_and_denominators():
+    funnel = load("funnel_performance")
+    funnel.loc[0, "view_to_cart_rate"] = 0.99
+    with pytest.raises(ValueError, match="does not reconcile"):
+        device_funnel_comparison(funnel)
+
+
+def test_cohort_retention_rate_must_match_sql_published_counts():
+    cohorts = load("customer_cohorts")
+    cohorts.loc[0, "retention_rate"] = 0.95
+    with pytest.raises(ValueError, match="does not reconcile"):
+        cohort_retention_summary(cohorts)
+
+
+def test_device_purchase_conversion_rate_must_match_sql_published_counts():
+    device = load("device_performance")
+    device.loc[0, "purchase_conversion_rate"] = 0.5
+    with pytest.raises(ValueError, match="does not reconcile"):
+        device_performance_summary(device)
+
+
 def test_cohort_retention_rejects_duplicate_grain_and_invalid_counts():
     cohorts = load("customer_cohorts")
     duplicate = pd.concat([cohorts, cohorts.iloc[[0]]], ignore_index=True)
