@@ -1,59 +1,79 @@
+# BigQuery connection and report refresh
 
-# Data source and refresh instructions
+## Curated source
 
-## Data source
+The semantic model reads exactly these six tables from the `commerceiq_marts` dataset:
 
-The model uses the BigQuery Standard SQL dataset commerceiq_marts and exactly these six curated tables:
+- `mart_daily_kpis`
+- `mart_funnel_performance`
+- `mart_product_performance`
+- `mart_customer_cohorts`
+- `mart_customer_rfm`
+- `mart_device_performance`
 
-- mart_daily_kpis
-- mart_funnel_performance
-- mart_product_performance
-- mart_customer_cohorts
-- mart_customer_rfm
-- mart_device_performance
+It does not connect directly to raw GA4 events, staging tables or intermediate models.
 
-The report does not connect to events_*, raw GA4 records, staging tables or intermediate models.
+## Open the project
+
+Open `CommerceIQ.pbip` in the current 64-bit Power BI Desktop.
+
+If the project file is not recognized, enable **File → Options and settings → Options → Preview features → Power BI Project (.pbip) save option**, restart Desktop and open the project again.
+
+The repository contains a PBIP/PBIR/TMDL source project. It is not a generated `.pbix` file. After a successful refresh and visual review, use **File → Save As → Power BI Desktop file (.pbix)** to create the binary handoff. Do not rename the PBIP file.
 
 ## Parameters
 
-Open `CommerceIQ.pbip` in the current 64-bit Power BI Desktop. If Power BI Desktop does not recognize `.pbip`, enable **File → Options and settings → Options → Preview features → Power BI Project (.pbip) save option**, restart Desktop, and reopen the project. Microsoft documents PBIP as a folder-based project whose `.pbip` file opens the report and its referenced semantic model: https://learn.microsoft.com/power-bi/developer/projects/projects-overview.
-
-The repository contains PBIP/PBIR/TMDL source files; it is not yet a generated `.pbix`. After the model loads, all six tables refresh successfully, and the report has been visually checked, use **File → Save As → Power BI Desktop file (.pbix)** to produce the binary handoff. Do not rename the `.pbip` file to `.pbix`.
-
-In Power BI Desktop, select **Get data → Google BigQuery**, authenticate with Google OAuth or an approved service account, and use the billing project that has permission to create BigQuery query jobs. Microsoft's connector documentation covers OAuth/service-account sign-in and the BigQuery connector's Import support: https://learn.microsoft.com/power-query/connectors/googlebigquery.
-
-The semantic model parameters are preconfigured to the user's existing project:
+The semantic model is preconfigured for the existing Google Cloud project:
 
 | Parameter | Value |
 |---|---|
-| pBillingProjectId | `commerceiq-ecommerce-analytics` |
-| pDataProjectId | `commerceiq-ecommerce-analytics` |
-| pMartsDataset | `commerceiq_marts` (contract v1.0) |
+| `pBillingProjectId` | `commerceiq-ecommerce-analytics` |
+| `pDataProjectId` | `commerceiq-ecommerce-analytics` |
+| `pMartsDataset` | `commerceiq_marts` |
 
-Open Transform data → Edit parameters and confirm these values remain unchanged. The project and dataset names are non-secret configuration; no credentials, service-account JSON files or access tokens are stored in Git.
+In Transform data → Edit parameters, confirm these values. The billing project is used to create BigQuery query jobs. The data project contains the six curated tables. They are the same project in the current setup. The raw source project `bigquery-public-data` is used by the SQL transformations and is not the destination project for the marts.
 
 ## Authentication and permissions
 
-Use the Google BigQuery connector's supported sign-in method in Power BI Desktop. Prefer an organization-managed OAuth connection where available. The identity used to refresh must be able to read all six tables in commerceiq_marts and create BigQuery query jobs in the billing project. Where the selected connector implementation uses the BigQuery Storage API, ensure the identity and project have the required Storage API access. Keep any service-account material in the approved credential store, never in Git.
+1. Select **Get data → Google BigQuery**.
+2. Sign in with Google OAuth or an approved organization-managed service identity.
+3. Confirm the query project is `commerceiq-ecommerce-analytics`.
+4. Confirm the signed-in identity can create BigQuery query jobs and read all six tables in `commerceiq_marts`.
+5. If the connector reports a permission error, check project-level job permissions and dataset-level table access.
 
-## Refresh
+Do not place passwords, access tokens or credential files in the repository.
 
-1. Confirm Account 1 has reviewed the SQL data-quality result sets and recorded the v1.0 schema/reconciliation outcomes.
-2. Open CommerceIQ.pbip in Power BI Desktop.
-3. Confirm the preset values `pBillingProjectId=commerceiq-ecommerce-analytics`, `pDataProjectId=commerceiq-ecommerce-analytics` and `pMartsDataset=commerceiq_marts`.
-4. Configure BigQuery credentials in File → Options and settings → Data source settings.
-5. Select Refresh and resolve connector credential or permission prompts.
-6. Confirm all six tables loaded successfully. Check that Date and Cohort Date contain contiguous dates across the source window.
-7. Save the PBIP project. If publishing, publish the semantic model first and then the report.
+Microsoft connector documentation: https://learn.microsoft.com/power-query/connectors/googlebigquery
 
-The semantic model uses Import mode. Refresh imports the curated marts. Product, RFM and device snapshots remain full-window aggregates, not event-date filtered datasets.
+## Refresh and validate
 
-## Current upstream integration status
+1. Open `CommerceIQ.pbip`.
+2. Confirm the three parameter values.
+3. Configure Google BigQuery credentials in **File → Options and settings → Data source settings**.
+4. Select **Refresh** and resolve any credential or permission prompts.
+5. Confirm that all six semantic tables load without errors.
+6. Confirm Date and Cohort Date contain continuous calendars covering the source window.
+7. Mark Date as a date table using **Table tools → Mark as date table → Date[Date]**.
+8. Verify the four report pages, slicers, cross-filtering, table totals, blank states and interpretation notes.
+9. Run the SQL and DAX comparisons in `validation/reconciliation.sql` and `validation/reconciliation.dax` using the same date range and filter context.
+10. Record the refresh time, actual values, differences and unresolved results.
 
-The user has successfully executed Account 1's `sql/99_build_all.sql` in Google Cloud project `commerceiq-ecommerce-analytics`. BigQuery reported SUCCESS with 16 statements: three dataset declarations plus 13 table builds, including all six marts in `commerceiq-ecommerce-analytics.commerceiq_marts`. The user also executed `sql/98_validate_all.sql`; BigQuery reports the validation script completed with green statement execution checks.
+## Aggregation and filter behavior
 
-This clears the missing-destination-table blocker. It does **not** yet establish that every data-quality output is PASS: the returned result sets still need review and evidence capture. Once Account 1 records those outcomes and resolves any FAIL results, Power BI can refresh directly from the actual six marts. Do not point the model at raw GA4 tables as a workaround.
+- Daily KPIs and Funnel are filtered by the event-date dimension.
+- Customer Cohorts is filtered by activity date and by the separate cohort-date dimension.
+- Product Performance, Customer RFM and Device Performance are full-window snapshots. They are not related to the event-date slicer.
+- Mean Daily AOV is an unweighted mean of daily AOV values. The daily mart does not expose the non-null-revenue transaction denominator needed for a correctly weighted period AOV.
+- Funnel conversion is calculated from aggregated purchase-session and identified-session counts.
+- Buyer-to-viewer user ratio is descriptive, shown only for one product ID, and is not a conversion probability.
 
-## Desktop-specific finalization
+## Final handoff
 
-After a successful refresh, confirm that Power BI recognizes Date as a date table (Table tools → Mark as date table → Date[Date]) and that Cohort Date is also a contiguous calendar. Re-open the report and verify every visual renders. The repository currently contains PBIP/PBIR/TMDL source assets, not a generated .pbix file.
+After the report loads and passes visual review:
+
+- Save the refreshed PBIP project.
+- Save a genuine `.pbix` file.
+- Capture one full-page screenshot for each of the four report pages.
+- Record Power BI Desktop version, refresh time, data source settings and reconciliation results in the handoff notes.
+
+The current repository contains the source project and static validation evidence. Desktop refresh, DAX query execution, numerical reconciliation, rendering and PBIX export remain runtime checks.
