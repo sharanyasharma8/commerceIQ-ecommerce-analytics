@@ -156,7 +156,7 @@ def customer_segment_comparison(
 ) -> pd.DataFrame:
     """Compare configurable descriptive RFM bands; these are not SQL segments.
 
-    Frequency bands: single (1), repeat (2–3), frequent (4+).
+    Frequency bands: single (1), repeat (2-3), frequent (4+).
     Recency bands: recent (<= recent_days), cooling (<= cooling_days),
     and lapsed (> cooling_days).
     """
