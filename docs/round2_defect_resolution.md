@@ -46,6 +46,30 @@ The source profiling suite (event inventory, identifier coverage, full item/para
 4. Complete downstream consumer fixes requested in PR #1 (Python product item-row column mappings/fixture) and PR #3 (rename buyer-user/viewer-user ratio so it is not presented as a guaranteed conversion probability).
 5. Keep PR #2 draft until result sets have been reviewed and all FAIL outcomes are resolved or explicitly accepted with evidence.
 
+## Round 3 final completion and release-readiness update
+
+**Active PR branch:** `work/account-1-sql-foundation` (PR #2). The short branch label `work/sql-foundation` in the Round 3 request is not present in the repository; this is the existing branch attached to PR #2.
+
+### Completed in Round 3
+
+1. Added `sql/97_profile_all.sql` as a wrapper around the five existing profiler queries. Their SQL bodies are included unchanged, retaining the three-month table-suffix predicates and the metadata-only source schema inventory.
+2. Rechecked the current `sql/98_validate_all.sql` against all 20 standalone SQL test files. Every test body matches after substituting the configured project ID for `YOUR_GCP_PROJECT`. The fixture contains four assertions.
+3. Confirmed the checked-in v1.0 schema contract remains 66 column/type tuples with no planned contract changes.
+4. Identified the only main-branch divergence as a root README addition. The README is now consolidated as a project overview while preserving the Python and Power BI workstream references. A merge commit with both the current SQL branch and `main` as parents will preserve both histories without force-pushing.
+5. Added explicit no-rebuild instructions and an evidence register to the data-quality report and SQL runbook.
+
+### Runtime and CI blockers (not represented as completed)
+
+- The user-reported 2026-12-06 build remains the available evidence that the 13 model tables were materialized. Its BigQuery job ID and detailed outputs are not present in repository evidence.
+- The current strengthened validation batch has not been executed with result sets available in this session. The five profilers have not been executed with result sets available in this session.
+- Source event/item counts, missing identifier rates, transaction counts, source/model session and transaction set differences, revenue totals/deltas, live mart-key uniqueness, live 66-column schema results, and cohort/RFM output values remain UNAVAILABLE.
+- No `.github/workflows/` directory exists on the SQL branch, so there is no configured SQL CI workflow or workflow run to cite. Repository-side static checks are recorded as static checks, not Actions/BigQuery runtime evidence.
+- PR #1 (Python) is open and non-draft; PR #3 (Power BI) is open and draft. Those consumer PRs are separate ownership areas and were not edited here.
+
+### Release decision
+
+The SQL files are statically consistent and the root README/main divergence is resolved on the branch. **Runtime data-quality acceptance is not granted** until the user runs `sql/97_profile_all.sql` and the current `sql/98_validate_all.sql`, reviews every result set, and records actual job IDs and result values. Keep PR #2 draft until all FAILs are resolved and WARN/REVIEW outcomes are explicitly assessed.
+
 ## No-change guarantees
 
 - No shared mart columns were renamed or removed.
