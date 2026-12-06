@@ -90,8 +90,8 @@ def device_funnel_comparison(
 ) -> pd.DataFrame:
     """Compare devices using the median of the SQL-provided daily stage rates.
 
-    This is a descriptive median of daily rates, not a re-aggregated SQL KPI.
-    Source denominators remain visible as counts in the original mart and should
+    This is a descriptive median across source rows (date/device/OS/browser),
+    not a re-aggregated SQL KPI. Source denominators remain visible as counts in the original mart and should
     be reviewed when interpreting differences.
     """
     rates = rate_columns or [column for column in FUNNEL_RATE_COLUMNS if column in funnel.columns]
