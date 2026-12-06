@@ -1,8 +1,8 @@
 # Investigation 3 — Observed customer retention and repeat purchasing
 
-**Status: Awaiting BigQuery execution**
+**Status: Awaiting source execution — blocked**
 
-**Execution status:** The analysis is implemented against Account 1's v1.0 `mart_customer_cohorts` and `mart_customer_rfm` schemas. No BigQuery result extract or authenticated query run was available for this submission, so this report contains no measured customer findings.
+**Exact blocker:** The execution environment has no `BIGQUERY_PROJECT`, no Application Default Credentials identity, and no local cohort/RFM mart extracts. The current main branch has the v1.0 contract and profiling SQL but no transformation SQL that materialises `mart_customer_cohorts` or `mart_customer_rfm`. No BigQuery query was run; no numerical GA4 finding is asserted. See `docs/round2_source_execution_blockers.md` for the verified blocker and runnable commands.
 
 ## Business question
 
