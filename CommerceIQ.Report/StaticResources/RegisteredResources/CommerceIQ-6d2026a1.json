@@ -1,0 +1,40 @@
+{
+  "name": "CommerceIQ-6d2026a1.json",
+  "dataColors": [
+    "#126E82",
+    "#2A9D8F",
+    "#E9C46A",
+    "#F4A261",
+    "#E76F51",
+    "#264653",
+    "#8AB17D",
+    "#577590"
+  ],
+  "good": "#2A9D8F",
+  "neutral": "#E9C46A",
+  "bad": "#E76F51",
+  "foreground": "#263238",
+  "background": "#F5F7FA",
+  "tableAccent": "#126E82",
+  "textClasses": {
+    "title": {
+      "fontFace": "Aptos",
+      "fontSize": 14,
+      "fontBold": true
+    },
+    "header": {
+      "fontFace": "Aptos",
+      "fontSize": 11,
+      "fontBold": true
+    },
+    "label": {
+      "fontFace": "Aptos",
+      "fontSize": 10
+    },
+    "callout": {
+      "fontFace": "Aptos",
+      "fontSize": 24,
+      "fontBold": true
+    }
+  }
+}

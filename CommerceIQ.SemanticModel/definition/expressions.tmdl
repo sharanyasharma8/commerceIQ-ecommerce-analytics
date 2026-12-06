@@ -1,0 +1,11 @@
+/// Billing project used by the Google BigQuery connector.
+expression pBillingProjectId =
+	"commerceiq-ecommerce-analytics" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+
+/// Data project containing the six v1.0 curated marts.
+expression pDataProjectId =
+	"commerceiq-ecommerce-analytics" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+
+/// Curated dataset name from docs/data_contract.md v1.0.
+expression pMartsDataset =
+	"commerceiq_marts" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]

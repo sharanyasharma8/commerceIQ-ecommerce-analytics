@@ -1,0 +1,104 @@
+/// Curated BigQuery mart mart_customer_rfm; grain and metric definitions are governed by docs/data_contract.md v1.0.
+table 'Customer RFM'
+
+	/// Identified customer keys in the full observed transaction window.
+	measure 'Purchasing Customers Snapshot' =
+		COUNTROWS ( 'Customer RFM' )
+		formatString: #,##0
+
+	/// Customers with exactly one canonical transaction in the observed window.
+	measure 'One-time Purchasers' =
+		CALCULATE ( COUNTROWS ( 'Customer RFM' ), 'Customer RFM'[Frequency Transactions] = 1 )
+		formatString: #,##0
+
+	/// Customers with more than one canonical transaction in the observed window.
+	measure 'Repeat Purchasers' =
+		CALCULATE ( COUNTROWS ( 'Customer RFM' ), 'Customer RFM'[Frequency Transactions] > 1 )
+		formatString: #,##0
+
+	/// Repeat purchasers divided by snapshot customers.
+	measure 'Repeat Purchase Rate' =
+		DIVIDE ( [Repeat Purchasers], [Purchasing Customers Snapshot] )
+		formatString: 0.0%
+
+	/// Mean transaction count per customer.
+	measure 'Average Transactions per Customer' =
+		AVERAGE ( 'Customer RFM'[Frequency Transactions] )
+		formatString: 0.00
+
+	/// Mean snapshot recency in days.
+	measure 'Average Recency Days' =
+		AVERAGE ( 'Customer RFM'[Recency Days] )
+		formatString: 0.0
+
+	/// Observed-window revenue average per customer; not lifetime value.
+	measure 'Mean Observed Monetary Value USD' =
+		AVERAGE ( 'Customer RFM'[Monetary Value USD] )
+		formatString: $#,##0.00;($#,##0.00);-
+
+	/// Discloses sample window, monthly purchase retention and missing segment rules.
+	measure 'Customer Scope Note' =
+		"RFM values describe the observed sample window. Retention is monthly purchasing retention; no approved RFM segment rules exist."
+
+	column 'Customer ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column 'Customer Key Type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_key_type
+
+	column 'Snapshot Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: snapshot_date
+
+	column 'First Purchase Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: first_purchase_date
+
+	column 'Last Purchase Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: last_purchase_date
+
+	column 'Recency Days'
+		dataType: int64
+		summarizeBy: average
+		sourceColumn: recency_days
+
+	column 'Frequency Transactions'
+		dataType: int64
+		summarizeBy: average
+		sourceColumn: frequency_transactions
+
+	column 'Monetary Value USD'
+		dataType: double
+		formatString: $#,##0.00;($#,##0.00);-
+		summarizeBy: average
+		sourceColumn: monetary_value_usd
+
+	column 'Average Order Value USD'
+		dataType: double
+		formatString: $#,##0.00;($#,##0.00);-
+		summarizeBy: average
+		sourceColumn: average_order_value_usd
+
+	partition 'Customer RFM' = m
+		mode: import
+		source =
+			let
+				Source = GoogleBigQuery.Database([BillingProject = pBillingProjectId]),
+				Project = Source{[Name = pDataProjectId]}[Data],
+				Dataset = Project{[Name = pMartsDataset]}[Data],
+				Rows = Dataset{[Name = "mart_customer_rfm", Kind = "Table"]}[Data],
+				Typed = Table.TransformColumnTypes(Rows, {{"customer_id", type text}, {"customer_key_type", type text}, {"snapshot_date", type date}, {"first_purchase_date", type date}, {"last_purchase_date", type date}, {"recency_days", Int64.Type}, {"frequency_transactions", Int64.Type}, {"monetary_value_usd", type number}, {"average_order_value_usd", type number}})
+			in
+				Typed

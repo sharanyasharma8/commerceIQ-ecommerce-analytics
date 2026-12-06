@@ -1,0 +1,40 @@
+name: Power BI source validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "CommerceIQ.pbip"
+      - "CommerceIQ.Report/**"
+      - "CommerceIQ.SemanticModel/**"
+      - "powerbi/**"
+      - "docs/data_contract.md"
+      - ".github/workflows/powerbi-source-validation.yml"
+  push:
+    branches:
+      - feature/power-bi-report
+
+permissions:
+  contents: read
+
+jobs:
+  validate-pbip-source:
+    name: Validate Power BI model and report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Compile the validator
+        run: python -m py_compile powerbi/validation/validate_project.py
+
+      - name: Validate the source-controlled report
+        run: python powerbi/validation/validate_project.py

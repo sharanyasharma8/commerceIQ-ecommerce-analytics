@@ -1,0 +1,157 @@
+
+-- Run these queries in Power BI Desktop DAX Query View after a successful
+-- refresh. Compare each result with the SQL query having the same number.
+-- All dated comparisons use 2020-11-01 through 2021-01-31, inclusive.
+
+-- 1a. Daily Executive KPIs: one row per event date.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Date'[Date],
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31)),
+    "Purchase Revenue USD", [Purchase Revenue],
+    "Transactions", [Transactions],
+    "Mean Daily AOV USD", [Average Daily AOV],
+    "Average Daily Purchase Conversion", [Average Daily Purchase Conversion Rate],
+    "Product View Sessions", [Daily Product View Sessions]
+)
+ORDER BY 'Date'[Date]
+
+-- 1b. Selected-period Executive KPIs: one result row.
+-- Mean Daily AOV and average daily conversion are unweighted means by design.
+EVALUATE
+CALCULATETABLE(
+    ROW(
+        "Purchase Revenue USD", [Purchase Revenue],
+        "Transactions", [Transactions],
+        "Mean Daily AOV USD", [Average Daily AOV],
+        "Average Daily Purchase Conversion", [Average Daily Purchase Conversion Rate],
+        "Product View Sessions", [Daily Product View Sessions]
+    ),
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31))
+)
+
+-- 2a. Daily Executive Funnel cards: one row per event date.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Date'[Date],
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31)),
+    "Identified Sessions", [Funnel Sessions],
+    "Purchase Sessions", [Funnel Purchase Sessions],
+    "Session Purchase Conversion", [Funnel Session Purchase Conversion Rate]
+)
+ORDER BY 'Date'[Date]
+
+-- 2b. Selected-period Funnel cards: ratio of summed session counts.
+EVALUATE
+CALCULATETABLE(
+    ROW(
+        "Identified Sessions", [Funnel Sessions],
+        "Purchase Sessions", [Funnel Purchase Sessions],
+        "Session Purchase Conversion", [Funnel Session Purchase Conversion Rate]
+    ),
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31))
+)
+
+-- 3. Product metrics: one row per Product ID.
+-- MAX returns the one product-grain buyer/viewer counts without summing
+-- distinct users across products. The ratio remains descriptive, not a
+-- conversion probability.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Product Performance'[Product ID],
+    'Product Performance'[Product Name],
+    'Product Performance'[Category],
+    "Product Views", [Product Views],
+    "Add to Cart Activity", [Product Add to Cart Activity],
+    "Purchased Item Rows", [Product Purchase Item Events],
+    "Units Sold", [Total Units Sold],
+    "Item Revenue USD", [Product Item Revenue],
+    "Buyer Users", MAX('Product Performance'[Buyer Users]),
+    "Product View Users", MAX('Product Performance'[Product View Users]),
+    "Buyer-to-Viewer User Ratio", [Buyer-to-Viewer User Ratio]
+)
+ORDER BY 'Product Performance'[Product ID]
+
+-- 4. Cohort retention: cohort month x activity month x month offset.
+-- The activity-month filter matches SQL query 4; Cohort Date supplies rows.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Cohort Date'[Year Month],
+    'Date'[Year Month],
+    'Customer Cohorts'[Months Since First Purchase],
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31)),
+    "Cohort Customers", MAX('Customer Cohorts'[Cohort Customers]),
+    "Retained Customers", MAX('Customer Cohorts'[Retained Customers]),
+    "Cohort Retention Rate", [Cohort Retention Rate]
+)
+ORDER BY
+    'Cohort Date'[Year Month],
+    'Date'[Year Month],
+    'Customer Cohorts'[Months Since First Purchase]
+
+-- 5. New and repeat purchasers by activity month.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Date'[Year Month],
+    "New Purchasers", [New Purchasers by Activity Month],
+    "Repeat Purchasers", [Repeat Purchasers by Activity Month]
+)
+ORDER BY 'Date'[Year Month]
+
+-- 6. Funnel reach at date x device x OS x browser grain.
+-- The same date range and all four dimensions are used by SQL query 6.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Date'[Date],
+    Funnel[Device Category],
+    Funnel[Operating System],
+    Funnel[Browser],
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31)),
+    "Sessions", [Funnel Sessions],
+    "Product View Sessions", [Funnel Product View Sessions],
+    "Add to Cart Sessions", [Funnel Add to Cart Sessions],
+    "Checkout Sessions", [Funnel Checkout Sessions],
+    "Purchase Sessions", [Funnel Purchase Sessions],
+    "View to Cart Rate", [View to Cart Reach Rate],
+    "Cart to Checkout Rate", [Cart to Checkout Reach Rate],
+    "Checkout to Purchase Rate", [Checkout to Purchase Reach Rate],
+    "Session Purchase Conversion", [Funnel Session Purchase Conversion Rate]
+)
+ORDER BY
+    'Date'[Date],
+    Funnel[Device Category],
+    Funnel[Operating System],
+    Funnel[Browser]
+
+-- 7. Device snapshot at the exact device_category x OS x browser grain.
+-- MAX returns row values for the one source record at each device key.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Device Performance'[Device Category],
+    'Device Performance'[Operating System],
+    'Device Performance'[Browser],
+    "Sessions", [Device Sessions],
+    "Active Users", SUM('Device Performance'[Active Users]),
+    "Purchase Sessions", [Device Purchase Sessions],
+    "Transactions", [Device Transactions],
+    "Purchasers", SUM('Device Performance'[Purchasers]),
+    "Gross Revenue USD", [Device Revenue],
+    "Average Order Value USD", MAX('Device Performance'[Average Order Value USD]),
+    "Purchase Conversion Rate", MAX('Device Performance'[Purchase Conversion Rate])
+)
+ORDER BY
+    'Device Performance'[Device Category],
+    'Device Performance'[Operating System],
+    'Device Performance'[Browser]
+
+-- 8. Customer RFM full-window snapshot summary.
+EVALUATE
+ROW(
+    "Purchasing Customers", [Purchasing Customers Snapshot],
+    "One-time Purchasers", [One-time Purchasers],
+    "Repeat Purchasers", [Repeat Purchasers],
+    "Repeat Purchase Rate", [Repeat Purchase Rate],
+    "Average Transactions per Customer", [Average Transactions per Customer],
+    "Average Recency Days", [Average Recency Days],
+    "Mean Observed Monetary Value USD", [Mean Observed Monetary Value USD]
+)
