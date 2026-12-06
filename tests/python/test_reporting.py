@@ -50,6 +50,7 @@ def test_investigations_are_written_from_canonical_mart_frames(tmp_path):
     frames = {
         "product_performance": load("product_performance"),
         "funnel_performance": load("funnel_performance"),
+        "device_performance": load("device_performance"),
         "customer_rfm": load("customer_rfm"),
         "customer_cohorts": load("customer_cohorts"),
     }
