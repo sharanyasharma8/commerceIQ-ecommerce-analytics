@@ -13,7 +13,7 @@ WITH rfm AS (
     COUNTIF(snapshot_date < last_purchase_date) AS snapshot_before_last_purchase_rows,
     COUNTIF(monetary_value_usd < 0 OR average_order_value_usd < 0) AS negative_rfm_financial_rows,
     COUNT(DISTINCT snapshot_date) AS distinct_snapshot_dates
-  FROM \`YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_rfm\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_rfm`
 ),
 cohort AS (
   SELECT
@@ -33,7 +33,7 @@ cohort AS (
         CAST(cohort_customers AS NUMERIC)
       )) > 0.000001
     ) AS invalid_retention_rates
-  FROM \`YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_cohorts\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_customer_cohorts`
 )
 SELECT
   rfm.*,
