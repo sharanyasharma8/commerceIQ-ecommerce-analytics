@@ -145,7 +145,7 @@ Downstream consumers of the original model should read these six mart tables rat
 
 **Status:** Additive extension. This table is separate from the frozen six-mart v1.0 contract and does not change its 66 columns, names, types, or grains.
 
-**Grain / logical key:** one row per `event_date`, `product_category`, `device_category`, `first_user_source`, and `first_user_medium). The source is grouped by the session's first observed event date, matching `mart_funnel_performance`. NULL values in any dimension are retained.
+**Grain / logical key:** one row per `event_date`, `product_category`, `device_category`, `first_user_source`, and `first_user_medium`. The source is grouped by the session's first observed event date, matching `mart_funnel_performance`. NULL values in any dimension are retained.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
