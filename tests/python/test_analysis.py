@@ -195,6 +195,18 @@ def test_customer_frequency_and_recency_are_required_but_monetary_value_can_be_n
         customer_metrics(customers)
 
 
+def test_device_funnel_keeps_null_device_categories():
+    funnel = load("funnel_performance")
+    funnel.loc[0, "device_category"] = None
+
+    result = device_funnel_comparison(funnel)
+
+    null_device = result.loc[result["device_category"].isna()]
+    assert len(null_device) == 1
+    assert null_device.iloc[0]["source_rows"] == 1
+    assert pd.notna(null_device.iloc[0]["session_purchase_conversion_rate"])
+
+
 def test_device_performance_preserves_source_metrics_and_grain():
     result = device_performance_summary(load("device_performance"))
     assert set(result["device_category"]) == {"desktop", "mobile", "tablet"}
