@@ -1,4 +1,4 @@
-# Round 2 — actual-data Python execution status
+# Round 2 — actual-data Python execution status (archived)\n\n**Superseded:** use [`round3_actual_data_execution.md`](round3_actual_data_execution.md) for the current access check, CI status and Windows PowerShell export route.
 
 **Status as of 2026-12-06:** Account 1 successfully materialised the six marts in BigQuery Sandbox project `commerceiq-ecommerce-analytics`. Account 2's implementation is tested and contract-aligned. The remaining acceptance work has two external parts: Account 1 must rerun its latest strengthened SQL validation batch and execute the five source-profiling queries; then Account 2 must read the six real marts and generate source-backed investigations and the weekly report. Neither live execution can be completed from this ChatGPT runtime because Google ADC is unavailable and the provider-native BigQuery connector is disabled by the account administrator.
 
@@ -10,7 +10,7 @@ The latest Account 1 SQL branch is
 
 - The successful build evidence is recorded at commit `44f963104c38dcca6a5796699664c59c522a5a11`: `sql/99_build_all.sql` completed with 16 statements (three dataset declarations and 13 staging/intermediate/mart table builds). The latest Account 1 branch has no subsequent edits to `sql/99_build_all.sql`, the staging/intermediate model definitions, or the six mart model files. Thus the materialised six-mart schema/model build corresponds to the current downstream contract.
 - The user also ran an earlier `sql/98_validate_all.sql` version to statement completion. However, Account 1 subsequently strengthened the validation suite (exact session/transaction key-set checks, cohort/RFM cutoff and denominator checks, item parent/offset integrity, and expanded required-source schema fields) and rebuilt the combined batch.
-- **The current `sql/98_validate_all.sql` at Account 1 head `1b9757e7743a23b9fecd8b0b67b52b4d91d8abf0` has not been rerun in BigQuery.** Its result sets must be reviewed after that run. The old successful statement-execution record does not validate the updated tests.
+- **The current `sql/98_validate_all.sql` at Account 1 head `32846ccaa3464ed175a919c706185a091df5d159` has not been rerun in BigQuery.** Its result sets must be reviewed after that run. The old successful statement-execution record does not validate the updated tests.
 - All five source-profiling queries remain pending: `00_schema_inventory.sql`, `01_event_inventory.sql`, `02_identifier_coverage.sql`, `03_nested_parameter_item_coverage.sql`, and `04_source_duplicate_rows.sql`. These are needed to quantify source schema, date/event coverage, identifier loss, parameter/item value availability and exact source duplicates.
 - Account 1's latest `docs/data_quality_report.md` explicitly says that the validation outputs, row counts/statuses, query job IDs and revenue reconciliation deltas are not yet recorded. It does not claim that every check returned PASS.
 
