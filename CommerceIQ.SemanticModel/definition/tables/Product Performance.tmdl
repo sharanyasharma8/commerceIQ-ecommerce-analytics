@@ -28,7 +28,11 @@ table 'Product Performance'
 
 	/// Per-product buyer users divided by product-view users; users may overlap across products.
 	measure 'Product User Conversion Rate' =
-		DIVIDE ( SUM ( 'Product Performance'[Buyer Users] ), SUM ( 'Product Performance'[Product View Users] ) )
+		IF (
+			HASONEVALUE ( 'Product Performance'[Product ID] ),
+			DIVIDE ( MAX ( 'Product Performance'[Buyer Users] ), MAX ( 'Product Performance'[Product View Users] ) ),
+			BLANK ()
+		)
 		formatString: 0.0%
 
 	/// Category share of item-level revenue.
