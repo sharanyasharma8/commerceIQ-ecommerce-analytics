@@ -6,14 +6,14 @@ WITH source_purchases AS (
     COUNTIF(transaction_id IS NULL) AS purchase_events_missing_transaction_id,
     COUNTIF(transaction_id IS NOT NULL) AS purchase_events_with_transaction_id,
     COUNT(DISTINCT transaction_id) AS distinct_source_transaction_ids
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
   WHERE event_name = 'purchase'
 ),
 duplicate_ids AS (
   SELECT COUNT(*) AS duplicated_transaction_ids
   FROM (
     SELECT transaction_id
-    FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+    FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
     WHERE event_name = 'purchase' AND transaction_id IS NOT NULL
     GROUP BY transaction_id
     HAVING COUNT(*) > 1
@@ -21,7 +21,7 @@ duplicate_ids AS (
 ),
 model_counts AS (
   SELECT COUNT(*) AS canonical_transaction_rows
-  FROM \`YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions`
 )
 SELECT
   source_purchases.*,
