@@ -45,18 +45,30 @@ Open the file in BigQuery Studio, select the full script, and run it once using 
 
 ## One-run BigQuery scripts
 
-For the current configured project `commerceiq-ecommerce-analytics`, `sql/99_build_all.sql` creates the three output datasets and builds all 13 staging/intermediate/mart tables in one GoogleSQL script. `sql/98_validate_all.sql` runs the fixture and all 20 SQL test queries as separate result sets. Both scripts target the project name embedded in their table references; replace every occurrence of that project ID before running them in another project. Review each returned result set, not only the overall query-completed status. The modular files below remain the maintainable model definitions and are suitable for independently rerunning individual stages.
+For the current configured project `commerceiq-ecommerce-analytics`, `sql/99_build_all.sql` creates the three output datasets and builds all 15 staging/intermediate/mart tables in one GoogleSQL script. `sql/98_validate_all.sql` runs the fixture and all 25 SQL test queries as separate result sets. Both scripts target the project name embedded in their table references; replace every occurrence of that project ID before running them in another project. Review each returned result set, not only the overall query-completed status. The modular files below remain the maintainable model definitions and are suitable for independently rerunning individual stages.
 
 ## Final validation of existing tables
 
-The 13 model tables have already been materialized in the configured project. For the final quality pass, **do not rerun the build script**. Run these two files separately in BigQuery Studio with GoogleSQL and project `commerceiq-ecommerce-analytics` selected:
+The original 13 model tables were previously materialized in the configured project. The two additive funnel-segmentation tables are created separately by the focused extension script. For the final quality pass, **do not rerun the build script**. Run these two files separately in BigQuery Studio with GoogleSQL and project `commerceiq-ecommerce-analytics` selected:
 
-1. `sql/97_profile_all.sql`: one multi-statement script containing the five existing source profilers. It returns five separate result sets. Review all five.
-2. `sql/98_validate_all.sql`: one multi-statement script containing the regression fixture and all 20 checks. Review every returned result set in the All results panel.
+1. `sql/97_profile_all.sql`: one multi-statement script containing six source profiler modules. The new category/acquisition profiler returns two result sets, so review all seven result sets.
+2. `sql/98_validate_all.sql`: one multi-statement script containing the regression fixture and all 25 checks. Review every returned result set in the All results panel.
 
 Keep the BigQuery location aligned with the existing US datasets. Review the bytes-processed estimate for the two source-reconciliation checks in the validation batch. If the Sandbox reports a quota, storage, or unsupported-feature error, stop and record the exact error rather than enabling paid billing.
 
 For the release record, capture each query job ID; source event/item counts; identifier coverage; canonical transaction counts; source, transaction, and daily-mart revenue totals and differences; session/transaction key-set differences; item parent/offset results; six mart key-uniqueness outputs; live 66-column schema output; and cohort/RFM cutoff results. Record the actual result rows and classify them as PASS, FAIL, WARN, REVIEW, or UNAVAILABLE in `docs/data_quality_report.md`. An overall “Query completed” message is not data-quality acceptance.
+
+
+## Focused funnel-segmentation extension
+
+The original 13 warehouse tables may remain materialized. To add the category/device/first-user funnel segmentation without rebuilding those tables, run `sql/99_build_funnel_segment_performance.sql` in BigQuery Studio with GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location. This focused script creates only:
+
+1. `commerceiq_intermediate.int_session_funnel_segments`
+2. `commerceiq_marts.mart_funnel_segment_performance`
+
+It depends on the already-materialized `stg_events`, `stg_item_events`, and `int_sessions` tables. The full `sql/99_build_all.sql` entry point also contains the two additive models for a clean full build, but it is not needed for this extension run.
+
+The segment mart uses primary `items.item_category` and explicitly named first-user source/medium dimensions. It does not claim session attribution. Run the six-module source profiler and the 25-check validation batch after the focused build. Inspect each output and preserve the actual BigQuery job IDs. The new validation checks 21 through 25 cover the extension schema, segment grain, category/null preservation, metric and acquisition coverage, and reconciliation with the original general funnel.
 
 ## Build order
 
@@ -66,7 +78,7 @@ Run with Standard SQL in the following order:
 2. **Event staging:** execute sql/10_staging/stg_events.sql.
 3. **Item staging:** execute sql/10_staging/stg_item_events.sql.
 4. **Intermediate entities:** execute int_sessions.sql and int_transactions.sql. Then execute int_transaction_items.sql, int_customer_purchases.sql, and dim_products.sql. The transaction-item model depends on transactions and item staging; the customer rollup depends on transactions; the product dimension depends on item staging.
-5. **Six analytical marts:** execute all six files in sql/30_marts/. Each is a CREATE OR REPLACE TABLE build and may be rerun.
+5. **Seven analytical marts:** execute the six original files in sql/30_marts/ and the additive mart_funnel_segment_performance.sql. The latter depends on the new session-category bridge.
 6. **Synthetic regression fixture:** execute sql/95_fixtures/fixture_event_item_grain.sql. This fixture tests the event/item revenue-grain hazard and is not a source-data validation.
 7. **Data-quality suite:** execute each query in sql/90_tests/ in numeric order. Investigate all FAIL rows and document WARN/REVIEW results. Execute the independent source-to-transaction-to-daily revenue reconciliation after the marts exist.
 
@@ -75,12 +87,14 @@ Run with Standard SQL in the following order:
 - stg_events: raw source only.
 - stg_item_events: stg_events.
 - int_sessions: stg_events.
+- int_session_funnel_segments: int_sessions + stg_events + stg_item_events.
 - int_transactions: stg_events.
 - int_transaction_items: int_transactions + stg_item_events.
 - int_customer_purchases: int_transactions.
 - dim_products: stg_item_events.
 - mart_daily_kpis: stg_events + int_sessions + int_transactions.
 - mart_funnel_performance: int_sessions.
+- mart_funnel_segment_performance: int_session_funnel_segments.
 - mart_product_performance: dim_products + stg_item_events + int_transaction_items.
 - mart_customer_cohorts: int_customer_purchases + int_transactions.
 - mart_customer_rfm: int_customer_purchases + stg_events.
