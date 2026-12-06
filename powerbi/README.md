@@ -1,23 +1,42 @@
+# Power BI report
 
-# Power BI reporting project
+The Power BI project contains a four-page ecommerce report and a semantic model over the six curated BigQuery marts.
 
-Open CommerceIQ.pbip in Power BI Desktop. The report is source-controlled as PBIR JSON and the semantic model as TMDL. It reads only the six curated tables in the BigQuery commerceiq_marts dataset.
+## Report pages
 
-## Project inventory
+1. **Executive Overview:** gross purchase revenue, canonical transactions, mean daily AOV, identified sessions, session purchase conversion and purchasing-customer snapshot.
+2. **Product Analytics:** product item-row activity, category item revenue, units sold and product-level descriptive user ratios.
+3. **Customer Intelligence:** monthly purchasing cohorts, new and repeat purchasers by activity month, and observed-window RFM measures.
+4. **Funnel Diagnostics:** session-stage reach by event date and device, with denominator context and explicit interpretation notes.
 
-- CommerceIQ.Report/: four report pages, report metadata and a restrained light theme.
-- CommerceIQ.SemanticModel/: import-mode BigQuery model, date dimensions, relationships and explicit DAX measures.
-- model_documentation.md: semantic model design, table grains, relationships and DAX dictionary.
-- report_specification.md: page-by-page visual inventory and supported/unsupported requirements.
-- dashboard_usage_guide.md: page usage, slicers and interpretation.
-- data_source_and_refresh.md: BigQuery parameter, credential and refresh instructions.
-- validation/: independent BigQuery SQL and DAX comparison queries.
-- screenshots/: Desktop capture handoff; no rendered screenshots are claimed from this Linux environment.
+## Semantic model
 
-## Integration boundary
+The model uses the six v1.0 marts in Import mode. It includes two role-playing date dimensions, four single-direction date relationships and 43 explicit DAX measures. The PBIR report definition contains 36 visuals.
 
-The user has successfully executed Account 1's BigQuery build in Sandbox project `commerceiq-ecommerce-analytics`. BigQuery reported SUCCESS with 16 statements, including all six curated marts in `commerceiq-ecommerce-analytics.commerceiq_marts`. The user then ran the combined SQL validation batch to completion; individual result rows still require review, so data-quality acceptance is not yet final.
+Product, customer RFM and device tables are full-window snapshots. They are not filtered by the event-date slicer. The report labels this behavior and avoids presenting unsupported date-filtered measures.
 
-The model parameters are preset to `pBillingProjectId=commerceiq-ecommerce-analytics`, `pDataProjectId=commerceiq-ecommerce-analytics` and `pMartsDataset=commerceiq_marts`, matching the existing materialised marts. In Power BI Desktop, confirm these parameter values, configure the native Google BigQuery connector with Google OAuth, and refresh the six Import partitions.
+## Files
 
-Do not substitute raw GA4 events, mock records or locally generated synthetic marts. Static CI checks do not replace Power BI Desktop refresh, DAX execution, reconciliation or rendering.
+- `CommerceIQ.pbip`: Power BI project entry point.
+- `CommerceIQ.Report/`: report pages, visual definitions and theme.
+- `CommerceIQ.SemanticModel/`: TMDL tables, relationships, measures and Power Query expressions.
+- `model_documentation.md`: table grains, relationships and measure definitions.
+- `report_specification.md`: page contents and interpretation rules.
+- `dashboard_usage_guide.md`: page usage and filter behavior.
+- `data_source_and_refresh.md`: connector setup and refresh procedure.
+- `validation/`: independent BigQuery SQL and DAX reconciliation references.
+- `screenshots/`: final visual evidence location.
+
+## Open and refresh
+
+Open `CommerceIQ.pbip` in the current 64-bit Power BI Desktop. The model parameters are preconfigured:
+
+| Parameter | Value |
+|---|---|
+| `pBillingProjectId` | `commerceiq-ecommerce-analytics` |
+| `pDataProjectId` | `commerceiq-ecommerce-analytics` |
+| `pMartsDataset` | `commerceiq_marts` |
+
+Authenticate through the native Google BigQuery connector and refresh all six tables. Follow `data_source_and_refresh.md` for the full procedure.
+
+The source project is maintained as PBIP, PBIR and TMDL. A genuine refreshed `.pbix` file and rendered page screenshots must be produced after Desktop load, refresh and visual review. Static source validation does not replace those steps.
