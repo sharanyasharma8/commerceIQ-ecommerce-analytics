@@ -53,3 +53,16 @@ The source profiling suite (event inventory, identifier coverage, full item/para
 - No source dataset was added.
 - No raw source rows or credentials were committed.
 - No ML models, API, website, scheduler, or infrastructure was added.
+
+
+## Final static consistency verification
+
+After the last SQL edits, the following repository-side checks were completed:
+
+- All 13 model definitions are present in `sql/99_build_all.sql`; each build section contains its modular model SQL after replacing the project identifier.
+- `sql/98_validate_all.sql` contains exactly one fixture section and exactly 20 numbered test sections. All 20 test bodies match their modular SQL files after project-ID substitution. No duplicate section markers remain.
+- `docs/data_contract.md` contains 66 unique mart columns. The exact 66 table/column/type tuples match `sql/90_tests/10_mart_schema_contract.sql`; no missing or unexpected schema tuples were found.
+- All 42 SQL files were checked for escaped identifier delimiters and unmatched backticks. None were found in the checked branch.
+- The combined validation batch was rebuilt from the standalone test definitions after repairing its final section. This is static repository verification only; the rebuilt batch has not yet been re-executed in BigQuery.
+
+The current branch is ready for the final BigQuery result review, not for an unconditional data-quality sign-off.

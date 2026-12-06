@@ -6,7 +6,7 @@ The source is the obfuscated GA4 sample covering 2020-11-01 through 2021-01-31. 
 
 **Recorded BigQuery execution — 2026-12-06:** repository commit `44f963104c38dcca6a5796699664c59c522a5a11` records a successful run of `sql/99_build_all.sql` in BigQuery Sandbox (16 statements: three dataset declarations plus thirteen model table builds). It also records successful completion of `sql/98_validate_all.sql`. This is query-execution evidence only; the validation result sets, actual row counts/statuses, and BigQuery job IDs were not provided in the repository evidence.
 
-The validation batch has since been strengthened. The updated batch must be rerun, and its individual result sets must be reviewed before the SQL foundation is considered data-quality validated. Source profiling scripts are not included in the validation batch and still need separate execution.
+The validation batch has since been strengthened and rebuilt from the standalone test definitions. Static checks confirm exactly one fixture section plus 20 numbered test sections, no duplicate markers, and exact parity between the 20 test bodies and their modular files. The updated batch must still be rerun, and its individual result sets reviewed, before the SQL foundation is considered data-quality validated. Source profiling scripts are not included in the validation batch and still need separate execution.
 
 ## Validation matrix
 
