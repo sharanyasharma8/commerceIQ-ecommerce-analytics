@@ -10,7 +10,7 @@ WITH event_financials AS (
     COUNTIF(event_name = 'refund' AND (refund_value_usd < 0 OR refund_value_local < 0)) AS negative_refund_value_rows,
     SUM(IF(event_name = 'refund', refund_value_usd, NULL)) AS observed_refund_value_usd,
     SUM(IF(event_name = 'refund', refund_value_local, NULL)) AS observed_refund_value_local
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
 ),
 item_financials AS (
   SELECT
@@ -18,7 +18,7 @@ item_financials AS (
     COUNTIF(event_name = 'purchase' AND item_revenue_usd IS NULL) AS null_purchase_item_revenue_rows,
     COUNTIF(item_revenue_usd < 0) AS negative_item_revenue_rows,
     COUNTIF(price_usd < 0 OR price_local < 0) AS negative_item_price_rows
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events`
 )
 SELECT
   event_financials.*,
