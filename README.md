@@ -21,20 +21,21 @@ The source is a public, obfuscated sample with possible placeholder values, inco
 The SQL pipeline contains:
 
 - Two staging tables that preserve event grain and event-item grain separately.
-- Five intermediate models for sessions, canonical transactions, transaction items, customer purchase history and product attributes.
-- Six consumer-facing analytical marts:
+- Six intermediate models for sessions, canonical transactions, transaction items, customer purchase history, product attributes and session-category funnel reach.
+- Six frozen v1.0 marts plus one additive v1.1 consumer-facing extension:
   - `mart_daily_kpis`
   - `mart_funnel_performance`
   - `mart_product_performance`
   - `mart_customer_cohorts`
   - `mart_customer_rfm`
   - `mart_device_performance`
-- Source profiling queries, a frozen 66-column data contract, 20 data-quality checks and an event/item revenue-grain regression fixture.
+  - `mart_funnel_segment_performance` (version 1.1 extension)
+- Six source profiler modules, a frozen 66-column v1.0 contract, a separate 14-column v1.1 extension contract, 25 data-quality checks and an event/item revenue-grain regression fixture.
 - Single-run entry points for building, profiling and validating the warehouse.
 
 ### Python analytics
 
-The Python package reads the six curated marts from BigQuery using Application Default Credentials or from local CSV and Parquet extracts. It provides:
+The Python package reads the six frozen marts plus the versioned funnel-segment extension from BigQuery using Application Default Credentials or from local CSV and Parquet extracts. It provides:
 
 - Product engagement and item-row activity analysis.
 - Device-level shopping funnel comparisons.
@@ -105,12 +106,12 @@ The exact names, types, grains and semantics of all six marts are defined in [th
 | `sql/00_profiling/` | Source schema, event, identifier, item and duplicate profiling |
 | `sql/10_staging/` | Event-level and event-item staging models |
 | `sql/20_intermediate/` | Session, transaction, customer and product models |
-| `sql/30_marts/` | Six curated analytical marts |
+| `sql/30_marts/` | Six frozen marts and the additive funnel-segmentation mart |
 | `sql/90_tests/` | Data-quality and contract checks |
 | `sql/95_fixtures/` | Small regression fixture for event/item revenue grain |
-| `sql/97_profile_all.sql` | Single-run source profiling batch |
-| `sql/98_validate_all.sql` | Single-run validation batch |
-| `sql/99_build_all.sql` | Single-run warehouse build |
+| `sql/97_profile_all.sql` | Single-run source profiling batch, including category and acquisition scope coverage |
+| `sql/98_validate_all.sql` | Single-run validation batch with 25 checks |
+| `sql/99_build_all.sql` | Full 15-model warehouse build |
 | `src/commerceiq/` | Reusable Python analytics package |
 | `scripts/` | Command-line analysis and report entry points |
 | `tests/` | Python fixtures and automated tests |
@@ -128,15 +129,15 @@ Run [`sql/97_profile_all.sql`](sql/97_profile_all.sql) to inspect the source sch
 
 ### 2. Build the BigQuery tables
 
-The single-run build script is configured for project `commerceiq-ecommerce-analytics`. It creates the staging, intermediate and mart datasets in the US location and builds all 13 tables in dependency order.
+The single-run build script is configured for project `commerceiq-ecommerce-analytics`. It creates the staging, intermediate and mart datasets in the US location and builds all 15 models in dependency order. To add the funnel-segmentation extension to the existing warehouse without rebuilding the original 13 tables, use `sql/99_build_funnel_segment_performance.sql`.
 
 Open [`sql/99_build_all.sql`](sql/99_build_all.sql) in BigQuery Studio, select the entire script and run it with GoogleSQL. To use another project, replace the configured project ID in the script before execution.
 
-The warehouse build completed successfully in BigQuery Sandbox on 6 December 2026. BigQuery reported 16 successful statements: three dataset declarations and 13 table builds.
+The original warehouse build was reported successful in BigQuery Sandbox on 6 December 2026 with three dataset declarations and 13 table builds. The additive session-category bridge and funnel-segment mart require the focused build script and have not been runtime-verified in this record.
 
 ### 3. Validate the warehouse
 
-Run [`sql/98_validate_all.sql`](sql/98_validate_all.sql) after the initial build or after an intentional model change. It contains the event/item regression fixture and all 20 data-quality checks. For an existing warehouse, run this validation batch without rebuilding the tables.
+Run [`sql/98_validate_all.sql`](sql/98_validate_all.sql) after the initial build or after an intentional model change. It contains the event/item regression fixture and all 25 data-quality checks. For an existing warehouse, run this validation batch without rebuilding the tables.
 
 Review every result set. A green SQL execution status confirms that a statement ran; it does not mean every returned data-quality status is PASS. Record actual job IDs, counts, reconciliation values and PASS, FAIL, WARN or REVIEW outcomes in [the data-quality report](docs/data_quality_report.md).
 
@@ -198,8 +199,8 @@ Authenticate through the native Google BigQuery connector, refresh all six table
 
 ## Verification status
 
-- The BigQuery warehouse build has completed successfully in the configured Sandbox project.
-- The combined SQL profiling and validation scripts are committed. The latest source profiling and strengthened validation results must be executed and reviewed before data-quality sign-off.
+- The original 13-table BigQuery warehouse build was reported successful in the configured Sandbox project.
+- The combined SQL profiling and validation scripts are committed. The six-module source profiling batch and 25-check validation batch must be executed and reviewed after the focused funnel-segmentation build before data-quality sign-off.
 - **SQL source validation:** 125 checks passed for 13 model builds, five profilers, 20 data-quality tests and 66 contract columns in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544949).
 - **Python CI:** 62 tests passed on Python 3.10, 3.11 and 3.12. Ruff, compilation, report-generation smoke tests, the simulated experiment command and optional BigQuery dependency installation passed in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544907).
 - **Power BI source validation:** 671 checks passed across the 66-column contract, six mart schemas, two date dimensions, four relationships, 43 explicit measures, four pages and 36 visuals in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544844).
