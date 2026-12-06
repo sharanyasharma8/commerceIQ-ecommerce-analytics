@@ -1,4 +1,4 @@
-"""Run the three investigations from Account 1's curated SQL marts."""
+"""Run the three investigations from curated SQL marts."""
 
 from __future__ import annotations
 
@@ -45,9 +45,9 @@ def main() -> None:
     )
     require_nonempty_views(frames, REQUIRED_VIEWS)
     data_label = args.data_label or (
-        "BigQuery curated Account 1 marts"
+        "BigQuery curated marts"
         if args.source == "bigquery"
-        else "Local curated Account 1 mart extracts"
+        else "Local curated mart extracts"
     )
     paths = write_investigation_reports(
         frames,
