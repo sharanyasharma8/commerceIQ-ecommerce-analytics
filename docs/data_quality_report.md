@@ -24,8 +24,8 @@ Do **not** run `sql/99_build_all.sql` for this pass. That file is the initial/re
 | Evidence item | Required evidence | Current status | Actual value |
 |---|---|---|---|
 | Prior model materialization | Build job ID and 16-statement completion record | Recorded historically; job ID not present | 2026-12-06; 3 dataset declarations + 13 table builds; user-reported SUCCESS |
-| Current source profiling | Five result sets from `97_profile_all.sql` | UNAVAILABLE | Not executed / results not provided |
-| Current 20-check validation | All result sets from `98_validate_all.sql` | UNAVAILABLE | Not rerun after latest strengthening |
+| Current source profiling | Seven result sets from six profiler modules in `97_profile_all.sql` | UNAVAILABLE | Not executed / results not provided |
+| Current 25-check validation | All 25 validation result sets from `98_validate_all.sql` | UNAVAILABLE | Not rerun after latest strengthening |
 | Source event rows and event names | Event inventory output | UNAVAILABLE | No count claimed |
 | Source item rows and item-field coverage | Nested parameter/item coverage output | UNAVAILABLE | No count claimed |
 | Missing user/session/transaction identifiers | Identifier coverage output | UNAVAILABLE | No percentages or counts claimed |
@@ -43,11 +43,11 @@ Do **not** run `sql/99_build_all.sql` for this pass. That file is the initial/re
 
 ### Static release checks completed on the branch
 
-- Five profiling queries were included verbatim in `sql/97_profile_all.sql`; all five retain their existing methodology and source-range/cost controls.
-- All 20 query bodies in `sql/98_validate_all.sql` match their standalone files after substituting `YOUR_GCP_PROJECT` with `commerceiq-ecommerce-analytics`.
-- The validation batch contains one event/item fixture with four assertions and exactly 20 numbered tests.
+- Five profiling queries were included verbatim in `sql/97_profile_all.sql`; the original five retain their methodology and the new module inventories category/acquisition schema and value coverage.
+- All 25 query bodies in `sql/98_validate_all.sql` match their standalone files after substituting `YOUR_GCP_PROJECT` with `commerceiq-ecommerce-analytics`.
+- The validation batch contains one event/item fixture with four assertions and exactly 25 numbered tests.
 - The frozen v1.0 contract contains 66 mart column/type tuples and matches the schema-contract test without changing any consumer-facing names or types.
-- The SQL assets are also checked by GitHub Actions. The latest SQL source validation run passed **125 static checks** covering all 13 model build targets, five profiling queries, the fixture and 20 validation queries, and all 66 contract columns: [SQL source validation run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544949). This checks repository structure and source consistency only. It does not execute any BigQuery query or establish live data-quality results.
+- The SQL assets are also checked by GitHub Actions. The latest SQL source validation run passed **125 static checks** covering all 15 model build targets, six profiling modules, the fixture, 25 validation queries, the original 66-column contract and 14-column extension contract, and all 66 contract columns: [SQL source validation run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544949). This checks repository structure and source consistency only. It does not execute any BigQuery query or establish live data-quality results.
 
 - Cross-layer automated checks passed on source snapshot `7151b5e910ed1edf81f13eb5835d1496997c99cf`. The subsequent commits changed only release-documentation text and evidence links, not SQL, Python or Power BI source files: Python reported **62 tests passed on each of Python 3.10, 3.11 and 3.12**, and Power BI source validation reported **671 checks passed** across six mart schemas, two date dimensions, four relationships, 43 measures, four pages and 36 visuals. See the [Python run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544907) and [Power BI run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544844). These checks validate the code, fixtures and source definitions. They do not execute the BigQuery profiling/validation queries or refresh and render the report in Power BI Desktop.
 
