@@ -1,10 +1,10 @@
-/// GCP project used for BigQuery billing. Set this parameter in Power BI Desktop.
+/// Billing project used by the Google BigQuery connector.
 expression pBillingProjectId =
-	"your-billing-project-id" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	"commerceiq-ecommerce-analytics" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
 
-/// GCP project containing the commerceiq_marts dataset.
+/// Data project containing the six v1.0 curated marts.
 expression pDataProjectId =
-	"your-data-project-id" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	"commerceiq-ecommerce-analytics" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
 
 /// Curated dataset name from docs/data_contract.md v1.0.
 expression pMartsDataset =
