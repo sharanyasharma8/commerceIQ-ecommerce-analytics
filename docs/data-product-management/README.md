@@ -12,7 +12,7 @@ The main product specification. It defines each released v1.0 data product separ
 
 **Intended consumers:** ecommerce/product leadership, merchandising, digital and customer analysts, finance/commercial analysts, analytics engineering, data stewardship and Power BI report consumers.
 
-The document also contains a separate proposed/pending section for mart_funnel_segment_performance. That extension is not on main and is not included in the frozen six-mart, 66-column v1.0 contract. Open PRs are not treated as released implementation or runtime acceptance.
+The document also contains a separate additive v1.1 section for mart_funnel_segment_performance. Its SQL and Power BI implementation have both merged to main (PR #8 and PR #9), but focused BigQuery build/validation and Power BI Desktop runtime acceptance remain pending. The extension is not part of the frozen six-mart, 66-column v1.0 contract.
 
 ### UAT_RELEASE_ACCEPTANCE_MATRIX.md
 
@@ -36,9 +36,9 @@ The product specification translates these technical assets into business requir
 
 ## Current evidence boundary
 
-The latest main snapshot (9e81f0dae5e298da9b8865392915c3c2741c84cd) records 185 SQL static source checks, 62 Python tests on each of Python 3.10, 3.11 and 3.12, and 671 Power BI static source checks. These checks do not prove current BigQuery result values, live mart uniqueness or completeness, SQL-to-Python agreement, Desktop refresh, DAX numerical equality, rendered visual correctness or genuine UAT.
+The latest main snapshot (1936adbbb7337c6e4f09398aaf8180426ce524f3) records 185 SQL static source checks, 767 Power BI static source checks and 62 Python tests on each of Python 3.10, 3.11 and 3.12. These checks do not prove current BigQuery result values, live mart uniqueness or completeness, SQL-to-Python agreement, Desktop refresh, DAX numerical equality, rendered visual correctness or genuine UAT.
 
-The current runtime data-quality report explicitly records six profiler modules (seven result sets), the focused v1.1 build and all 25 SQL validation result sets as unavailable. Power BI Desktop refresh, DAX execution, numerical reconciliation, visual screenshots and PBIX export are also not recorded. PR #9 remains open and unmerged; its 767-check validator result on the PR head is source-only and is not the current main Power BI model. The matrix therefore keeps these release gates open.
+The current runtime data-quality report explicitly records six profiler modules (seven result sets), the focused v1.1 build and all 25 SQL validation result sets as unavailable. Power BI Desktop refresh, DAX execution, numerical reconciliation, visual screenshots and PBIX export are also not recorded. PR #9 is merged; the 767-check Power BI validator is now a main-branch source-only result, not Desktop runtime acceptance. The matrix therefore keeps these release gates open.
 
 ## Scope and change control
 
