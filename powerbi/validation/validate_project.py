@@ -68,7 +68,7 @@ def contract_columns(source_name: str, ordinal: int) -> set[str]:
     end = heading.end() + next_heading.start() if next_heading else len(source)
     section = source[heading.start():end]
     column_pattern = r"^\|\s*`?([^`|]+)`?\s*\|\s*[A-Z0-9]+\s*\|"
-    return set(re.findall(column_pattern, section, flags=re.MULTILINE))
+    return {name.strip() for name in re.findall(column_pattern, section, flags=re.MULTILINE)}
 
 
 def parse_tmdl(path: Path) -> dict:
