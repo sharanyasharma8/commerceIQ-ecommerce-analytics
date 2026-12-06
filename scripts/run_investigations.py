@@ -1,4 +1,4 @@
-"""Run the three business investigations from local curated SQL output files."""
+"""Run the three investigations from the Account 1 curated SQL marts."""
 
 from __future__ import annotations
 
@@ -22,10 +22,13 @@ def main() -> None:
         args.source,
         contract,
         input_dir=args.input_dir,
-        required=["product_performance", "device_funnel", "customer_summary", "cohort_retention"],
+        required=["product_performance", "funnel_performance", "customer_rfm", "customer_cohorts"],
     )
     paths = write_investigation_reports(
-        frames, args.output_dir, data_label=f"Local curated outputs in {args.input_dir}", contract=contract
+        frames,
+        args.output_dir,
+        data_label=f"{args.source} curated Account 1 marts",
+        contract=contract,
     )
     for path in paths:
         print(f"Wrote {path}")
