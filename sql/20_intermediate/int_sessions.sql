@@ -3,7 +3,7 @@
 -- Session date is the first source event_date observed for the pair in the sample window.
 -- Event ordering uses event_timestamp only. Equal timestamps are ambiguous: this sample
 -- does not expose GA4 batch_page_id/batch_ordering_id/batch_event_index ordering fields.
-CREATE OR REPLACE TABLE \`YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions\`
+CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions`
 OPTIONS(description = 'Identified sessions keyed by user_pseudo_id and GA4 ga_session_id; stage timestamps support order diagnostics only.') AS
 WITH session_rollup AS (
   SELECT
@@ -31,7 +31,7 @@ WITH session_rollup AS (
       ORDER BY event_timestamp ASC, event_id ASC
       LIMIT 1
     ) AS first_event_attributes
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
   WHERE user_pseudo_id IS NOT NULL
     AND ga_session_id IS NOT NULL
   GROUP BY user_pseudo_id, ga_session_id
