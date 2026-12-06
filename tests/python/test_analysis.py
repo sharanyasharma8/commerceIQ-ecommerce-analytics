@@ -12,6 +12,7 @@ from commerceiq.analysis.customer import (
 from commerceiq.analysis.product import (
     category_price_band_comparison,
     device_funnel_comparison,
+    device_performance_summary,
     funnel_stage_comparison,
     product_engagement_vs_conversion,
     product_rate_outliers,
@@ -88,3 +89,13 @@ def test_customer_frequency_and_recency_are_required_but_monetary_value_can_be_n
     customers.loc[0, "frequency_transactions"] = None
     with pytest.raises(ValueError, match="null values"):
         customer_metrics(customers)
+
+
+def test_device_performance_preserves_source_metrics_and_grain():
+    result = device_performance_summary(load("device_performance"))
+    assert set(result["device_category"]) == {"desktop", "mobile", "tablet"}
+    assert "purchase_conversion_rate" in result.columns
+    assert {"gross_revenue_usd", "average_order_value_usd"}.issubset(result.columns)
+    duplicate = pd.concat([load("device_performance")] * 2, ignore_index=True)
+    with pytest.raises(ValueError, match="duplicate"):
+        device_performance_summary(duplicate)
