@@ -99,6 +99,7 @@ def test_stage_reach_ratio_can_exceed_one_when_stage_sets_are_not_nested():
     funnel.loc[0, "product_view_sessions"] = 100
     funnel.loc[0, "add_to_cart_sessions"] = 110
     funnel.loc[0, "view_to_cart_rate"] = 1.1
+    funnel.loc[0, "cart_to_checkout_rate"] = 210 / 110
 
     result = funnel_stage_comparison(funnel)
     source_row = result.loc[
