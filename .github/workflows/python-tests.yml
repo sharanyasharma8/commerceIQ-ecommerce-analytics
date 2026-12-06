@@ -38,14 +38,16 @@ jobs:
           --contract config/metric_contract.example.json
           --as-of 2021-01-31
           --output /tmp/commerceiq-weekly-smoke.md
-      - name: Run simulated experiment CLI
+      - name: Run simulated recommendation-placement CLI
         run: >
           python -m commerceiq.experimentation.evaluation
-          --users 20000
-          --baseline 0.10
-          --mde 0.015
+          --sessions 30000
+          --baseline 0.025
+          --baseline-label "Explicit CI smoke-test assumption, not GA4 data"
+          --mde 0.005
           --seed 42
           --output /tmp/commerceiq-simulated-experiment.json
+          --report /tmp/commerceiq-simulated-experiment.md
 
 
   bigquery-dependencies:
