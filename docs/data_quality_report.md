@@ -46,7 +46,7 @@ Do **not** run `sql/99_build_all.sql` for this pass. That file is the initial/re
 - All 20 query bodies in `sql/98_validate_all.sql` match their standalone files after substituting `YOUR_GCP_PROJECT` with `commerceiq-ecommerce-analytics`.
 - The validation batch contains one event/item fixture with four assertions and exactly 20 numbered tests.
 - The frozen v1.0 contract contains 66 mart column/type tuples and matches the schema-contract test without changing any consumer-facing names or types.
-- The SQL assets are also checked by GitHub Actions. The latest SQL source validation run passed **121 static checks** covering all 13 model build targets, five profiling queries, the fixture and 20 validation queries, and all 66 contract columns: [SQL source validation run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47691094667). This checks repository structure and source consistency only. It does not execute any BigQuery query or establish live data-quality results.
+- The SQL assets are also checked by GitHub Actions. The latest SQL source validation run passed **121 static checks** covering all 13 model build targets, five profiling queries, the fixture and 20 validation queries, and all 66 contract columns: [SQL source validation run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47692153286). This checks repository structure and source consistency only. It does not execute any BigQuery query or establish live data-quality results.
 
 ### Result classification rules
 
