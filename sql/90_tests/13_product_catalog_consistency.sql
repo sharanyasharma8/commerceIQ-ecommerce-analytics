@@ -10,7 +10,7 @@ SELECT
   ARRAY_AGG(DISTINCT item_name IGNORE NULLS LIMIT 10) AS observed_names,
   ARRAY_AGG(DISTINCT item_category IGNORE NULLS LIMIT 10) AS observed_primary_categories,
   'WARN' AS status
-FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events\`
+FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events`
 WHERE product_id IS NOT NULL
 GROUP BY product_id
 HAVING COUNT(DISTINCT item_name) > 1
