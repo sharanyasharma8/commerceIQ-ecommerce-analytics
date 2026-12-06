@@ -1,32 +1,47 @@
 
--- Run in DAX Query View after the model is refreshed in Power BI Desktop.
--- Compare each result against the matching aggregation in reconciliation.sql.
+-- Run these queries in Power BI Desktop DAX Query View after a successful
+-- refresh. Compare each result with the SQL query having the same number.
+-- All dated comparisons use 2020-11-01 through 2021-01-31, inclusive.
 
--- Daily revenue, transactions, Average Daily AOV and Average Daily Conversion.
+-- 1a. Daily Executive KPIs: one row per event date.
 EVALUATE
 SUMMARIZECOLUMNS(
     'Date'[Date],
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31)),
     "Purchase Revenue USD", [Purchase Revenue],
     "Transactions", [Transactions],
-    "Average Daily AOV USD", [Average Daily AOV],
+    "Mean Daily AOV USD", [Average Daily AOV],
     "Average Daily Purchase Conversion", [Average Daily Purchase Conversion Rate],
     "Product View Sessions", [Daily Product View Sessions]
 )
 ORDER BY 'Date'[Date]
 
--- Executive Overview session cards: date-level values from Funnel counts.
--- This is the ratio of session counts, not an average of precomputed rates.
+-- 1b. Selected-period Executive KPIs: one result row.
+-- Mean Daily AOV and average daily conversion are unweighted means by design.
+EVALUATE
+CALCULATETABLE(
+    ROW(
+        "Purchase Revenue USD", [Purchase Revenue],
+        "Transactions", [Transactions],
+        "Mean Daily AOV USD", [Average Daily AOV],
+        "Average Daily Purchase Conversion", [Average Daily Purchase Conversion Rate],
+        "Product View Sessions", [Daily Product View Sessions]
+    ),
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31))
+)
+
+-- 2a. Daily Executive Funnel cards: one row per event date.
 EVALUATE
 SUMMARIZECOLUMNS(
     'Date'[Date],
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31)),
     "Identified Sessions", [Funnel Sessions],
     "Purchase Sessions", [Funnel Purchase Sessions],
     "Session Purchase Conversion", [Funnel Session Purchase Conversion Rate]
 )
 ORDER BY 'Date'[Date]
 
--- Selected-period value for the Executive Overview card; align the dates with
--- reconciliation.sql section 1c and the same report date-filter context.
+-- 2b. Selected-period Funnel cards: ratio of summed session counts.
 EVALUATE
 CALCULATETABLE(
     ROW(
@@ -37,7 +52,10 @@ CALCULATETABLE(
     DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31))
 )
 
--- Product-level buyer-to-viewer ratio and product financials: one row per Product ID.
+-- 3. Product metrics: one row per Product ID.
+-- MAX returns the one product-grain buyer/viewer counts without summing
+-- distinct users across products. The ratio remains descriptive, not a
+-- conversion probability.
 EVALUATE
 SUMMARIZECOLUMNS(
     'Product Performance'[Product ID],
@@ -46,23 +64,32 @@ SUMMARIZECOLUMNS(
     "Product Views", [Product Views],
     "Add to Cart Activity", [Product Add to Cart Activity],
     "Purchased Item Rows", [Product Purchase Item Events],
-    "Buyer-to-Viewer User Ratio", [Buyer-to-Viewer User Ratio],
-    "Product Item Revenue USD", [Product Item Revenue],
-    "Units Sold", [Total Units Sold]
+    "Units Sold", [Total Units Sold],
+    "Item Revenue USD", [Product Item Revenue],
+    "Buyer Users", MAX('Product Performance'[Buyer Users]),
+    "Product View Users", MAX('Product Performance'[Product View Users]),
+    "Buyer-to-Viewer User Ratio", [Buyer-to-Viewer User Ratio]
 )
 ORDER BY 'Product Performance'[Product ID]
 
--- Cohort retention must agree for each cohort-month / months-since cell.
+-- 4. Cohort retention: cohort month x activity month x month offset.
+-- The activity-month filter matches SQL query 4; Cohort Date supplies rows.
 EVALUATE
 SUMMARIZECOLUMNS(
     'Cohort Date'[Year Month],
+    'Date'[Year Month],
     'Customer Cohorts'[Months Since First Purchase],
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31)),
+    "Cohort Customers", MAX('Customer Cohorts'[Cohort Customers]),
+    "Retained Customers", MAX('Customer Cohorts'[Retained Customers]),
     "Cohort Retention Rate", [Cohort Retention Rate]
 )
+ORDER BY
+    'Cohort Date'[Year Month],
+    'Date'[Year Month],
+    'Customer Cohorts'[Months Since First Purchase]
 
-
--- New versus repeat purchasers by activity month; the cohort date slicer may
--- additionally restrict which first-purchase cohorts are included.
+-- 5. New and repeat purchasers by activity month.
 EVALUATE
 SUMMARIZECOLUMNS(
     'Date'[Year Month],
@@ -71,25 +98,60 @@ SUMMARIZECOLUMNS(
 )
 ORDER BY 'Date'[Year Month]
 
--- Funnel aggregation and device filtering checks.
+-- 6. Funnel reach at date x device x OS x browser grain.
+-- The same date range and all four dimensions are used by SQL query 6.
 EVALUATE
 SUMMARIZECOLUMNS(
     'Date'[Date],
     Funnel[Device Category],
+    Funnel[Operating System],
+    Funnel[Browser],
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31)),
     "Sessions", [Funnel Sessions],
     "Product View Sessions", [Funnel Product View Sessions],
     "Add to Cart Sessions", [Funnel Add to Cart Sessions],
     "Checkout Sessions", [Funnel Checkout Sessions],
     "Purchase Sessions", [Funnel Purchase Sessions],
+    "View to Cart Rate", [View to Cart Reach Rate],
+    "Cart to Checkout Rate", [Cart to Checkout Reach Rate],
+    "Checkout to Purchase Rate", [Checkout to Purchase Reach Rate],
     "Session Purchase Conversion", [Funnel Session Purchase Conversion Rate]
 )
-ORDER BY 'Date'[Date], Funnel[Device Category]
+ORDER BY
+    'Date'[Date],
+    Funnel[Device Category],
+    Funnel[Operating System],
+    Funnel[Browser]
 
--- Snapshot table totals; Date does not filter these unrelated tables.
+-- 7. Device snapshot at the exact device_category x OS x browser grain.
+-- MAX returns row values for the one source record at each device key.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Device Performance'[Device Category],
+    'Device Performance'[Operating System],
+    'Device Performance'[Browser],
+    "Sessions", [Device Sessions],
+    "Active Users", SUM('Device Performance'[Active Users]),
+    "Purchase Sessions", [Device Purchase Sessions],
+    "Transactions", [Device Transactions],
+    "Purchasers", SUM('Device Performance'[Purchasers]),
+    "Gross Revenue USD", [Device Revenue],
+    "Average Order Value USD", MAX('Device Performance'[Average Order Value USD]),
+    "Purchase Conversion Rate", MAX('Device Performance'[Purchase Conversion Rate])
+)
+ORDER BY
+    'Device Performance'[Device Category],
+    'Device Performance'[Operating System],
+    'Device Performance'[Browser]
+
+-- 8. Customer RFM full-window snapshot summary.
 EVALUATE
 ROW(
     "Purchasing Customers", [Purchasing Customers Snapshot],
+    "One-time Purchasers", [One-time Purchasers],
     "Repeat Purchasers", [Repeat Purchasers],
     "Repeat Purchase Rate", [Repeat Purchase Rate],
+    "Average Transactions per Customer", [Average Transactions per Customer],
+    "Average Recency Days", [Average Recency Days],
     "Mean Observed Monetary Value USD", [Mean Observed Monetary Value USD]
 )
