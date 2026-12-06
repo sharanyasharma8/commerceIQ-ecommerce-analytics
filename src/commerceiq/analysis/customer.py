@@ -11,7 +11,6 @@ from commerceiq.quality import (
     require_unique,
     validate_rate_matches_counts,
     validate_date_column,
-    validate_rate,
 )
 
 
@@ -43,7 +42,6 @@ def cohort_retention_summary(
     validate_date_column(cohorts, cohort, "mart_customer_cohorts")
     validate_date_column(cohorts, activity_month, "mart_customer_cohorts")
     require_unique(cohorts, [cohort, activity_month], "mart_customer_cohorts")
-    validate_rate(cohorts, retention_rate, "mart_customer_cohorts")
 
     period_values = _numeric(cohorts, period)
     retained_values = _numeric(cohorts, retained)
@@ -62,6 +60,7 @@ def cohort_retention_summary(
         cohort_size,
         retention_rate,
         "mart_customer_cohorts",
+        max_rate=1.0,
     )
 
     return cohorts.sort_values([cohort, period], kind="stable").reset_index(drop=True)
