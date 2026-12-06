@@ -35,7 +35,7 @@ The v1.0 product mart publishes item-row event counts and distinct user counts, 
 
 ## Funnel and device performance
 
-Across the source rows, the median view-to-cart SQL rate is highest on desktop is highest (24.1%) and tablet is lowest (14.3%).
+Across source rows, the median view-to-cart SQL rate is highest on desktop (24.1%) and lowest on tablet (14.3%).
 
 | device_category   |   view_to_cart_rate |   cart_to_checkout_rate |   checkout_to_purchase_rate |   session_purchase_conversion_rate |
 |:------------------|--------------------:|------------------------:|----------------------------:|-----------------------------------:|
