@@ -1,18 +1,24 @@
 """Product and funnel analysis over the Account 1 SQL marts.
 
-All rates consumed by these functions are passed through from SQL. The v1.0
-product mart publishes item-row event counts and user counts, but no product
-add-to-cart conversion-rate field; this module therefore analyses counts and
-does not invent a conversion denominator.
+Source rates are preserved as supplied by SQL. Product v1.0 contains item-row
+counts and distinct user counts, but no product add-to-cart conversion rate or
+price-band field; this module reports counts and descriptive comparisons only.
 """
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
 from commerceiq.quality import (
-    require_columns, require_non_null, require_non_negative, require_unique, validate_rate,
+    require_columns,
+    require_nonempty,
+    require_non_null,
+    require_non_negative,
+    require_unique,
+    validate_date_column,
+    validate_rate,
 )
 
 FUNNEL_RATE_COLUMNS = [
@@ -22,12 +28,13 @@ FUNNEL_RATE_COLUMNS = [
     "session_purchase_conversion_rate",
 ]
 
-
-def _require_non_negative_numeric(frame: pd.DataFrame, columns: list[str]) -> None:
-    for column in columns:
-        values = pd.to_numeric(frame[column], errors="coerce")
-        if values.isna().any() or (values < 0).any():
-            raise ValueError(f"{column} must contain non-negative numeric values")
+FUNNEL_COUNT_COLUMNS = [
+    "sessions",
+    "product_view_sessions",
+    "add_to_cart_sessions",
+    "checkout_sessions",
+    "purchase_sessions",
+]
 
 
 def product_engagement_vs_conversion(
@@ -37,33 +44,73 @@ def product_engagement_vs_conversion(
     engagement: str = "product_view_events",
     cart_activity: str = "add_to_cart_events",
 ) -> dict[str, object]:
-    """Compare product-view and add-to-cart item-event volumes.
+    """Compare published product activity counts and identify a review shortlist.
 
-    Spearman association is descriptive, not causal. Account 1 v1.0 exposes
-    item-row event counts and distinct product-view/buyer users, but not a
-    product-level add-to-cart rate; no rate is recomputed here.
+    Spearman correlation is between source item-row counts, not conversion rates.
+    The optional shortlist marks products at/above median product-view events and
+    at/below median buyer users. It is a descriptive screening rule, not a KPI.
     """
-    require_columns(products, [product_id, engagement, cart_activity], "mart_product_performance")
-    require_non_null(products, [product_id, engagement, cart_activity], "mart_product_performance")
+    required = [product_id, engagement, cart_activity]
+    require_nonempty(products, "mart_product_performance")
+    require_columns(products, required, "mart_product_performance")
+    require_non_null(products, required, "mart_product_performance")
+    require_unique(products, [product_id], "mart_product_performance")
+    require_non_negative(products, [engagement, cart_activity], "mart_product_performance")
+
     data = products.copy()
-    data[engagement] = pd.to_numeric(data[engagement], errors="coerce")
-    data[cart_activity] = pd.to_numeric(data[cart_activity], errors="coerce")
-    _require_non_negative_numeric(data, [engagement, cart_activity])
-    correlation = spearmanr(data[engagement], data[cart_activity]) if len(data) >= 3 else None
+    optional_counts = [
+        "product_view_users", "buyer_users", "purchase_events", "units_sold",
+        "item_revenue_usd",
+    ]
+    for column in optional_counts:
+        if column in data.columns:
+            require_non_negative(
+                data, [column], "mart_product_performance",
+                allow_null=column == "item_revenue_usd",
+            )
+    if product_name in data.columns and data[product_name].isna().any():
+        # Null product names are permitted by the source contract; product_id is the key.
+        pass
+
+    correlation = None
+    correlation_p = None
+    if len(data) >= 3 and data[engagement].nunique() > 1 and data[cart_activity].nunique() > 1:
+        result = spearmanr(data[engagement], data[cart_activity])
+        if np.isfinite(result.statistic) and np.isfinite(result.pvalue):
+            correlation = float(result.statistic)
+            correlation_p = float(result.pvalue)
+
     columns = [product_id]
     if product_name in data.columns:
         columns.append(product_name)
-    for column in ["category", "product_view_users", "buyer_users", engagement, cart_activity]:
+    for column in [
+        "category", "product_view_users", "buyer_users", "purchase_events",
+        "units_sold", "item_revenue_usd", engagement, cart_activity,
+    ]:
         if column in data.columns and column not in columns:
             columns.append(column)
+
+    shortlist = data.iloc[0:0].copy()
+    if {"product_view_users", "buyer_users"}.issubset(data.columns):
+        high_engagement = data[engagement] >= data[engagement].median()
+        lower_buyers = data["buyer_users"] <= data["buyer_users"].median()
+        shortlist = data.loc[high_engagement & lower_buyers, columns].copy()
+        shortlist = shortlist.sort_values(
+            [engagement, "buyer_users"], ascending=[False, True], kind="stable"
+        )
+
     return {
-        "products": data[columns].sort_values(cart_activity, ascending=False),
-        "spearman_r": float(correlation.statistic) if correlation is not None else None,
-        "spearman_p": float(correlation.pvalue) if correlation is not None else None,
+        "products": data[columns].sort_values(
+            [engagement, cart_activity], ascending=[False, False], kind="stable"
+        ),
+        "high_engagement_lower_buyer_count": shortlist,
+        "spearman_r": correlation,
+        "spearman_p": correlation_p,
         "n_products": int(len(data)),
         "engagement_measure": engagement,
         "cart_activity_measure": cart_activity,
         "conversion_rate_available": "add_to_cart_rate" in products.columns,
+        "price_band_available": "price_band" in products.columns,
     }
 
 
@@ -71,12 +118,17 @@ def funnel_stage_comparison(
     funnel: pd.DataFrame,
     rate_columns: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Reshape the source-supplied wide funnel rates to a stage-long table."""
+    """Reshape SQL-supplied funnel rates to long format without recomputation."""
+    require_nonempty(funnel, "mart_funnel_performance")
     rates = rate_columns or [column for column in FUNNEL_RATE_COLUMNS if column in funnel.columns]
-    require_columns(funnel, rates + ["device_category"], "mart_funnel_performance")
+    require_columns(funnel, rates + ["event_date", "device_category"], "mart_funnel_performance")
+    validate_date_column(funnel, "event_date", "mart_funnel_performance")
     for column in rates:
         validate_rate(funnel, column, "mart_funnel_performance")
-    id_columns = [column for column in ["event_date", "device_category", "operating_system", "browser"] if column in funnel]
+    id_columns = [
+        column for column in ["event_date", "device_category", "operating_system", "browser"]
+        if column in funnel.columns
+    ]
     return funnel[id_columns + rates].melt(
         id_vars=id_columns,
         value_vars=rates,
@@ -89,44 +141,68 @@ def device_funnel_comparison(
     funnel: pd.DataFrame,
     rate_columns: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Compare devices using median SQL stage rates across source rows.
+    """Compare median SQL rates by device and retain sample/denominator context.
 
-    This is a descriptive median across source rows (date/device/OS/browser),
-    not a re-aggregated SQL KPI. Source denominators remain available in the original mart
-    and should be reviewed when interpreting differences.
+    The median is descriptive across source rows at date/device/OS/browser grain.
+    The summed session and stage counts are counts only; no percentage is rebuilt.
     """
+    require_nonempty(funnel, "mart_funnel_performance")
     rates = rate_columns or [column for column in FUNNEL_RATE_COLUMNS if column in funnel.columns]
-    require_columns(funnel, ["device_category"] + rates, "mart_funnel_performance")
+    required = ["event_date", "device_category"] + rates + FUNNEL_COUNT_COLUMNS
+    require_columns(funnel, required, "mart_funnel_performance")
+    validate_date_column(funnel, "event_date", "mart_funnel_performance")
+    require_non_null(
+        funnel, ["event_date", "device_category"] + FUNNEL_COUNT_COLUMNS,
+        "mart_funnel_performance",
+    )
+    dimensions = ["event_date", "device_category"]
+    dimensions.extend(
+        column for column in ["operating_system", "browser"] if column in funnel.columns
+    )
+    require_unique(funnel, dimensions, "mart_funnel_performance")
+    require_non_negative(funnel, FUNNEL_COUNT_COLUMNS, "mart_funnel_performance")
     for column in rates:
         validate_rate(funnel, column, "mart_funnel_performance")
-    return (
-        funnel.groupby("device_category", dropna=False)[rates]
-        .median()
-        .reset_index()
-        .sort_values("device_category", kind="stable")
-    )
 
+    aggregations: dict[str, tuple[str, str]] = {
+        "source_rows": ("sessions", "size"),
+        "source_sessions": ("sessions", "sum"),
+        "median_sessions_per_source_row": ("sessions", "median"),
+        "median_product_view_sessions": ("product_view_sessions", "median"),
+        "median_add_to_cart_sessions": ("add_to_cart_sessions", "median"),
+        "median_checkout_sessions": ("checkout_sessions", "median"),
+        "median_purchase_sessions": ("purchase_sessions", "median"),
+    }
+    aggregations.update({column: (column, "median") for column in rates})
+    return (
+        funnel.groupby("device_category", dropna=False)
+        .agg(**aggregations)
+        .reset_index()
+        .sort_values("device_category", kind="stable", na_position="last")
+    )
 
 
 def device_performance_summary(device_performance: pd.DataFrame) -> pd.DataFrame:
-    """Return Account 1's device/OS/browser metrics without re-aggregating KPIs."""
+    """Return the device mart at its published device/OS/browser grain."""
+    require_nonempty(device_performance, "mart_device_performance")
     dimensions = ["device_category", "operating_system", "browser"]
     count_columns = ["sessions", "active_users", "purchase_sessions", "transactions", "purchasers"]
-    revenue_column = "gross_revenue_usd" if "gross_revenue_usd" in device_performance else "revenue"
-    aov_column = (
-        "average_order_value_usd" if "average_order_value_usd" in device_performance else "aov"
-    )
-    financial_columns = [revenue_column, aov_column]
-    required = dimensions + count_columns + financial_columns + ["purchase_conversion_rate"]
+    revenue_column = "gross_revenue_usd"
+    aov_column = "average_order_value_usd"
+    required = dimensions + count_columns + [revenue_column, aov_column, "purchase_conversion_rate"]
     require_columns(device_performance, required, "mart_device_performance")
     require_non_null(device_performance, count_columns, "mart_device_performance")
     require_unique(device_performance, dimensions, "mart_device_performance")
     require_non_negative(device_performance, count_columns, "mart_device_performance")
     require_non_negative(
-        device_performance, financial_columns, "mart_device_performance", allow_null=True
+        device_performance, [revenue_column, aov_column],
+        "mart_device_performance", allow_null=True,
     )
     validate_rate(device_performance, "purchase_conversion_rate", "mart_device_performance")
-    return device_performance[required].sort_values(dimensions, kind="stable", na_position="last")
+    return device_performance[required].sort_values(
+        dimensions, kind="stable", na_position="last"
+    )
+
 
 def category_price_band_comparison(
     products: pd.DataFrame,
@@ -135,20 +211,31 @@ def category_price_band_comparison(
     engagement: str = "product_view_events",
     cart_activity: str = "add_to_cart_events",
 ) -> pd.DataFrame:
-    """Summarise source counts by category and, only when supplied, price band."""
+    """Summarise source product counts by category and only supplied price bands."""
+    require_nonempty(products, "mart_product_performance")
     require_columns(products, [category, engagement, cart_activity], "mart_product_performance")
     require_non_null(products, [engagement, cart_activity], "mart_product_performance")
-    _require_non_negative_numeric(products, [engagement, cart_activity])
+    require_non_negative(products, [engagement, cart_activity], "mart_product_performance")
     group_columns = [category] + ([price_band] if price_band in products.columns else [])
+    aggregations: dict[str, tuple[str, str]] = {
+        "product_count": (cart_activity, "size"),
+        "median_product_view_events": (engagement, "median"),
+        "median_add_to_cart_events": (cart_activity, "median"),
+    }
+    optional = {
+        "median_purchase_events": "purchase_events",
+        "median_buyer_users": "buyer_users",
+        "median_units_sold": "units_sold",
+        "median_item_revenue_usd": "item_revenue_usd",
+    }
+    for output, source in optional.items():
+        if source in products.columns:
+            aggregations[output] = (source, "median")
     return (
         products.groupby(group_columns, dropna=False)
-        .agg(
-            product_count=(cart_activity, "size"),
-            median_product_view_events=(engagement, "median"),
-            median_add_to_cart_events=(cart_activity, "median"),
-        )
+        .agg(**aggregations)
         .reset_index()
-        .sort_values(group_columns, kind="stable")
+        .sort_values(group_columns, kind="stable", na_position="last")
     )
 
 
@@ -158,14 +245,15 @@ def product_rate_outliers(
     product_id: str = "product_id",
     threshold: float = 3.5,
 ) -> pd.DataFrame:
-    """Flag robust MAD outliers in a source product count (not a conversion rate)."""
+    """Flag robust MAD outliers in a source product count, not a conversion rate."""
     if threshold <= 0:
         raise ValueError("threshold must be positive")
+    require_nonempty(products, "mart_product_performance")
     require_columns(products, [product_id, metric], "mart_product_performance")
     require_non_null(products, [product_id, metric], "mart_product_performance")
     values = pd.to_numeric(products[metric], errors="coerce")
-    if values.isna().any() or (values < 0).any():
-        raise ValueError(f"{metric} must contain non-negative numeric values")
+    if values.isna().any() or (~np.isfinite(values)).any() or (values < 0).any():
+        raise ValueError(f"{metric} must contain finite non-negative numeric values")
     median = values.median()
     mad = (values - median).abs().median()
     if pd.isna(mad) or mad == 0:
@@ -173,4 +261,6 @@ def product_rate_outliers(
     robust_z = 0.67448975 * (values - median) / mad
     result = products.loc[robust_z.abs() > threshold].copy()
     result["robust_z_score"] = robust_z.loc[result.index]
-    return result.sort_values("robust_z_score", key=lambda col: col.abs(), ascending=False)
+    return result.sort_values(
+        "robust_z_score", key=lambda col: col.abs(), ascending=False
+    )
