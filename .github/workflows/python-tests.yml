@@ -59,6 +59,4 @@ jobs:
       - name: Verify BigQuery client and dataframe dependencies
         run: >-
           python -c "from google.cloud import bigquery; import db_dtypes, pyarrow;
-          print('google-cloud-bigquery', bigquery.__version__);
-          print('db-dtypes', db_dtypes.__version__);
-          print('pyarrow', pyarrow.__version__)"
+          print('BigQuery client, db-dtypes and pyarrow imports succeeded')"
