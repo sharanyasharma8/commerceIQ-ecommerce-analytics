@@ -6,7 +6,6 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from commerceiq.analysis.product import category_price_band_comparison, device_funnel_comparison
@@ -16,6 +15,7 @@ from commerceiq.quality import (
     require_columns,
     require_nonempty,
     require_non_negative,
+    require_finite_numeric,
     require_non_null,
     require_unique,
     validate_date_column,
@@ -155,7 +155,7 @@ def build_weekly_report(
     require_non_null(
         daily_kpis, [transactions_col, active_col, purchasers_col], "mart_daily_kpis"
     )
-    require_non_negative(
+    require_finite_numeric(
         daily_kpis, [revenue_col, aov_col], "mart_daily_kpis", allow_null=True
     )
     require_non_negative(
@@ -258,10 +258,10 @@ def build_weekly_report(
             frequency = pd.to_numeric(snapshot[frequency_col], errors="coerce")
             recency = pd.to_numeric(snapshot[recency_col], errors="coerce")
             monetary = pd.to_numeric(snapshot[monetary_col], errors="coerce")
+            require_non_negative(snapshot, [frequency_col, recency_col], "mart_customer_rfm")
+            require_finite_numeric(snapshot, [monetary_col], "mart_customer_rfm", allow_null=True)
             if frequency.isna().any() or recency.isna().any():
                 raise ValueError("mart_customer_rfm frequency and recency must be numeric and non-null")
-            if (frequency < 0).any() or (recency < 0).any():
-                raise ValueError("mart_customer_rfm frequency and recency cannot be negative")
             repeat_count = int((frequency > 1).sum())
             customer_line = (
                 f"The latest supplied RFM snapshot on or before the report end contains "
