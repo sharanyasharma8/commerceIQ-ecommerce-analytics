@@ -9,6 +9,7 @@ from commerceiq.quality import (
     require_nonempty,
     require_non_null,
     require_unique,
+    validate_rate_matches_counts,
     validate_date_column,
     validate_rate,
 )
@@ -55,6 +56,13 @@ def cohort_retention_summary(
         raise ValueError("cohort_customers must be a positive integer")
     if (retained_values > cohort_values).any():
         raise ValueError("retained_customers cannot exceed cohort_customers")
+    validate_rate_matches_counts(
+        cohorts,
+        retained,
+        cohort_size,
+        retention_rate,
+        "mart_customer_cohorts",
+    )
 
     return cohorts.sort_values([cohort, period], kind="stable").reset_index(drop=True)
 
