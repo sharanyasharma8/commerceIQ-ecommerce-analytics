@@ -1,8 +1,8 @@
 # Investigation 1 — Product engagement versus add-to-cart activity
 
-**Status: Awaiting source execution — blocked**
+**Status: Awaiting authenticated Python read of the materialised source mart**
 
-**Exact blocker:** The execution environment has no `BIGQUERY_PROJECT`, no Application Default Credentials identity, and no local mart extract. The current main branch has the v1.0 contract and profiling SQL but does not contain SQL that materialises `mart_product_performance`. No BigQuery query was run; no numerical GA4 finding is asserted. See `docs/round2_source_execution_blockers.md` for the verified blocker and runnable commands.
+**Exact blocker:** Account 1 has materialised all six marts in BigQuery Sandbox project `commerceiq-ecommerce-analytics`; its combined validation SQL has completed, but the result rows still need review. This Python execution environment has no Google ADC identity, the BigQuery connector is disabled by the account administrator, and no actual mart export is attached. The Python read has not been run here; no numerical GA4 finding is asserted. See `docs/round2_source_execution_blockers.md` for the exact next step.
 
 ## Business question
 
@@ -14,17 +14,17 @@ Pending execution against the curated product mart. No synthetic fixture values 
 
 ## Hypothesis
 
-Products with greater product-view item-event volume tend to show greater add-to-cart item-event volume. This is a descriptive relationship, not a causal effect.
+Products with greater product-view item-row volume tend to show greater add-to-cart item-row volume. This is a descriptive relationship, not a causal effect.
 
 ## Data used
 
-Account 1 `mart_product_performance`: `product_id`, `product_name`, `category`, `product_view_events`, `add_to_cart_events`, `product_view_users`, and `buyer_users`, plus available product revenue/units fields.
+Account 1 `mart_product_performance`: `product_id`, `product_name`, `category`, `product_view_item_rows`, `add_to_cart_item_rows`, `purchase_item_rows`, `product_view_users`, and `buyer_users`, plus available product revenue/units fields.
 
 ## Analytical method
 
-1. Rank products by source `add_to_cart_events` and inspect `product_view_events`.
-2. Calculate Spearman rank association between those source counts.
-3. Screen unusual add-to-cart event counts with a median-absolute-deviation rule.
+1. Rank products by source `add_to_cart_item_rows` and inspect `product_view_item_rows`.
+2. Calculate Spearman rank association between those two source item-row counts.
+3. Screen unusual add-to-cart item-row counts with a median-absolute-deviation rule.
 4. Summarise category counts; include price bands only if a later contract version explicitly supplies them.
 
 ## Numerical results
@@ -34,7 +34,7 @@ Account 1 `mart_product_performance`: `product_id`, `product_name`, `category`, 
 ## Data-quality caveats
 
 - The v1.0 product mart has item-row event counts and distinct user counts, but **does not publish a product-level add-to-cart conversion rate**. Python does not construct a rate using unlike or assumed denominators.
-- Product views and add-to-cart actions are item rows, not unique sessions.
+- Product view, add-to-cart, and purchase fields are item rows, not total events, unique sessions, or transaction counts.
 - The v1.0 mart does not publish a price-band dimension; price-band comparisons are therefore unavailable without an announced SQL contract extension.
 - Product inventory, pricing, traffic intent and category mix can confound volume associations.
 
