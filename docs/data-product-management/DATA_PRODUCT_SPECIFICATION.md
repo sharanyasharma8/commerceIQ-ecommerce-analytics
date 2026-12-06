@@ -103,6 +103,14 @@ The event, session and purchase-date aggregates are left-joined by date. Their t
 
 **Key relationships:** event_date is the unique mart key. Daily sessions come from int_sessions, not COUNT(*) of event rows. Transactions and revenue come from the canonical transaction model, not from item-level joins.
 
+### Data ownership
+
+| Role | Assignment | Responsibility |
+|---|---|---|
+| Business owner | PROPOSED ROLE — UNASSIGNED: Ecommerce Analytics Product Owner | Owns business purpose, priority, metric interpretation, intended decisions and consumer acceptance. |
+| Technical owner | PROPOSED ROLE — UNASSIGNED: Analytics Engineering / Warehouse Owner | Owns SQL lineage, mart schema/grain, access, build, validation and technical incident remediation. |
+| Data steward | PROPOSED ROLE — UNASSIGNED: Analytics Data Steward | Owns glossary, field definitions, NULL treatment, quality exceptions and documentation consistency. |
+
 ### Data quality requirements
 
 - Completeness: event_date is non-NULL and parseable for every published row; dates and row counts are profiled against the fixed source window. No requirement is invented to create dates that had no source events.
@@ -167,6 +175,14 @@ Accept this product for a stated source snapshot only when:
 | session_purchase_conversion_rate | SAFE_DIVIDE(purchase_sessions, sessions). |
 
 **Key relationships:** each int_sessions row is one complete (user_pseudo_id, ga_session_id) pair. Device attributes are selected from the deterministic first event record. NULL device dimensions are retained. The first event selection is deterministic; it does not imply device-side sequence where timestamps tie.
+
+### Data ownership
+
+| Role | Assignment | Responsibility |
+|---|---|---|
+| Business owner | PROPOSED ROLE — UNASSIGNED: Ecommerce Analytics Product Owner | Owns business purpose, priority, metric interpretation, intended decisions and consumer acceptance. |
+| Technical owner | PROPOSED ROLE — UNASSIGNED: Analytics Engineering / Warehouse Owner | Owns SQL lineage, mart schema/grain, access, build, validation and technical incident remediation. |
+| Data steward | PROPOSED ROLE — UNASSIGNED: Analytics Data Steward | Owns glossary, field definitions, NULL treatment, quality exceptions and documentation consistency. |
 
 ### Data quality requirements
 
@@ -236,6 +252,14 @@ Accept only when:
 
 **Key relationships:** product_id joins the product dimension to action and canonical-purchase item aggregates. Event-item key is (event_id, item_offset). Product IDs that are NULL/blank are excluded from this mart and should be quantified by data-quality checks.
 
+### Data ownership
+
+| Role | Assignment | Responsibility |
+|---|---|---|
+| Business owner | PROPOSED ROLE — UNASSIGNED: Ecommerce Analytics Product Owner | Owns business purpose, priority, metric interpretation, intended decisions and consumer acceptance. |
+| Technical owner | PROPOSED ROLE — UNASSIGNED: Analytics Engineering / Warehouse Owner | Owns SQL lineage, mart schema/grain, access, build, validation and technical incident remediation. |
+| Data steward | PROPOSED ROLE — UNASSIGNED: Analytics Data Steward | Owns glossary, field definitions, NULL treatment, quality exceptions and documentation consistency. |
+
 ### Data quality requirements
 
 - Completeness: product_id is required; product name, brand and category may be NULL. Missing product IDs are quantified, not replaced.
@@ -303,6 +327,14 @@ Only cohort/activity-month combinations with observed purchase activity are retu
 
 **Key relationships:** customer_id links int_customer_purchases and int_transactions. Cohort and activity month are month-start DATE values. The Power BI model uses separate activity-date and cohort-date dimensions.
 
+### Data ownership
+
+| Role | Assignment | Responsibility |
+|---|---|---|
+| Business owner | PROPOSED ROLE — UNASSIGNED: Ecommerce Analytics Product Owner | Owns business purpose, priority, metric interpretation, intended decisions and consumer acceptance. |
+| Technical owner | PROPOSED ROLE — UNASSIGNED: Analytics Engineering / Warehouse Owner | Owns SQL lineage, mart schema/grain, access, build, validation and technical incident remediation. |
+| Data steward | PROPOSED ROLE — UNASSIGNED: Analytics Data Steward | Owns glossary, field definitions, NULL treatment, quality exceptions and documentation consistency. |
+
 ### Data quality requirements
 
 - Completeness: cohort_month and activity_month are valid month-start dates; customer key is present upstream; cohort output only has positive cohort/retained counts.
@@ -368,6 +400,14 @@ Accept only when:
 | snapshot_date | MAX(event_date) in stg_events for the observed source window. |
 | recency_days | DATE_DIFF(snapshot_date, last_purchase_date, DAY). |
 
+### Data ownership
+
+| Role | Assignment | Responsibility |
+|---|---|---|
+| Business owner | PROPOSED ROLE — UNASSIGNED: Ecommerce Analytics Product Owner | Owns business purpose, priority, metric interpretation, intended decisions and consumer acceptance. |
+| Technical owner | PROPOSED ROLE — UNASSIGNED: Analytics Engineering / Warehouse Owner | Owns SQL lineage, mart schema/grain, access, build, validation and technical incident remediation. |
+| Data steward | PROPOSED ROLE — UNASSIGNED: Analytics Data Steward | Owns glossary, field definitions, NULL treatment, quality exceptions and documentation consistency. |
+
 ### Data quality requirements
 
 - Completeness: customer_id, customer_key_type, snapshot_date, first/last purchase dates, recency and frequency are required. Financial measures may remain NULL.
@@ -432,6 +472,14 @@ Accept only when:
 
 Purchases without a complete session key cannot be assigned to a device segment. They remain eligible for daily/customer measures where their required keys exist. The join is performed after session aggregation to avoid multiplying session counts.
 
+### Data ownership
+
+| Role | Assignment | Responsibility |
+|---|---|---|
+| Business owner | PROPOSED ROLE — UNASSIGNED: Ecommerce Analytics Product Owner | Owns business purpose, priority, metric interpretation, intended decisions and consumer acceptance. |
+| Technical owner | PROPOSED ROLE — UNASSIGNED: Analytics Engineering / Warehouse Owner | Owns SQL lineage, mart schema/grain, access, build, validation and technical incident remediation. |
+| Data steward | PROPOSED ROLE — UNASSIGNED: Analytics Data Steward | Owns glossary, field definitions, NULL treatment, quality exceptions and documentation consistency. |
+
 ### Data quality requirements
 
 - Completeness: all session count fields are non-NULL; device dimensions may be NULL; revenue/AOV may be NULL.
@@ -455,7 +503,7 @@ Accept only when:
 
 ## 4. Proposed funnel segmentation data product — not part of v1.0
 
-<mark>PROPOSED / PENDING IMPLEMENTATION ACCEPTANCE</mark>
+**Status: PROPOSED / PENDING IMPLEMENTATION ACCEPTANCE**
 
 **Proposed product:** mart_funnel_segment_performance  
 **Intended purpose:** add funnel stage reach comparison by event/session date, product category, device category, first-user source and first-user medium.
