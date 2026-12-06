@@ -1,7 +1,7 @@
 -- Grain: one row per GA4 event_date.
 -- Event counts use event date; sessions use their first observed event date;
 -- canonical transaction revenue/counts use purchase date.
-CREATE OR REPLACE TABLE \`YOUR_GCP_PROJECT.commerceiq_marts.mart_daily_kpis\`
+CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_marts.mart_daily_kpis`
 OPTIONS(description = 'Daily event, user, session, funnel reach, transaction, and gross purchase revenue KPIs.') AS
 WITH event_daily AS (
   SELECT
@@ -12,7 +12,7 @@ WITH event_daily AS (
     COUNTIF(event_name = 'add_to_cart') AS add_to_cart_events,
     COUNTIF(event_name = 'begin_checkout') AS checkout_events,
     COUNTIF(event_name = 'purchase') AS purchase_events
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
   WHERE event_date IS NOT NULL
   GROUP BY event_date
 ),
@@ -24,7 +24,7 @@ session_daily AS (
     COUNTIF(has_add_to_cart) AS add_to_cart_sessions,
     COUNTIF(has_begin_checkout) AS checkout_sessions,
     COUNTIF(has_purchase) AS purchase_sessions
-  FROM \`YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions`
   WHERE session_date IS NOT NULL
   GROUP BY event_date
 ),
@@ -38,7 +38,7 @@ transaction_daily AS (
       SUM(transaction_revenue_usd),
       CAST(COUNTIF(transaction_revenue_usd IS NOT NULL) AS NUMERIC)
     ) AS average_order_value_usd
-  FROM \`YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions`
   WHERE purchase_date IS NOT NULL
   GROUP BY event_date
 )
