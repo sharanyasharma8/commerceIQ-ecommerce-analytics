@@ -1,44 +1,47 @@
-# Investigation 1 — Product engagement versus add-to-cart conversion
+# Investigation 1 — Product engagement versus add-to-cart activity
 
-**Status: Awaiting authoritative SQL output**
+**Status: Awaiting BigQuery execution**
 
-**Execution status:** Not run against historical business data. The target repository was empty at implementation time and no Account 1 product-performance view or metric contract was available. No numerical finding is asserted here.
+**Execution status:** The report code is implemented against Account 1's v1.0 `mart_product_performance` contract. No BigQuery result extract or authenticated query run was available for this submission, so this report contains no measured business findings.
 
 ## Business question
 
-Do products with greater product-view engagement also exhibit stronger add-to-cart conversion, and which products warrant further review?
+Do products with more item-level product-view engagement also show more add-to-cart activity, and which products warrant review?
 
 ## Initial observation
 
-Pending execution against the curated `product_performance` output. No fixture values are represented as business observations.
+Pending execution against the curated product mart. No synthetic fixture values are represented as GA4 findings.
 
 ## Hypothesis
 
-Product-view engagement is positively associated with product-level add-to-cart rate. The analysis is descriptive and cannot establish causality.
+Products with greater product-view item-event volume tend to show greater add-to-cart item-event volume. This is a descriptive relationship, not a causal effect.
 
-## Data required
+## Data used
 
-The authoritative SQL output must provide product identifier/name, category, price band where available, product-view users and SQL-defined add-to-cart rate. The SQL data contract remains the authority for all KPI definitions and denominators.
+Account 1 `mart_product_performance`: `product_id`, `product_name`, `category`, `product_view_events`, `add_to_cart_events`, `product_view_users`, and `buyer_users`, plus available product revenue/units fields.
 
 ## Analytical method
 
-1. Rank products using the SQL-provided add-to-cart rate.
-2. Estimate Spearman rank association between product views and that rate.
-3. Screen unusual product-level rates with a median-absolute-deviation rule.
-4. Compare category and price-band distributions with product counts and exposure volumes.
+1. Rank products by source `add_to_cart_events` and inspect `product_view_events`.
+2. Calculate Spearman rank association between those source counts.
+3. Screen unusual add-to-cart event counts with a median-absolute-deviation rule.
+4. Summarise category counts; include price bands only if a later contract version explicitly supplies them.
 
 ## Numerical results
 
-**Not available.** No source-backed product-level extract was present. Results will be populated by `scripts/run_investigations.py` when authoritative output files are supplied.
-
-## Appropriate tables
-
-The executable report will include the top product rows, category/price-band summary and robust outlier screen.
+**Pending BigQuery execution.** The executable report writes the association, top product table, category comparison and outlier table from the supplied view.
 
 ## Data-quality caveats
 
-Check product-level denominators, sparse exposures, stock availability, pricing changes, traffic source and category mix. Aggregate associations are not causal and can be confounded by the mix of products and visitors.
+- The v1.0 product mart has item-row event counts and distinct user counts, but **does not publish a product-level add-to-cart conversion rate**. Python does not construct a rate using unlike or assumed denominators.
+- Product views and add-to-cart actions are item rows, not unique sessions.
+- The v1.0 mart does not publish a price-band dimension; price-band comparisons are therefore unavailable without an announced SQL contract extension.
+- Product inventory, pricing, traffic intent and category mix can confound volume associations.
 
-## Business interpretation and practical recommendation
+## Business interpretation
 
-Pending source-backed results. Once executed, use high-exposure/low-conversion products as diagnostic candidates, inspect stock, price, variants and page context, and validate intervention ideas with a separately randomised experiment.
+The count relationship can identify diagnostic candidates, but it is not a probability of carting or a conversion lift. It cannot support a causal claim.
+
+## Practical recommendation
+
+Use the source counts and exposure context to identify high-engagement products with unusually low cart activity. Review stock, variants, price and traffic composition. Request a denominator-aligned SQL product conversion KPI before using conversion-rate claims.
