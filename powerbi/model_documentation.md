@@ -3,7 +3,7 @@
 
 ## Purpose and source boundary
 
-The semantic model is a reporting layer over the approved BigQuery mart contract v1.0 in docs/data_contract.md. It imports six curated marts from commerceiq_marts; it does not read the raw GA4 event export.
+The semantic model imports the six frozen v1.0 marts and the additive v1.1 mart_funnel_segment_performance from commerceiq_marts. It does not read the raw GA4 event export. The original six mart names, columns, types and grains remain unchanged.
 
 The Power BI model uses Import mode. Source fields are mapped to readable display names. Explicit measures are used for report KPIs, and implicit measures are discouraged.
 
@@ -20,7 +20,7 @@ The six BigQuery marts publish `NUMERIC` measures. Their Power Query steps use `
 | Product Performance | mart_product_performance | One row per non-null product_id | Full-window snapshot |
 | Customer Cohorts | mart_customer_cohorts | Cohort month × activity month | Activity month related to Date; cohort month related to Cohort Date |
 | Customer RFM | mart_customer_rfm | One row per identified customer key | Full-window snapshot |
-| Device Performance | mart_device_performance | Device category × OS × browser | Full-window snapshot |
+| Device Performance | mart_device_performance | Device category × OS × browser | Full-window snapshot |\n| Funnel Segment Performance | mart_funnel_segment_performance | Event date × primary product category × device category × first-user source × first-user medium | Date-filtered session-category pairs; category totals are non-additive |
 | Date | Generated calendar | One row per contiguous calendar date, bounded by Daily KPIs | Filters dated marts |
 | Cohort Date | Generated role-playing calendar | One row per calendar date, same calendar window | Filters cohort month |
 
@@ -33,9 +33,20 @@ All relationships are one-to-many, single-direction from the date table to the m
 | Date[Date] | Daily KPIs[Event Date] | Daily KPI date filtering |
 | Date[Date] | Funnel[Event Date] | Funnel date filtering |
 | Date[Date] | Customer Cohorts[Activity Month] | Select retained purchase activity month |
-| Cohort Date[Date] | Customer Cohorts[Cohort Month] | Select first-purchase cohort |
+| Cohort Date[Date] | Customer Cohorts[Cohort Month] | Select first-purchase cohort |\n| Date[Date] | Funnel Segment Performance[Event Date] | Select funnel segment date |
 
 The two date dimensions intentionally role-play the activity and cohort date axes. Product Performance, Customer RFM and Device Performance are un-related full-window snapshots because their contract does not include an event date at the relevant grain. They are not made artificially date-aware.
+
+
+## Funnel segment extension v1.1
+
+The additive segment table is separate from the frozen v1.0 marts. It is loaded from `mart_funnel_segment_performance` using the existing billing project, data project and dataset parameters.
+
+Its grain is event date, primary product category, device category, GA4 first-user source and GA4 first-user medium. The session count is stored as session-category pairs. A session may appear under more than one product category, so category totals are not unique sessions and must not be presented as additive unique-session totals.
+
+The model uses the display labels `Session-Category Pairs`, `Product View Pairs`, `Add to Cart Pairs`, `Checkout Pairs` and `Purchase Pairs`. The four reach measures are calculated from these aggregated pair counts with DIVIDE. Undefined denominators remain blank. Category and first-user source appear together in the detail table. Device and first-user medium are available as slicers.
+
+`First User Source` and `First User Medium` identify GA4 first-user acquisition fields. They are not session-attributed source or medium. The model does not claim session attribution where the source data does not provide it.
 
 ## Measures
 

@@ -2,14 +2,14 @@
 
 ## Curated source
 
-The semantic model reads exactly these six tables from the `commerceiq_marts` dataset:
+The semantic model imports the six frozen v1.0 tables and the additive v1.1 funnel-segmentation table from `commerceiq_marts`:
 
 - `mart_daily_kpis`
 - `mart_funnel_performance`
 - `mart_product_performance`
 - `mart_customer_cohorts`
 - `mart_customer_rfm`
-- `mart_device_performance`
+- `mart_device_performance`\n- `mart_funnel_segment_performance` (additive v1.1 extension)
 
 It does not connect directly to raw GA4 events, staging tables or intermediate models.
 
@@ -31,14 +31,14 @@ The semantic model is preconfigured for the existing Google Cloud project:
 | `pDataProjectId` | `commerceiq-ecommerce-analytics` |
 | `pMartsDataset` | `commerceiq_marts` |
 
-In Transform data → Edit parameters, confirm these values. The billing project is used to create BigQuery query jobs. The data project contains the six curated tables. They are the same project in the current setup. The raw source project `bigquery-public-data` is used by the SQL transformations and is not the destination project for the marts.
+In Transform data → Edit parameters, confirm these values. The billing project is used to create BigQuery query jobs. The data project contains the seven imported mart tables. They are the same project in the current setup. The raw source project `bigquery-public-data` is used by the SQL transformations and is not the destination project for the marts.
 
 ## Authentication and permissions
 
 1. Select **Get data → Google BigQuery**.
 2. Sign in with Google OAuth or an approved organization-managed service identity.
 3. Confirm the query project is `commerceiq-ecommerce-analytics`.
-4. Confirm the signed-in identity can create BigQuery query jobs and read all six tables in `commerceiq_marts`.
+4. Confirm the signed-in identity can create BigQuery query jobs and read all seven tables in `commerceiq_marts`.
 5. If the connector reports a permission error, check project-level job permissions and dataset-level table access.
 
 Do not place passwords, access tokens or credential files in the repository.
@@ -62,7 +62,7 @@ Microsoft connector documentation: https://learn.microsoft.com/power-query/conne
 
 - Daily KPIs and Funnel are filtered by the event-date dimension.
 - Customer Cohorts is filtered by activity date and by the separate cohort-date dimension.
-- Product Performance, Customer RFM and Device Performance are full-window snapshots. They are not related to the event-date slicer.
+- Product Performance, Customer RFM and Device Performance are full-window snapshots. They are not related to the event-date slicer. Funnel Segment Performance is date-filtered through the Date dimension and is counted as session-category pairs, not unique sessions across categories.
 - Mean Daily AOV is an unweighted mean of daily AOV values. The daily mart does not expose the non-null-revenue transaction denominator needed for a correctly weighted period AOV.
 - Funnel conversion is calculated from aggregated purchase-session and identified-session counts.
 - Buyer-to-viewer user ratio is descriptive, shown only for one product ID, and is not a conversion probability.
