@@ -1,6 +1,12 @@
 # Round 2 — real-data execution blocker
 
-**Status: the Python integration is implemented and aligned to Account 1's frozen contract; live source execution is blocked on authenticated BigQuery access and target-project setup.**
+**Status as of 2026-12-06:** The Python integration is implemented and aligned to Account 1's frozen contract. The user has created the GCP Sandbox project `commerceiq-ecommerce-analytics`, materialised all six marts successfully (16-statement build: three datasets plus 13 tables), and run the combined validation batch to SQL completion. The individual validation output rows still need review. Account 2's remaining blocker is now the **actual Python analysis/weekly-report run against those materialised marts**, not SQL table creation.
+
+## Current project execution state
+
+The successful user-run BigQuery build clears the previous destination-project/materialisation blocker. The canonical tables now live under `commerceiq-ecommerce-analytics.commerceiq_marts`. The validation batch also completed with green statement execution checks; this proves the test SQL executed, but not that all returned data-quality statuses are PASS. Account 1 is recording that evidence separately.
+
+Account 2's Python CI remains green (45 tests each on Python 3.10, 3.11 and 3.12, plus compile and fixture-backed CLI checks). These tests are not source-backed GA4 analysis. Account 2 still needs to run the three investigations and seven-day report against the actual six marts and preserve generated outputs.
 
 ## What was verified
 
@@ -31,16 +37,17 @@ The final Account 1 product mart names its action columns `product_view_item_row
 
 Therefore no BigQuery job can be launched from this execution environment, and no source-backed GA4 metrics can be produced or reconciled here. The three investigation files remain explicitly marked as awaiting source execution. The local fixtures are synthetic test data only.
 
-## Exact steps required to finish live execution
+## Exact steps required to finish live Python execution
 
-1. Use a GCP project with the BigQuery API enabled. The source dataset is public; no copy of the raw GA4 source is required. Set `BIGQUERY_PROJECT` to this project ID because it owns the destination datasets/tables.
-2. Authenticate in an environment that has ADC, for example with `gcloud auth application-default login`. To build the marts, the identity needs BigQuery Job User on the project and permission to create/replace tables in `commerceiq_staging`, `commerceiq_intermediate`, and `commerceiq_marts` (for example, BigQuery Data Editor on those destination datasets). To run the Python reader later, it needs BigQuery Job User and Data Viewer access to `commerceiq_marts`.
-3. Execute Account 1's SQL in the order in `work/account-1-sql-foundation/docs/sql_execution.md`: setup; profiling/schema gate; staging; intermediate models; six files in `sql/30_marts/`; then the SQL quality/reconciliation suite in `sql/90_tests/`. Keep the source date filter and do not skip the schema gate.
-4. In the same authenticated environment, install the Python extras and run the investigations and weekly report.
+1. Use the existing GCP Sandbox project `commerceiq-ecommerce-analytics`; the destination tables are already materialised in `commerceiq_marts`. The raw source remains the public dataset `bigquery-public-data.ga4_obfuscated_sample_ecommerce`.
+2. Run the Python commands in an environment with Google Application Default Credentials (ADC), for example after `gcloud auth application-default login`. The identity needs BigQuery Job User on project `commerceiq-ecommerce-analytics` and BigQuery Data Viewer access to its `commerceiq_marts` dataset. No source-table write permissions are needed for the Python reader.
+3. The user has already executed Account 1's `sql/99_build_all.sql` build and `sql/98_validate_all.sql` validation batch in BigQuery Studio. Do not rerun the build as part of Account 2's task. Review Account 1's output-status evidence before using the marts for final claims.
+4. In the same authenticated environment, install the Python extras and run all three investigations and the seven-day report using the actual materialised marts. Save the generated report outputs and the execution evidence in the repository.
+
 
 ```bash
 pip install -e ".[bigquery]"
-export BIGQUERY_PROJECT="your-gcp-project"
+export BIGQUERY_PROJECT="commerceiq-ecommerce-analytics"
 gcloud auth application-default login
 
 python scripts/run_investigations.py \
@@ -56,7 +63,7 @@ python -m commerceiq.reporting.weekly_report \
 ```
 
 On Windows PowerShell, set the project with
-`$env:BIGQUERY_PROJECT = "your-gcp-project"`.
+`$env:BIGQUERY_PROJECT = "commerceiq-ecommerce-analytics"`.
 
 ### Local-extract alternative
 
