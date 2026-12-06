@@ -187,7 +187,10 @@ def main() -> int:
         semantic_model_types = {
             "DATE": "dateTime",
             "INT64": "int64",
-            "NUMERIC": "decimal",
+            # M type number maps to the Power BI Decimal Number (double)
+            # storage type. Do not coerce it to Fixed Decimal (decimal),
+            # which has a different precision/scale contract.
+            "NUMERIC": "double",
             "STRING": "string",
         }
         actual_m_types = {
