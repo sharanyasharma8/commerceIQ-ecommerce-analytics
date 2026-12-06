@@ -9,11 +9,11 @@ Numeric financial values are USD. Blank values are intentional where the source 
 
 ## Executive Overview
 
-Choose an event-date range to review daily purchase revenue and canonical transaction trends. Average Daily AOV and Average Daily Purchase Conversion are unweighted means of the daily values in the selected date range. Purchasing Customers is a full observed-window customer snapshot. Product category revenue is item-level and device metrics are full-window snapshots; neither is filtered by the event-date slicer.
+Choose an event-date range to review daily purchase revenue and canonical transaction trends. Mean Daily AOV is the unweighted mean of daily AOV values; it is not a weighted period AOV because the daily mart does not publish the qualifying non-null-revenue transaction count. Identified Sessions and Session Purchase Conversion use the Funnel mart; conversion is calculated as the sum of purchase sessions divided by the sum of identified sessions for the selected date range. Purchasing Customers is a full observed-window customer snapshot. Product category revenue is item-level and device metrics are full-window snapshots; neither is filtered by the event-date slicer.
 
 ## Product Analytics
 
-Select a category and/or brand to narrow the product ranking and product detail table. Review product-view item rows, add-to-cart item rows, purchased item rows, units and per-product buyer/viewer user ratios to identify engagement that does not translate into purchased product items. The ratio is a product-level user measure, not a product purchase-event rate. Product mart values describe the whole observed data window. No price-band analysis is displayed because price is not in the agreed mart schema.
+Select a category and/or brand to narrow the product ranking and product detail table. Review product-view item rows, add-to-cart item rows, purchased item rows, units and the per-product buyer/viewer user ratio to identify engagement that does not translate into purchased product items. The detail table includes Product ID and is the exact product grain. The ratio returns blank outside a single Product ID context to avoid adding distinct-user counts across products. It is a product-level user measure, not a product purchase-event rate. Product mart values describe the whole observed data window. No price-band analysis is displayed because price is not in the agreed mart schema.
 
 ## Customer Intelligence
 
@@ -28,6 +28,8 @@ Use the event-date range and device category to inspect four session-reach serie
 ## Metric cautions
 
 - Daily Purchasers is a distinct count per date. Summing it over dates would produce purchaser-days, not unique customers.
-- Average Daily AOV is an average of daily AOV values. The mart does not expose a count of non-null-revenue transactions, so exact multi-day revenue / qualifying-transaction AOV cannot be reconstructed.
+- Mean Daily AOV is the unweighted average of daily AOV values. The mart does not expose a count of non-null-revenue transactions, so exact multi-day revenue / qualifying-transaction AOV cannot be reconstructed.
+- Executive Session Purchase Conversion is recomputed from aggregated Funnel purchase-session and identified-session counts; it is not the average of precomputed daily percentages.
+- Product-user conversion is only valid at single Product ID grain; the measure blanks multi-product/category totals.
 - Category product revenue comes from item revenue; daily and device revenue come from transaction event revenue.
 - The device mart is a full-window snapshot and does not inherit page date filters.
