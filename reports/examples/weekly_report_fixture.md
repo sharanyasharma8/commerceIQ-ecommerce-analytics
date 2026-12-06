@@ -1,69 +1,65 @@
 # Weekly commerce performance report
 
-**Data label:** SYNTHETIC FIXTURES — demonstration only; not historical GA4 data  
-**Reporting period:** 2026-11-30 to 2026-12-06 (7 calendar days)  
-**Comparison period:** 2026-11-23 to 2026-11-29  
+**Data label:** SYNTHETIC FIXTURES — demonstration only; not measured Google Merchandise Store results  
+**Reporting period:** 2021-01-25 to 2021-01-31 (7 calendar days)  
+**Comparison period:** 2021-01-18 to 2021-01-24  
 **Days with data in period:** 7 of 7
 
 ## Executive summary
 
-- **Revenue:** 74,800.00
-- **Transactions:** 859
-- **Average order value (SQL daily AOV, transaction-weighted):** 87.08
-- **Average daily active customers (SQL metric):** 470.4
+- **Gross revenue (USD):** 96,100.00
+- **Distinct transactions:** 778
+- **Mean daily SQL average order value (USD):** 123.44
+- **Mean daily active users (SQL metric):** 4,728.6
+- **Mean daily purchasers (SQL metric):** 106.3
 
 ## Period-over-period performance
 
-- **Revenue:** +16.0%
-- **Transactions:** +11.1%
-- **AOV:** +4.4%
-- **Average daily active customers:** +13.3%
+- **Gross revenue:** +46.7%
+- **Distinct transactions:** +44.1%
+- **Mean daily SQL AOV:** +1.8%
+- **Mean daily active users:** +16.8%
 
 ## Product and category observations
 
-The highest median SQL add-to-cart rate among categories shown is Footwear (22.9%; 2 products).
+Footwear has the highest median product-level add-to-cart event count (220.5 across 2 products).
 
-| category    |   count |   median |
-|:------------|--------:|---------:|
-| Footwear    |       2 |    0.229 |
-| Accessories |       2 |    0.190 |
-| Apparel     |       2 |    0.120 |
-| Home        |       2 |    0.110 |
+| category    |   products |   median_product_view_events |   median_add_to_cart_events |
+|:------------|-----------:|-----------------------------:|----------------------------:|
+| Footwear    |          2 |                       980.00 |                      220.50 |
+| Apparel     |          2 |                      1115.00 |                      154.50 |
+| Accessories |          2 |                       575.00 |                      107.50 |
+| Home        |          2 |                       800.00 |                       88.00 |
+
+The v1.0 product mart publishes item-row event counts and distinct user counts, but no product-level add-to-cart rate or price band. Absolute add-to-cart event counts are not a conversion probability; no product conversion rate or price band is inferred in Python.
 
 ## Funnel and device performance
 
-The highest mean across supplied device-stage rates is desktop (36.1%); the lowest is tablet (31.2%). This is descriptive across the supplied stages, not a stage-adjusted device effect.
+For the median daily view-to-cart SQL rate, desktop is highest (24.1%) and tablet is lowest (14.3%).
 
-| device_category   | stage          |   stage_conversion_rate |
-|:------------------|:---------------|------------------------:|
-| mobile            | product_view   |                   1.000 |
-| mobile            | add_to_cart    |                   0.158 |
-| mobile            | begin_checkout |                   0.082 |
-| mobile            | purchase       |                   0.051 |
-| desktop           | product_view   |                   1.000 |
-| desktop           | add_to_cart    |                   0.210 |
-| desktop           | begin_checkout |                   0.133 |
-| desktop           | purchase       |                   0.101 |
-| tablet            | product_view   |                   1.000 |
-| tablet            | add_to_cart    |                   0.140 |
-| tablet            | begin_checkout |                   0.070 |
-| tablet            | purchase       |                   0.040 |
+| device_category   |   view_to_cart_rate |   cart_to_checkout_rate |   checkout_to_purchase_rate |   session_purchase_conversion_rate |
+|:------------------|--------------------:|------------------------:|----------------------------:|-----------------------------------:|
+| desktop           |               0.241 |                   0.744 |                       0.740 |                              0.108 |
+| mobile            |               0.174 |                   0.584 |                       0.616 |                              0.047 |
+| tablet            |               0.143 |                   0.584 |                       0.553 |                              0.034 |
+
+Rates above are median daily values from the SQL mart; they are not a re-aggregation of the weekly denominator counts.
 
 ## Customer activity
 
-The supplied customer snapshot contains 10 rows; median SQL purchase frequency is 2.00 and median SQL recency is 20 days. These are snapshot summaries, not necessarily customers active only in this week.
+The supplied RFM snapshot contains 10 customers; 6 have more than one observed transaction. Median observed frequency is 2.00, median recency is 20 days, and median observed monetary value is USD 152.50. These are sample-window RFM values, not lifetime or weekly-active customer counts.
 
 ## Important findings and recommendations
 
-1. Review category-level differences alongside product exposure volume; a high rate on low engagement may not represent the largest commercial opportunity.
-2. Inspect stage-level device rates before changing the mobile or desktop journey. The descriptive device average above is not a causal estimate.
-3. Use cohort retention and repeat-customer outputs to distinguish acquisition volume from sustained customer activity; do not infer lifetime value from observed-period spend.
+1. Use product event volumes alongside exposure and stock context; absolute add-to-cart event counts are not conversion probabilities.
+2. Locate device-stage differences using the SQL-provided funnel transition rates, then inspect the affected journey and denominator coverage.
+3. Compare cohort retention at equivalent cohort ages and use RFM recency/frequency as observed-window descriptors, not lifetime value or predicted propensity.
 
 ## Data limitations
 
-- This report is only as current as the supplied static analytical outputs. It does not trigger a scheduled refresh or fetch new transactions.
-- Product, funnel and customer sections are omitted or limited when their corresponding curated outputs are not supplied.
-- AOV is an aggregation of the SQL-provided daily AOV values weighted by daily SQL transaction counts; the canonical KPI formula remains owned by the SQL data contract.
-- The prior-period comparison is shown only when matching source observations exist. Missing dates are not imputed.
-- Customer rows may represent a historical snapshot; the report does not claim that every listed customer purchased in this reporting week.
-- Replace the example field mappings with Account 1's authoritative SQL contract before interpreting business results.
+- This report uses supplied static analytical outputs; it does not trigger a scheduled refresh or fetch new transactions.
+- Account 1's v1.0 contract defines the six marts and their grains in `docs/data_contract.md`. All source rates are passed through from SQL.
+- Period AOV is not recalculated: the daily mart does not publish the count of transactions with non-null revenue needed to construct a valid weekly weighted AOV. The mean daily SQL AOV is shown instead.
+- NULL revenue/AOV values are preserved and may reduce the number of days included in averages.
+- Customer RFM metrics are limited to the source observation window and should not be interpreted as lifetime behaviour.
+- Any comparison is only valid when the required source dates and dimensions are present; missing dates are not imputed.
