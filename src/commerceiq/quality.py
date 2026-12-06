@@ -111,13 +111,23 @@ def validate_rate_matches_counts(
     rate: str,
     frame_name: str = "input",
     tolerance: float = 0.0002,
+    max_rate: float | None = None,
 ) -> None:
-    """Check a SQL-published rate against its documented counts without changing it."""
+    """Check a SQL-published ratio against its counts without changing the source value.
+
+    Stage-reach ratios may exceed one because the stage session sets are not
+    guaranteed to be nested. Set max_rate=1 only for a true subset measure.
+    """
     if not np.isfinite(tolerance) or tolerance < 0:
         raise ValueError("Rate reconciliation tolerance must be finite and non-negative")
+    if max_rate is not None and (
+        not np.isfinite(max_rate) or max_rate < 0
+    ):
+        raise ValueError("max_rate must be finite and non-negative when supplied")
+
     require_non_null(frame, [numerator, denominator], frame_name)
     require_non_negative(frame, [numerator, denominator], frame_name)
-    validate_rate(frame, rate, frame_name, allow_null=True)
+    require_finite_numeric(frame, [rate], frame_name, allow_null=True)
 
     numerator_values = pd.to_numeric(frame[numerator], errors="coerce")
     denominator_values = pd.to_numeric(frame[denominator], errors="coerce")
@@ -127,9 +137,13 @@ def validate_rate_matches_counts(
     difference = (source_rates - expected_rates).abs()
 
     mismatches = (
-        (has_denominator & (source_rates.isna() | (difference > tolerance)))
+        (source_rates.notna() & (source_rates < 0))
+        | (has_denominator & (source_rates.isna() | (difference > tolerance)))
         | (~has_denominator & source_rates.notna())
+        | ((~has_denominator) & (numerator_values > 0))
     )
+    if max_rate is not None:
+        mismatches = mismatches | (has_denominator & (expected_rates > max_rate))
     if mismatches.any():
         raise ValueError(
             f"{frame_name}.{rate} does not reconcile with {numerator}/{denominator} "
