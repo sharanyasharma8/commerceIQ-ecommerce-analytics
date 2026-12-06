@@ -138,14 +138,13 @@ def build_weekly_report(
     if window_days != 7:
         raise ValueError("The reporting window is fixed at seven calendar days")
     require_nonempty(daily_kpis, "mart_daily_kpis")
-    c = contract or MetricContract(views={}, columns=DEFAULT_COLUMNS)
-    col = lambda key: _field(c, key)
-    date_col = col("event_date")
-    revenue_col = col("revenue")
-    transactions_col = col("transactions")
-    aov_col = col("aov")
-    active_col = col("active_users")
-    purchasers_col = col("purchasers")
+    metric_contract = contract or MetricContract(views={}, columns=DEFAULT_COLUMNS)
+    date_col = _field(metric_contract, "event_date")
+    revenue_col = _field(metric_contract, "revenue")
+    transactions_col = _field(metric_contract, "transactions")
+    aov_col = _field(metric_contract, "aov")
+    active_col = _field(metric_contract, "active_users")
+    purchasers_col = _field(metric_contract, "purchasers")
 
     required = [
         date_col, revenue_col, transactions_col, aov_col, active_col, purchasers_col
@@ -204,7 +203,7 @@ def build_weekly_report(
                 "median_add_to_cart_item_rows", ascending=False
             ).iloc[0]
             product_observation = (
-                f"Across the full observation window in the product mart, {strongest[col('category')]} "
+                f"Across the full observation window in the product mart, {strongest[_field(metric_contract, "category")]} "
                 f"has the highest category median add-to-cart item-row count "
                 f"({strongest['median_add_to_cart_item_rows']:.1f} per product; "
                 f"{int(strongest['product_count'])} products). This is not a weekly rate."
@@ -219,7 +218,7 @@ def build_weekly_report(
         funnel_observation = "No funnel observations are available because the supplied mart is empty."
     funnel_rows = pd.DataFrame()
     if funnel_performance is not None and not funnel_performance.empty:
-        funnel_date = col("event_date")
+        funnel_date = _field(metric_contract, "event_date")
         require_columns(funnel_performance, [funnel_date], "mart_funnel_performance")
         validate_date_column(funnel_performance, funnel_date, "mart_funnel_performance")
         funnel_dates = pd.to_datetime(funnel_performance[funnel_date], errors="raise").dt.normalize()
@@ -246,9 +245,9 @@ def build_weekly_report(
             )
             # The analysis helper expects the canonical date/dimension/rate/count names.
             rename = {
-                col("event_date"): "event_date",
-                col("device_category"): "device_category",
-                col("sessions"): "sessions",
+                _field(metric_contract, "event_date"): "event_date",
+                _field(metric_contract, "device_category"): "device_category",
+                _field(metric_contract, "sessions"): "sessions",
             }
             funnel_rows = funnel_rows.rename(
                 columns={source: target for source, target in rename.items() if source != target}
@@ -275,10 +274,10 @@ def build_weekly_report(
     if customer_rfm is not None and customer_rfm.empty:
         customer_line = "mart_customer_rfm returned zero rows for the supplied extract."
     if customer_rfm is not None and not customer_rfm.empty:
-        customer_id_col = col("customer_id")
-        frequency_col = col("frequency_transactions")
-        recency_col = col("recency_days")
-        monetary_col = col("monetary_value_usd")
+        customer_id_col = _field(metric_contract, "customer_id")
+        frequency_col = _field(metric_contract, "frequency_transactions")
+        recency_col = _field(metric_contract, "recency_days")
+        monetary_col = _field(metric_contract, "monetary_value_usd")
         require_columns(
             customer_rfm,
             [customer_id_col, frequency_col, recency_col, monetary_col],
@@ -288,7 +287,7 @@ def build_weekly_report(
             customer_rfm, [customer_id_col, frequency_col, recency_col], "mart_customer_rfm"
         )
         require_unique(customer_rfm, [customer_id_col], "mart_customer_rfm")
-        snapshot_col = col("snapshot_date")
+        snapshot_col = _field(metric_contract, "snapshot_date")
         snapshot = customer_rfm.copy()
         if snapshot_col in snapshot.columns:
             validate_date_column(snapshot, snapshot_col, "mart_customer_rfm")
