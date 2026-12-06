@@ -25,44 +25,64 @@ def load(name):
     return pd.read_csv(ROOT / f"tests/fixtures/{name}.csv")
 
 
-def test_product_view_and_add_to_cart_event_association_uses_source_counts():
-    frame = load("product_performance")
-    result = product_engagement_vs_conversion(frame)
+def test_product_activity_uses_published_counts_and_diagnostic_shortlist():
+    result = product_engagement_vs_conversion(load("product_performance"))
     assert result["n_products"] == 8
     assert result["spearman_r"] is not None
-    assert result["products"].iloc[0]["product_id"] == "P002"
+    assert result["products"].iloc[0]["product_id"] == "P001"
     assert result["conversion_rate_available"] is False
+    assert result["price_band_available"] is False
     assert "add_to_cart_events" in result["products"].columns
+    assert "buyer_users" in result["products"].columns
+    assert set(result["high_engagement_lower_buyer_count"]["product_id"]) == {"P003"}
 
 
-def test_category_summary_does_not_invent_missing_price_band():
-    frame = load("product_performance")
-    summary = category_price_band_comparison(frame)
-    assert {"category", "product_count", "median_add_to_cart_events"}.issubset(summary.columns)
+def test_category_summary_uses_purchase_fields_and_does_not_invent_price_band():
+    summary = category_price_band_comparison(load("product_performance"))
+    assert {
+        "category", "product_count", "median_add_to_cart_events",
+        "median_purchase_events", "median_buyer_users",
+    }.issubset(summary.columns)
     assert "price_band" not in summary.columns
-    outliers = product_rate_outliers(frame)
+    outliers = product_rate_outliers(load("product_performance"))
     assert list(outliers["product_id"]) == ["P002"]
 
 
-def test_funnel_stage_comparison_preserves_sql_rates():
+def test_funnel_stage_comparison_preserves_sql_rates_and_all_stages():
     result = funnel_stage_comparison(load("funnel_performance"))
     assert set(result["stage_metric"]) == {
-        "view_to_cart_rate", "cart_to_checkout_rate", "checkout_to_purchase_rate",
+        "view_to_cart_rate",
+        "cart_to_checkout_rate",
+        "checkout_to_purchase_rate",
         "session_purchase_conversion_rate",
     }
     assert result.iloc[0]["sql_stage_rate"] == 0.1714
 
 
-def test_device_funnel_comparison_uses_median_sql_rates():
+def test_device_funnel_summary_includes_source_rows_and_session_context():
     result = device_funnel_comparison(load("funnel_performance"))
     assert set(result["device_category"]) == {"mobile", "desktop", "tablet"}
     assert "view_to_cart_rate" in result.columns
+    assert result.set_index("device_category").loc["mobile", "source_rows"] == 2
+    assert result.set_index("device_category").loc["mobile", "source_sessions"] == 5700
 
 
-def test_cohort_retention_summary_uses_contract_columns_and_orders_periods():
+def test_cohort_retention_summary_uses_source_rates_and_orders_periods():
     result = cohort_retention_summary(load("customer_cohorts"))
     assert list(result["months_since_first_purchase"].head(3)) == [0, 1, 2]
     assert result.iloc[0]["retention_rate"] == 1.0
+    assert result.iloc[1]["retention_rate"] == 0.42
+
+
+def test_cohort_retention_rejects_duplicate_grain_and_invalid_counts():
+    cohorts = load("customer_cohorts")
+    duplicate = pd.concat([cohorts, cohorts.iloc[[0]]], ignore_index=True)
+    with pytest.raises(ValueError, match="duplicate"):
+        cohort_retention_summary(duplicate)
+    invalid = cohorts.copy()
+    invalid.loc[0, "retained_customers"] = 101
+    with pytest.raises(ValueError, match="cannot exceed"):
+        cohort_retention_summary(invalid)
 
 
 def test_customer_metrics_repeat_purchase_and_rule_based_segmentation():
@@ -71,6 +91,7 @@ def test_customer_metrics_repeat_purchase_and_rule_based_segmentation():
     assert metrics.iloc[0]["customer_id"] == "C006"
     repeat = repeat_purchase_summary(customers)
     assert repeat["customers"].sum() == len(customers)
+    assert {"median_recency_days", "median_observed_monetary_value_usd"}.issubset(repeat.columns)
     segments = customer_segment_comparison(customers)
     assert {"single", "repeat", "frequent"}.issubset(set(segments["frequency_band"].astype(str)))
 
@@ -79,6 +100,10 @@ def test_product_counts_reject_null_or_non_numeric_rows_instead_of_dropping_them
     products = load("product_performance")
     products.loc[0, "product_view_events"] = None
     with pytest.raises(ValueError, match="null values"):
+        product_engagement_vs_conversion(products)
+    products = load("product_performance")
+    products.loc[0, "add_to_cart_events"] = "not-a-count"
+    with pytest.raises(ValueError, match="numeric"):
         product_engagement_vs_conversion(products)
 
 
