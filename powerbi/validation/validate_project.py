@@ -198,6 +198,7 @@ def main() -> int:
             )
             expression = item["text"][start:start + following.start()] if following else item["text"][start:]
             expression = re.sub(r"'[^']+'\[[^\]]+\]", "", expression)
+            expression = re.sub(r"\b[A-Za-z_][A-Za-z0-9_]*\[[^\]]+\]", "", expression)
             for reference in re.findall(r"\[([^\]]+)\]", expression):
                 check(reference in all_measures,
                       f"{table_name}.{measure_match.group(1)} references missing measure [{reference}].")
