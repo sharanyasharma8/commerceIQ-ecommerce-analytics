@@ -41,7 +41,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Repeat Purchase Rate'"
+                "Value": "'Repeat Purchase Rate (observed-window)'"
               }
             }
           },

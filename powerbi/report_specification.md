@@ -17,13 +17,13 @@ Interpretation boundaries: The date slicer filters Daily KPIs. Category/product 
 
 Slicers: Product category and brand.
 
-Visuals: Product-view ranking by product; category item-revenue comparison; product detail table with product views, add-to-cart item activity, product-user conversion, item revenue and units sold.
+Visuals: Product-view ranking by product; category item-revenue comparison; product detail table with product views, add-to-cart item rows, purchased item rows, product-user conversion, item revenue and units sold.
 
 Interpretation boundaries: Product performance is an observed-window snapshot; it has no event-date column. The mart contract has no item price or unit-price field, so price-band comparisons are not available. Product conversion is buyer_users / product_view_users for each product; unique pseudonymous users may appear in several product rows, so cross-product totals are not unique people.
 
 ## Page 3 — Customer Intelligence
 
-Cards: Purchasing Customers, Repeat Purchasers (observed-window snapshot), Repeat Purchase Rate, Mean Observed Monetary Value (USD), Average Transactions per Customer.
+Cards: Purchasing Customers, Repeat Purchasers (observed-window snapshot), Repeat Purchase Rate (observed-window), Mean Observed Monetary Value (USD), Average Transactions per Customer.
 
 Slicers: Activity month (calendar Year Month) and Cohort month.
 

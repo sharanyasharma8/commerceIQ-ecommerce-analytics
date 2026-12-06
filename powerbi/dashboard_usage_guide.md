@@ -17,7 +17,7 @@ Select a category and/or brand to narrow the product ranking and product detail 
 
 ## Customer Intelligence
 
-Use Activity month to restrict the activity-month side of the cohort matrix. Use Cohort month to select the first-purchase cohort shown in matrix rows. The matrix cells display the SQL retention rate for one cohort-month and one months-since-first-purchase value. Blank cells represent no retained-purchase row in the cohort mart or a rolled-up total; they should not be interpreted as missing website activity.
+Use Activity month to restrict the activity-month side of the cohort matrix and the new/repeat purchaser chart. Use Cohort month to select the first-purchase cohort shown in matrix rows. The Repeat Purchase Rate card is a full observed-window RFM snapshot, not a period-specific rate. The matrix cells display the SQL retention rate for one cohort-month and one months-since-first-purchase value. Blank cells represent no retained-purchase row in the cohort mart or a rolled-up total; they should not be interpreted as missing website activity.
 
 The new-versus-repeat purchaser chart is derived from the cohort mart at activity-month grain. New purchasers are customers whose first-purchase cohort month equals that activity month (months_since_first_purchase = 0); repeat purchasers are customers in earlier cohorts who purchased in that activity month (months_since_first_purchase > 0). Because the cohort mart is monthly, it cannot separate another order later in the same calendar month as the first purchase. The Repeat Purchasers card is instead a full observed-window RFM snapshot. RFM monetary value is an observed-window measure and must not be called lifetime value.
 

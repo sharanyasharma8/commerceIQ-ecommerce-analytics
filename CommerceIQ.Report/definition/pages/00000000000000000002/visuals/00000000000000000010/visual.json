@@ -107,6 +107,20 @@
                       "Entity": "Product Performance"
                     }
                   },
+                  "Property": "Product Purchase Item Events"
+                }
+              },
+              "queryRef": "Product Performance.Product Purchase Item Events",
+              "nativeQueryRef": "Product Purchase Item Events"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Product Performance"
+                    }
+                  },
                   "Property": "Product Item Revenue"
                 }
               },
