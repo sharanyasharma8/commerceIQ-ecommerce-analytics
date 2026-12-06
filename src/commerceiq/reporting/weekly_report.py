@@ -190,37 +190,19 @@ def build_weekly_report(
         product_section = "mart_product_performance returned zero rows for the supplied extract."
         product_observation = "No product observations are available because the supplied mart is empty."
     if product_performance is not None and not product_performance.empty:
-        # Product mart source action fields are item-row counts. Normalise the
-        # names for shared analysis helpers without changing their grain.
-        product_rename = {
-            col("product_view_events"): "product_view_events",
-            col("add_to_cart_events"): "add_to_cart_events",
-            col("purchase_events"): "purchase_events",
-        }
-        product_frame = product_performance.rename(
-            columns={
-                source: target
-                for source, target in product_rename.items()
-                if source != target
-            }
-        )
-        product_table = category_price_band_comparison(product_frame)
+        # The product mart is a full-window snapshot and its action fields are
+        # item rows. Consume the exact Account 1 source names; do not alias them
+        # to daily event-count names.
+        product_table = category_price_band_comparison(product_performance)
         if not product_table.empty:
             strongest = product_table.sort_values(
-                "median_add_to_cart_events", ascending=False
+                "median_add_to_cart_item_rows", ascending=False
             ).iloc[0]
             product_observation = (
                 f"Across the full observation window in the product mart, {strongest[col('category')]} "
                 f"has the highest category median add-to-cart item-row count "
-                f"({strongest['median_add_to_cart_events']:.1f} per product; "
+                f"({strongest['median_add_to_cart_item_rows']:.1f} per product; "
                 f"{int(strongest['product_count'])} products). This is not a weekly rate."
-            )
-            product_table = product_table.rename(
-                columns={
-                    "median_product_view_events": "median_product_view_item_rows",
-                    "median_add_to_cart_events": "median_add_to_cart_item_rows",
-                    "median_purchase_events": "median_purchase_item_rows",
-                }
             )
         product_section = product_table.to_markdown(index=False, floatfmt=".2f")
 
