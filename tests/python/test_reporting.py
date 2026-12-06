@@ -152,6 +152,8 @@ def test_investigations_are_written_from_canonical_mart_frames(tmp_path):
     assert "FIXTURE DATA" in product_report
     assert "percentage points" in device_report
     assert "cohort comparison at equal observed age" in customer_report.lower()
+    assert "Product-category units and item revenue" in customer_report
+    assert "item-level revenue" in customer_report
     assert all(path.exists() for path in paths)
 
 
