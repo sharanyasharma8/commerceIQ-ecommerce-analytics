@@ -28,7 +28,7 @@ The independent BigQuery queries are in reconciliation.sql; set the BigQuery edi
 | Aggregation grain | Table grains and one-to-many date dimensions | Defined in TMDL; engine load validation pending |
 | Refresh and connector | Six BigQuery curated marts | Not run: BigQuery access and Desktop are not available here |
 
-Product conversion is reconciled per `product_id`. The semantic measure is blank when the filter context contains more than one product ID; do not compare a category or grand-total distinct-user ratio.
+Buyer-to-viewer user ratio is reconciled per `product_id` as a descriptive ratio, not a conversion probability. The two distinct-user sets are not guaranteed to be nested and the ratio can exceed 1. The semantic measure is blank when the filter context contains more than one product ID; do not compare a category or grand-total distinct-user ratio.
 
 ## Evidence rule
 
