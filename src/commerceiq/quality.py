@@ -103,6 +103,40 @@ def validate_date_column(frame: pd.DataFrame, column: str, frame_name: str = "in
         raise ValueError(f"{frame_name}.{column} contains missing or invalid dates")
 
 
+
+def validate_rate_matches_counts(
+    frame: pd.DataFrame,
+    numerator: str,
+    denominator: str,
+    rate: str,
+    frame_name: str = "input",
+    tolerance: float = 0.0002,
+) -> None:
+    """Check a SQL-published rate against its documented counts without changing it."""
+    if not np.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("Rate reconciliation tolerance must be finite and non-negative")
+    require_non_null(frame, [numerator, denominator], frame_name)
+    require_non_negative(frame, [numerator, denominator], frame_name)
+    validate_rate(frame, rate, frame_name, allow_null=True)
+
+    numerator_values = pd.to_numeric(frame[numerator], errors="coerce")
+    denominator_values = pd.to_numeric(frame[denominator], errors="coerce")
+    source_rates = pd.to_numeric(frame[rate], errors="coerce")
+    has_denominator = denominator_values > 0
+    expected_rates = numerator_values.div(denominator_values.where(has_denominator))
+    difference = (source_rates - expected_rates).abs()
+
+    mismatches = (
+        (has_denominator & (source_rates.isna() | (difference > tolerance)))
+        | (~has_denominator & source_rates.notna())
+    )
+    if mismatches.any():
+        raise ValueError(
+            f"{frame_name}.{rate} does not reconcile with {numerator}/{denominator} "
+            f"within {tolerance}; mismatched rows: {int(mismatches.sum())}"
+        )
+
+
 def validate_contract_view(
     frame: pd.DataFrame, logical_view: str, required_columns: list[str]
 ) -> None:
