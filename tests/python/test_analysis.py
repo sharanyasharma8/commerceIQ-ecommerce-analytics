@@ -3,8 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from commerceiq.contracts import MetricContract
-from commerceiq.reporting.investigations import _normalise, build_product_investigation
+from commerceiq.reporting.investigations import build_product_investigation
 
 from commerceiq.analysis.customer import (
     cohort_retention_summary,
@@ -29,11 +28,7 @@ def load_raw(name):
 
 
 def load(name):
-    frame = load_raw(name)
-    if name == "product_performance":
-        contract = MetricContract.from_file(ROOT / "config/metric_contract.example.json")
-        return _normalise({"product_performance": frame}, contract)["product_performance"]
-    return frame
+    return load_raw(name)
 
 
 def test_product_activity_uses_published_counts_and_diagnostic_shortlist():
@@ -43,7 +38,7 @@ def test_product_activity_uses_published_counts_and_diagnostic_shortlist():
     assert result["products"].iloc[0]["product_id"] == "P001"
     assert result["conversion_rate_available"] is False
     assert result["price_band_available"] is False
-    assert "add_to_cart_events" in result["products"].columns
+    assert "add_to_cart_item_rows" in result["products"].columns
     assert "buyer_users" in result["products"].columns
     assert set(result["high_engagement_lower_buyer_count"]["product_id"]) == {"P003"}
 
@@ -55,17 +50,13 @@ def test_final_account1_item_row_columns_normalise_into_product_investigation():
     assert {
         "product_view_item_rows", "add_to_cart_item_rows", "purchase_item_rows"
     }.issubset(source.columns)
-    normalised = _normalise(
-        {"product_performance": source}, contract
-    )["product_performance"]
-
     assert {
-        "product_view_events", "add_to_cart_events", "purchase_events"
-    }.issubset(normalised.columns)
-    result = product_engagement_vs_conversion(normalised)
+        "product_view_item_rows", "add_to_cart_item_rows", "purchase_item_rows"
+    }.issubset(source.columns)
+    result = product_engagement_vs_conversion(source)
     assert result["n_products"] == 8
 
-    report = build_product_investigation(normalised)
+    report = build_product_investigation(source)
     assert "product_view_item_rows" in report
     assert "add_to_cart_item_rows" in report
     assert "purchase_item_rows" in report
