@@ -67,7 +67,7 @@ def contract_columns(source_name: str, ordinal: int) -> set[str]:
     next_heading = re.search(r"^##\s+", source[heading.end():], flags=re.MULTILINE)
     end = heading.end() + next_heading.start() if next_heading else len(source)
     section = source[heading.start():end]
-    column_pattern = r"^\|\s*" + re.escape(TICK) + r"([^" + TICK + r"]+)" + re.escape(TICK) + r"\s*\|\s*[A-Z0-9]+\s*\|"
+    column_pattern = r"^\|\s*`?([^`|]+)`?\s*\|\s*[A-Z0-9]+\s*\|"
     return set(re.findall(column_pattern, section, flags=re.MULTILINE))
 
 
