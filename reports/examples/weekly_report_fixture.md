@@ -35,7 +35,7 @@ The v1.0 product mart publishes item-row event counts and distinct user counts, 
 
 ## Funnel and device performance
 
-For the median daily view-to-cart SQL rate, desktop is highest (24.1%) and tablet is lowest (14.3%).
+Across the source rows, the median view-to-cart SQL rate is highest on desktop is highest (24.1%) and tablet is lowest (14.3%).
 
 | device_category   |   view_to_cart_rate |   cart_to_checkout_rate |   checkout_to_purchase_rate |   session_purchase_conversion_rate |
 |:------------------|--------------------:|------------------------:|----------------------------:|-----------------------------------:|
@@ -43,7 +43,7 @@ For the median daily view-to-cart SQL rate, desktop is highest (24.1%) and table
 | mobile            |               0.174 |                   0.584 |                       0.616 |                              0.047 |
 | tablet            |               0.143 |                   0.584 |                       0.553 |                              0.034 |
 
-Rates above are median daily values from the SQL mart; they are not a re-aggregation of the weekly denominator counts.
+Rates above are medians across SQL source rows grouped by device. Source rows are split by date, operating system and browser; these medians are not re-aggregated weekly rates.
 
 ## Customer activity
 
