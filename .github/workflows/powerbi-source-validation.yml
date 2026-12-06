@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out Account 3 report source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
@@ -31,7 +31,7 @@ jobs:
       # its branch. Pin the exact reviewed Account 1 commit as the contract
       # input; update this pin whenever Account 1 publishes a changed contract.
       - name: Check out the reviewed Account 1 contract
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: bbddba5a01449b64038e00a7980f3b494a972d5b
           path: upstream-contract
@@ -45,7 +45,7 @@ jobs:
           cp upstream-contract/docs/data_contract.md docs/data_contract.md
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
