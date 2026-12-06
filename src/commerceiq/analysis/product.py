@@ -18,6 +18,7 @@ from commerceiq.quality import (
     require_non_negative,
     require_finite_numeric,
     require_unique,
+    validate_rate_matches_counts,
     validate_date_column,
     validate_rate,
 )
@@ -134,6 +135,16 @@ def funnel_stage_comparison(
     validate_date_column(funnel, "event_date", "mart_funnel_performance")
     for column in rates:
         validate_rate(funnel, column, "mart_funnel_performance")
+    rate_counts = [
+        ("add_to_cart_sessions", "product_view_sessions", "view_to_cart_rate"),
+        ("checkout_sessions", "add_to_cart_sessions", "cart_to_checkout_rate"),
+        ("purchase_sessions", "checkout_sessions", "checkout_to_purchase_rate"),
+        ("purchase_sessions", "sessions", "session_purchase_conversion_rate"),
+    ]
+    for numerator, denominator, rate in rate_counts:
+        validate_rate_matches_counts(
+            funnel, numerator, denominator, rate, "mart_funnel_performance"
+        )
     id_columns = [
         column for column in ["event_date", "device_category", "operating_system", "browser"]
         if column in funnel.columns
@@ -172,6 +183,16 @@ def device_funnel_comparison(
     require_non_negative(funnel, FUNNEL_COUNT_COLUMNS, "mart_funnel_performance")
     for column in rates:
         validate_rate(funnel, column, "mart_funnel_performance")
+    rate_counts = [
+        ("add_to_cart_sessions", "product_view_sessions", "view_to_cart_rate"),
+        ("checkout_sessions", "add_to_cart_sessions", "cart_to_checkout_rate"),
+        ("purchase_sessions", "checkout_sessions", "checkout_to_purchase_rate"),
+        ("purchase_sessions", "sessions", "session_purchase_conversion_rate"),
+    ]
+    for numerator, denominator, rate in rate_counts:
+        validate_rate_matches_counts(
+            funnel, numerator, denominator, rate, "mart_funnel_performance"
+        )
 
     aggregations: dict[str, tuple[str, str]] = {
         "source_rows": ("sessions", "size"),
@@ -214,6 +235,13 @@ def device_performance_summary(device_performance: pd.DataFrame) -> pd.DataFrame
         "mart_device_performance", allow_null=True,
     )
     validate_rate(device_performance, "purchase_conversion_rate", "mart_device_performance")
+    validate_rate_matches_counts(
+        device_performance,
+        "purchase_sessions",
+        "sessions",
+        "purchase_conversion_rate",
+        "mart_device_performance",
+    )
     return device_performance[required].sort_values(
         dimensions, kind="stable", na_position="last"
     )
