@@ -1,4 +1,4 @@
-"""Product and funnel analysis over the Account 1 SQL marts.
+"""Product and funnel analysis over the curated SQL marts.
 
 Source rates are preserved as supplied by SQL. Product v1.0 contains item-row
 counts and distinct user counts, but no product add-to-cart conversion rate or
