@@ -33,14 +33,14 @@ Account 1 `mart_product_performance`: `product_id`, `product_name`, `category`, 
 
 ## Data-quality caveats
 
-- The v1.0 product mart has item-row event counts and distinct user counts, but **does not publish a product-level add-to-cart conversion rate**. Python does not construct a rate using unlike or assumed denominators.
+- The v1.0 product mart has item-row action counts and distinct user counts, but **does not publish a product-level add-to-cart conversion rate**. Python does not construct a rate using unlike or assumed denominators.
 - Product view, add-to-cart, and purchase fields are item rows, not total events, unique sessions, or transaction counts.
 - The v1.0 mart does not publish a price-band dimension; price-band comparisons are therefore unavailable without an announced SQL contract extension.
 - Product inventory, pricing, traffic intent and category mix can confound volume associations.
 
 ## Business interpretation
 
-The count relationship can identify diagnostic candidates, but it is not a probability of carting or a conversion lift. It cannot support a causal claim.
+The item-row count relationship can identify diagnostic candidates, but it is not a probability of carting or a conversion lift. It cannot support a causal claim.
 
 ## Practical recommendation
 
