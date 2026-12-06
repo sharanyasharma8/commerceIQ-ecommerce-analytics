@@ -1,4 +1,4 @@
-"""Build evidence tables and reports from the canonical SQL marts."""
+"""Build evidence tables and reports from the canonical curated SQL marts."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import pandas as pd
 
 from commerceiq.analysis.customer import (
     cohort_retention_summary,
+    customer_metrics,
     customer_segment_comparison,
     repeat_purchase_summary,
 )
@@ -46,12 +47,12 @@ def build_product_investigation(
     category = category_price_band_comparison(products)
     outliers = product_rate_outliers(products)
     shortlist = analysis["high_engagement_lower_buyer_count"]
-    corr = analysis["spearman_r"]
+    correlation = analysis["spearman_r"]
     p_value = analysis["spearman_p"]
     association = (
         f"Spearman rho between product-view and add-to-cart item rows is "
-        f"{corr:.3f} (p = {p_value:.4g}; n = {analysis['n_products']})."
-        if corr is not None
+        f"{correlation:.3f} (p = {p_value:.4g}; n = {analysis['n_products']})."
+        if correlation is not None
         else "A rank association could not be estimated (fewer than three non-constant product rows)."
     )
     purchase_cols = [
@@ -74,7 +75,7 @@ def build_product_investigation(
         if analysis["conversion_rate_available"]
         else "The v1.0 product mart does not publish a product-level add-to-cart conversion rate. No rate or denominator is reconstructed."
     )
-    return f"""# Product engagement versus purchasing activity
+    return f"""# Investigation A: Product engagement versus purchasing activity
 
 **Data provenance:** {data_label}
 
@@ -94,7 +95,7 @@ High product-view engagement does not necessarily translate into proportionate a
 
 ## Data used
 
-mart_product_performance at one row per non-null product_id: item-row counts for view_item, add_to_cart and canonical purchase items; product-view and buyer user counts; units and item revenue where populated.
+curated mart_product_performance at one row per non-null product_id: item-row counts for view_item, add_to_cart and canonical purchase items; product-view and buyer user counts; units and item revenue where populated.
 
 ## Analytical method
 
@@ -107,7 +108,7 @@ mart_product_performance at one row per non-null product_id: item-row counts for
 
 {association}
 
-Products included: **{analysis['n_products']}**. High-engagement/lower-buyer shortlist: **{len(shortlist)}**. Robust count outliers: **{len(outliers)}**.
+Product mart source rows: **{len(products)}** (one row per product ID; {analysis['n_products']} products included). The product mart is a full-window snapshot and does not expose an event-date column, so row-level date bounds cannot be derived from this table.\n\nHigh-engagement/lower-buyer shortlist: **{len(shortlist)}**. Robust count outliers: **{len(outliers)}**.
 
 ### Highest-engagement products and observed purchasing fields
 
@@ -182,6 +183,9 @@ def build_device_investigation(
         if device_detail is not None
         else "The mart_device_performance output was not supplied."
     )
+    device_row_count = (
+        str(len(device_performance)) if device_performance is not None else "not supplied"
+    )
     dates = pd.to_datetime(funnel["event_date"], errors="coerce")
     date_window = (
         f"{dates.min().date().isoformat()} to {dates.max().date().isoformat()}"
@@ -189,7 +193,7 @@ def build_device_investigation(
         else "not available"
     )
 
-    return f"""# Device-level shopping funnel differences
+    return f"""# Investigation B: Device-level shopping funnel differences
 
 **Data provenance:** {data_label}
 
@@ -207,10 +211,10 @@ One or more device categories may have weaker progression at a particular transi
 
 ## Data used
 
-- mart_funnel_performance, one row per event date/device/operating-system/browser, with source session counts and four SQL-defined transition rates.
-- mart_device_performance, one row per device/operating-system/browser, with sessions, active users, purchase sessions, transactions, purchasers, gross revenue, AOV and purchase-conversion rate.
+- curated mart_funnel_performance, one row per event date/device/operating-system/browser, with source session counts and four SQL-defined transition rates.
+- curated mart_device_performance, one row per device/operating-system/browser, with sessions, active users, purchase sessions, transactions, purchasers, gross revenue, AOV and purchase-conversion rate.
 
-Funnel date coverage in the supplied extract: **{date_window}**.
+Funnel mart source rows: **{len(funnel)}**. Funnel date coverage in the supplied extract: **{date_window}**.\n\nDevice mart source rows: **{device_row_count}** (full-window device/OS/browser snapshot).
 
 ## Analytical method
 
@@ -234,7 +238,7 @@ Funnel date coverage in the supplied extract: **{date_window}**.
 - Funnel counts are session-based. A session can reach several stages, so stage counts are not mutually exclusive.
 - Sessions missing either user_pseudo_id or ga_session_id are excluded from identified-session funnel counts.
 - Purchases without a fully identified session can remain in transaction and daily marts but cannot be assigned to a device session.
-- The marts do not expose the missing-identifier coverage denominator. Run the identifier coverage profile to quantify that loss before interpreting device gaps as population-wide.
+- The marts do not expose the missing-identifier coverage denominator. Run curated's identifier profiling query to quantify that loss before interpreting device gaps as population-wide.
 - Source-row medians are descriptive across date/OS/browser rows. The summed session counts provide scale context, not a significance test or adjusted device effect.
 - Traffic source, geography, new/returning status, consent and measurement loss may confound device comparisons.
 
@@ -279,6 +283,7 @@ def build_customer_investigation(
     cohorts: pd.DataFrame,
     data_label: str = "Curated SQL output",
 ) -> str:
+    customer_metrics(customers)
     repeat = repeat_purchase_summary(customers)
     segments = customer_segment_comparison(customers)
     retention = cohort_retention_summary(cohorts)
@@ -289,8 +294,10 @@ def build_customer_investigation(
         pd.to_datetime(customers["snapshot_date"], errors="coerce").dropna()
         if "snapshot_date" in customers.columns else pd.Series(dtype="datetime64[ns]")
     )
+    if len(snapshot_dates.unique()) > 1:
+        raise ValueError("mart_customer_rfm contains multiple snapshot dates")
     snapshot = snapshot_dates.max().date().isoformat() if not snapshot_dates.empty else "not available"
-    return f"""# Observed customer retention and repeat purchasing
+    return f"""# Investigation C: Observed customer retention and repeat purchasing
 
 **Data provenance:** {data_label}
 
@@ -300,7 +307,7 @@ Which cohorts show stronger purchase retention at comparable ages, and what do o
 
 ## Initial observation
 
-The customer RFM snapshot contains **{len(customers)} customers**. **{repeat_rows} ({repeat_share:.1%})** have more than one observed canonical transaction in the source window. The most recent RFM snapshot date supplied is **{snapshot}**.
+The customer RFM mart contains **{len(customers)} rows/customers**. **{repeat_rows} ({repeat_share:.1%})** have more than one observed canonical transaction in the source window. The most recent RFM snapshot date supplied is **{snapshot}**. The cohort mart contains **{len(cohorts)} rows**; cohort-month coverage is **{pd.to_datetime(cohorts['cohort_month']).min().date()} to {pd.to_datetime(cohorts['cohort_month']).max().date()}**, and activity-month coverage is **{pd.to_datetime(cohorts['activity_month']).min().date()} to {pd.to_datetime(cohorts['activity_month']).max().date()}**.
 
 ## Hypothesis
 
@@ -308,8 +315,8 @@ Observed repeat purchasing and retention vary across cohorts and RFM profiles. C
 
 ## Data used
 
-- mart_customer_cohorts: cohort/activity months, cohort age, cohort size, retained customers and SQL-defined purchase-retention rate.
-- mart_customer_rfm: customer key/type, snapshot date, purchase recency, transaction frequency, observed monetary value and AOV.
+- curated mart_customer_cohorts: cohort/activity months, cohort age, cohort size, retained customers and SQL-defined purchase-retention rate.
+- curated mart_customer_rfm: customer key/type, snapshot date, purchase recency, transaction frequency, observed monetary value and AOV.
 
 ## Analytical method
 
