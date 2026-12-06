@@ -63,6 +63,21 @@ Run with Standard SQL in the following order:
 
 All six consumer-facing mart names, types, grains, and metric definitions are frozen in docs/data_contract.md v1.0. Python and Power BI implementations should consume those exact columns. Upstream model fields are described in docs/data_dictionary.md.
 
+## One-run data-quality validation
+
+After `sql/99_build_all.sql` completes successfully, execute the complete `sql/98_validate_all.sql` file in BigQuery Studio as one GoogleSQL multi-statement script. It is configured for project `commerceiq-ecommerce-analytics`, runs the event/item regression fixture, and then executes all 20 numbered checks in order.
+
+BigQuery's **All results** panel will contain separate result sets for the checks that return rows. Interpret them according to each query's documented semantics:
+- `FAIL` rows/statuses require investigation.
+- `WARN` indicates data-quality limitations (for example, missing identifiers or ambiguous event ordering) and should be recorded, not silently converted to PASS.
+- `REVIEW` indicates item/order revenue differences that are diagnostic rather than automatically a failure.
+- Exception-only checks (duplicate transaction IDs, invalid cohort rows, exact schema differences, and required source-field gaps) passing with no returned rows is the expected clean outcome.
+- The regression fixture uses `ASSERT`; successful completion without an assertion error means the event/item revenue-grain behavior passed.
+
+The validation batch includes two source-reconciliation checks that read the three-month public GA4 source range. Review the bytes-processed estimate before running. If Sandbox reports a quota or storage error, stop and record the exact message; do not upgrade billing just to force the run.
+
+After the batch finishes, record the real BigQuery job ID(s), output row counts, PASS/FAIL/WARN/REVIEW observations, source-to-model revenue deltas, and any exception rows in `docs/data_quality_report.md`. Never mark warning-bearing checks as unconditional PASS.
+
 ## Execution and limitations
 
 - Date fields preserve the GA4 property's event_date calendar; event_timestamp is a UTC received timestamp.
