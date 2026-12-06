@@ -43,12 +43,14 @@ DAX expressions below are the semantic definitions. Financial measures are USD. 
 |---|---|---|
 | Purchase Revenue | SUM ( 'Daily KPIs'[Gross Revenue USD] ) | Sum of canonical transaction-level USD revenue across selected dates. |
 | Transactions | SUM ( 'Daily KPIs'[Distinct Transactions] ) | Sum of canonical transaction IDs across selected dates. |
-| Average Daily AOV | AVERAGE ( 'Daily KPIs'[Average Order Value USD] ) | Unweighted mean of daily AOV values; NULL daily values are ignored. |
+| Average Daily AOV | AVERAGE ( 'Daily KPIs'[Average Order Value USD] ) | Unweighted mean of daily AOV values; NULL daily values are ignored. The report label is **Mean Daily AOV** to distinguish it from a weighted period AOV. |
 | Daily Product View Sessions | SUM ( 'Daily KPIs'[Product View Sessions] ) | Sum of identified sessions containing at least one view_item event. |
-| Average Daily Purchase Conversion Rate | AVERAGE ( 'Daily KPIs'[Purchase Conversion Rate] ) | Unweighted mean of daily purchase-conversion rates. |
+| Average Daily Purchase Conversion Rate | AVERAGE ( 'Daily KPIs'[Purchase Conversion Rate] ) | Unweighted mean of daily purchase-conversion rates. This diagnostic measure is not used for the Executive Overview conversion card. |
 | Executive Scope Note | "Product and device performance tables are full-window snapshots and are not filtered by the event-date slicer." | Static scope annotation, not a KPI. |
 
-Important: the daily mart does not expose the count of transactions with non-null USD revenue. Consequently, a mathematically weighted multi-day AOV cannot be reconstructed exactly from the published columns. The report displays Average Daily AOV and names it accordingly rather than dividing total revenue by all transactions.
+Important: the daily mart does not expose the count of transactions with non-null USD revenue. Consequently, a mathematically weighted multi-day AOV cannot be reconstructed exactly from the published columns. The Executive Overview labels the existing measure **Mean Daily AOV** and calculates `AVERAGE ( 'Daily KPIs'[Average Order Value USD] )`; this is the unweighted mean of daily AOV values, not selected-period revenue divided by the qualifying transaction count. The model does not substitute total transactions as the denominator because transactions with NULL revenue are excluded from the source AOV denominator.
+
+The Executive Overview's **Identified Sessions** and **Session Purchase Conversion** cards use the Funnel mart: `[Funnel Sessions]` and `[Funnel Session Purchase Conversion Rate]`. The latter is `DIVIDE ( [Funnel Purchase Sessions], [Funnel Sessions] )`, so the selected-period rate is recalculated from aggregated session counts rather than averaging daily percentages. Date filters reach Funnel through Date[Date] → Funnel[Event Date]. The measure is limited to identified sessions with complete session keys and assigns each session to its first observed event date.
 
 Daily Purchasers is a distinct count per day. Summing that column across days would count purchaser-days, not distinct purchasing customers over the selected date range. The customer card uses the one-row-per-customer RFM snapshot instead.
 
@@ -81,11 +83,11 @@ The contract defines session-stage reach, not ordered event paths. A session may
 | Product Add to Cart Activity | SUM ( 'Product Performance'[Add to Cart Item Rows] ) | Item rows on add_to_cart events. |
 | Product Purchase Item Events | SUM ( 'Product Performance'[Purchase Item Rows] ) | Item rows on canonical purchase events, not transaction count. |
 | Total Units Sold | SUM ( 'Product Performance'[Units Sold] ) | Non-null item quantity on canonical transaction purchases. |
-| Product User Conversion Rate | DIVIDE ( SUM ( 'Product Performance'[Buyer Users] ), SUM ( 'Product Performance'[Product View Users] ) ) | Per-product buyer users / product-view users. Use at product detail grain; users may repeat across product rows. |
+| Product User Conversion Rate | IF ( HASONEVALUE ( 'Product Performance'[Product ID] ), DIVIDE ( MAX ( 'Product Performance'[Buyer Users] ), MAX ( 'Product Performance'[Product View Users] ) ), BLANK () ) | Buyer users / product-view users for one exact product_id. Returns BLANK when the filter context contains more than one product ID. |
 | Category Revenue Contribution | DIVIDE ( [Product Item Revenue], CALCULATE ( [Product Item Revenue], REMOVEFILTERS ( 'Product Performance'[Category] ) ) ) | Category share of item-level product revenue under current non-category filters. |
 | Product Scope Note | "No unit-price field exists in the approved contract, so price bands are unavailable. Conversion is a per-product user ratio." | Static scope annotation, not a KPI. |
 
-The product-user conversion ratio is not purchase-event conversion. The current contract names these item-count columns product_view_item_rows, add_to_cart_item_rows and purchase_item_rows. It has distinct pseudonymous users per product; adding these distinct counts across products can count the same person more than once. There is no unit price or price-band field.
+The product-user conversion ratio is not purchase-event conversion. The Product Analytics detail table includes Product ID, the contract's unique grain, and only displays this ratio when exactly one Product ID is in context. It is deliberately BLANK for category, multi-product and grand-total contexts because a person may appear in several product-level distinct-user counts. The product-view and category-revenue charts do not show a blended conversion tooltip. The contract names the item-count columns product_view_item_rows, add_to_cart_item_rows and purchase_item_rows. There is no unit price or price-band field.
 
 ### Customer Cohorts
 
