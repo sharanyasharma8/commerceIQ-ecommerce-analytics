@@ -16,6 +16,8 @@ Open CommerceIQ.pbip in Power BI Desktop. The report is source-controlled as PBI
 
 ## Integration boundary
 
-The Account 1 SQL foundation branch now contains all six curated mart SQL definitions, the v1.0 contract and a 66-column mart schema test (PR #2). Authenticated BigQuery execution is still unavailable, so physical table creation, SQL compilation, source reconciliation and DQ outcomes are not yet verified. The model binds to the documented table and column names; refresh requires the SQL pipeline to be executed and the six marts to be materialized in commerceiq_marts.
+The user has successfully executed Account 1's BigQuery build in Sandbox project `commerceiq-ecommerce-analytics`. BigQuery reported SUCCESS with 16 statements, including all six curated marts in `commerceiq-ecommerce-analytics.commerceiq_marts`. The user then ran the combined SQL validation batch to completion; individual result rows still require review, so data-quality acceptance is not yet final.
 
-Do not substitute raw GA4 events, mock records or locally generated synthetic marts. A failed refresh caused by missing curated tables is an integration dependency, not a reason to bypass the contract.
+The model reads the six actual marts. In Power BI Desktop set both `pBillingProjectId` and `pDataProjectId` to `commerceiq-ecommerce-analytics`, and `pMartsDataset` to `commerceiq_marts`. Use the native Google BigQuery connector with Google OAuth; no ChatGPT connector is required.
+
+Do not substitute raw GA4 events, mock records or locally generated synthetic marts. Static CI checks do not replace Power BI Desktop refresh, DAX execution, reconciliation or rendering.
