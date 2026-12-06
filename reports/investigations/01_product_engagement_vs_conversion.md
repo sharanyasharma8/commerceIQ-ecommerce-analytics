@@ -2,7 +2,7 @@
 
 **Status: Awaiting authenticated Python read of the materialised source mart**
 
-**Exact blocker:** Account 1 has materialised all six marts in BigQuery Sandbox project `commerceiq-ecommerce-analytics`. Since the earlier execution, Account 1 strengthened and rebuilt `sql/98_validate_all.sql`; the updated batch still needs a BigQuery rerun and result review. Its five source-profiling queries also remain pending. This Python execution environment has no Google ADC identity, the BigQuery connector is disabled by the account administrator, and no actual mart export is attached. The Python read has not been run here; no numerical GA4 finding is asserted. See `docs/round3_actual_data_execution.md` for the direct BigQuery and PowerShell export routes.
+**Exact blocker:** Account 1 has materialised all six marts in BigQuery Sandbox project `commerceiq-ecommerce-analytics`. Account 1's latest branch head is `7aa84855de2c907285861c6754ea32293289b88d`; it includes `sql/97_profile_all.sql` for the five source profilers and the strengthened `sql/98_validate_all.sql`. Neither current script has yet been run/reviewed against the already-materialised tables. This Python execution environment has no Google ADC identity, the BigQuery connector is disabled by the account administrator, and no actual mart export is attached. The Python read has not been run here; no numerical GA4 finding is asserted. See `docs/round3_actual_data_execution.md` for the direct BigQuery and PowerShell export routes.
 
 ## Business question
 
