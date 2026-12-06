@@ -423,6 +423,14 @@ def build_experiment_report(result: dict[str, object]) -> str:
     )
     ci = primary["confidence_interval"]
     revenue_ci = revenue["confidence_interval"]
+    mean_revenue = result["assumptions"].get("mean_revenue_per_purchase_assumption")
+    revenue_sigma = result["assumptions"].get("revenue_sigma_assumption")
+    revenue_assumptions = (
+        f"- **Assumed mean revenue per purchase:** USD {mean_revenue:.2f}.\\n"
+        f"- **Assumed revenue lognormal sigma:** {revenue_sigma:.2f}."
+        if mean_revenue is not None and revenue_sigma is not None
+        else "- Revenue generation settings were not recorded in this direct evaluator call."
+    )
     return f"""# Simulated recommendation-placement experiment
 
 **Status: SIMULATED ONLY. No live recommendation intervention took place.**
@@ -444,8 +452,7 @@ The scenario is hypothetical. Generated observations are not actual GA4 events o
 - **Baseline provenance:** {baseline_source}.
 - **Assumed treatment uplift:** {pp(result['treatment_uplift_assumption'])}. This is a simulation input, not an observed effect.
 - **Assumed treatment target:** {percent(result['assumed_treatment_purchase_rate'])}.
-- **Assumed mean revenue per purchase:** USD {result['assumptions']['mean_revenue_per_purchase_assumption']:.2f}.
-- **Assumed revenue lognormal sigma:** {result['assumptions']['revenue_sigma_assumption']:.2f}.
+{revenue_assumptions}
 - **Significance level:** {sample['alpha']:.1%}, two-sided.
 - **Target statistical power:** {sample['target_power']:.0%}.
 - **Required sample size:** {sample['required_per_arm']:,} sessions per arm, {sample['required_total']:,} total.
