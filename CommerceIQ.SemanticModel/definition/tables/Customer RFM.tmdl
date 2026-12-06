@@ -80,13 +80,13 @@ table 'Customer RFM'
 		sourceColumn: frequency_transactions
 
 	column 'Monetary Value USD'
-		dataType: decimal
+		dataType: double
 		formatString: $#,##0.00;($#,##0.00);-
 		summarizeBy: average
 		sourceColumn: monetary_value_usd
 
 	column 'Average Order Value USD'
-		dataType: decimal
+		dataType: double
 		formatString: $#,##0.00;($#,##0.00);-
 		summarizeBy: average
 		sourceColumn: average_order_value_usd
