@@ -331,7 +331,7 @@ Observed repeat purchasing and retention vary across cohorts and RFM profiles. C
 
 - Preserve the SQL retention rate and compare only cohorts at the same months_since_first_purchase.
 - Summarise repeat customers with the descriptive rule frequency_transactions > 1.
-- Compare transparent descriptive frequency (single 1, repeat 2–3, frequent 4+) and recency (recent 0–30, cooling 31–60, lapsed >60 day) bands.
+- Compare transparent descriptive frequency (single 1, repeat 2-3, frequent 4+) and recency (recent 0-30, cooling 31-60, lapsed >60 day) bands.
 - Report monetary values only for the observed source window; do not extrapolate lifetime value.
 
 ## Numerical results
