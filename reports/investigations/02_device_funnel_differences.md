@@ -1,8 +1,8 @@
 # Investigation 2 — Device-level shopping funnel differences
 
-**Status: Awaiting source execution — blocked**
+**Status: Awaiting authenticated Python read of the materialised source marts**
 
-**Exact blocker:** The execution environment has no `BIGQUERY_PROJECT`, no Application Default Credentials identity, and no local funnel/device mart extracts. The current main branch has the v1.0 contract and profiling SQL but no transformation SQL that materialises `mart_funnel_performance` or `mart_device_performance`. No BigQuery query was run; no numerical GA4 finding is asserted. See `docs/round2_source_execution_blockers.md` for the verified blocker and runnable commands.
+**Exact blocker:** Account 1 has materialised all six marts in BigQuery Sandbox project `commerceiq-ecommerce-analytics`; its combined validation SQL has completed, but its returned statuses still need review. This Python execution environment has no Google ADC identity, the BigQuery connector is disabled by the account administrator, and no actual funnel/device exports are attached. The Python read has not been run here; no numerical GA4 finding is asserted. See `docs/round2_source_execution_blockers.md` for the next step.
 
 ## Business question
 
