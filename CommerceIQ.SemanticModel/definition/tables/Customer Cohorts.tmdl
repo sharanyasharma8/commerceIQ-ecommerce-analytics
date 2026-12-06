@@ -1,7 +1,7 @@
 /// Curated BigQuery mart mart_customer_cohorts; grain and metric definitions are governed by docs/data_contract.md v1.0.
 table 'Customer Cohorts'
 
-/// First-purchase customers whose first purchase month is the current activity month.
+	/// First-purchase customers whose first purchase month is the current activity month.
 	measure 'New Purchasers by Activity Month' =
 		CALCULATE (
 			SUM ( 'Customer Cohorts'[Retained Customers] ),
