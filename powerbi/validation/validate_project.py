@@ -305,6 +305,97 @@ def main() -> int:
     check("commerceiq_marts" in expressions,
           "BigQuery dataset parameter is not set to commerceiq_marts.")
 
+    # Each semantic mart must load its own named curated table through the
+    # parameterized BigQuery connector. A connector-presence check alone can
+    # miss a copy/paste error where two model tables read the same source.
+    for model_name, source_name in MARTS:
+        source_text = inventory[model_name]["text"]
+        check(f"partition '{model_name}' = m" in source_text,
+              f"{model_name} is missing its Power Query partition.")
+        check("mode: import" in source_text,
+              f"{model_name} must use Import mode.")
+        check(f'[Name = "{source_name}", Kind = "Table"]' in source_text,
+              f"{model_name} must read its contracted source table {source_name}.")
+        check("GoogleBigQuery.Database([BillingProject = pBillingProjectId])" in source_text,
+              f"{model_name} must use the configured BigQuery billing-project parameter.")
+        check("Project = Source{[Name = pDataProjectId]}[Data]" in source_text
+              and "Dataset = Project{[Name = pMartsDataset]}[Data]" in source_text,
+              f"{model_name} must use the configured data-project and dataset parameters.")
+
+    # The two role-playing calendars are generated from the same daily mart
+    # and must contain every day between the observed minimum and maximum.
+    for date_name in ("Date", "Cohort Date"):
+        date_text = inventory[date_name]["text"]
+        check(f"partition '{date_name}' = m" in date_text and "mode: import" in date_text,
+              f"{date_name} must have an Import-mode Power Query partition.")
+        check('[Name = "mart_daily_kpis", Kind = "Table"]' in date_text,
+              f"{date_name} must derive its range from mart_daily_kpis.")
+        check("List.Dates(" in date_text and "Duration.Days(" in date_text
+              and " + 1," in date_text,
+              f"{date_name} must generate an inclusive contiguous daily calendar.")
+
+    # Parameter definitions must remain required Power Query parameters;
+    # values are intentionally placeholders and never contain credentials.
+    for parameter in ("pBillingProjectId", "pDataProjectId", "pMartsDataset"):
+        definition = re.search(
+            rf"expression {parameter} =(.+?)(?=\nexpression |\Z)",
+            expressions,
+            flags=re.DOTALL,
+        )
+        check(
+            definition is not None
+            and "IsParameterQuery = true" in definition.group(1)
+            and "IsParameterQueryRequired = true" in definition.group(1),
+            f"{parameter} must remain a required Power Query parameter.",
+        )
+
+    # Validate the relationship endpoints, not just their display names.
+    relationship_specs = [
+        ("Daily KPIs to Date", "'Daily KPIs'.'Event Date'", "Date.Date"),
+        ("Funnel to Date", "Funnel.'Event Date'", "Date.Date"),
+        ("Customer Cohorts Activity to Date", "'Customer Cohorts'.'Activity Month'", "Date.Date"),
+        ("Customer Cohorts Cohort to Cohort Date", "'Customer Cohorts'.'Cohort Month'", "'Cohort Date'.Date"),
+    ]
+    for relation_name, from_column, to_column in relationship_specs:
+        pattern = (
+            rf"relationship '{re.escape(relation_name)}'\s+"
+            rf"fromColumn: {re.escape(from_column)}\s+"
+            rf"toColumn: {re.escape(to_column)}"
+        )
+        check(bool(re.search(pattern, relationships)),
+              f"Relationship {relation_name} has missing or incorrect endpoints.")
+    check("crossFilteringBehavior: bothDirections" not in relationships,
+          "Date relationships must not enable bidirectional cross-filtering.")
+
+    customer_rfm_text = inventory["Customer RFM"]["text"]
+    check(
+        bool(re.search(r"column 'Customer ID'\s+dataType: string\s+isHidden", customer_rfm_text)),
+        "Customer ID must remain hidden in the semantic model.",
+    )
+
+    product_text = inventory["Product Performance"]["text"]
+    check(
+        bool(re.search(r"column 'Product ID'\s+dataType: string\s+isKey", product_text)),
+        "Product ID must remain the unique product-grain key.",
+    )
+
+    # Keep the reconciliation references tied to the actual six mart names
+    # and the same selected-period session numerator/denominator.
+    sql_reconciliation = (ROOT / "powerbi" / "validation" / "reconciliation.sql").read_text(encoding="utf-8")
+    dax_reconciliation = (ROOT / "powerbi" / "validation" / "reconciliation.dax").read_text(encoding="utf-8")
+    for _, source_name in MARTS:
+        check(source_name in sql_reconciliation,
+              f"SQL reconciliation is missing source mart {source_name}.")
+    check("SUM(sessions)" in sql_reconciliation
+          and "SUM(purchase_sessions)" in sql_reconciliation,
+          "SQL reconciliation must calculate session conversion from aggregated session counts.")
+    check("[Funnel Sessions]" in dax_reconciliation
+          and "[Funnel Purchase Sessions]" in dax_reconciliation
+          and "[Funnel Session Purchase Conversion Rate]" in dax_reconciliation,
+          "DAX reconciliation must include the matching Funnel session-count conversion measure.")
+    check("DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31))" in dax_reconciliation,
+          "DAX reconciliation must include the frozen SQL comparison date window.")
+
     if errors:
         print(f"FAIL: {len(errors)} issue(s) across {checks} checks.")
         for error in errors:
