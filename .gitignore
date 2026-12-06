@@ -1,0 +1,6 @@
+# Power BI Desktop local state and cached data
+**/.pbi/
+**/localSettings.json
+**/cache.abf
+*.pbix
+*.pbit

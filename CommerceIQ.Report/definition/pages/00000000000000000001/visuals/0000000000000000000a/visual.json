@@ -77,7 +77,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Category contribution — item revenue (USD)'"
+                "Value": "'Full-window category contribution — item revenue (USD)'"
               }
             }
           },

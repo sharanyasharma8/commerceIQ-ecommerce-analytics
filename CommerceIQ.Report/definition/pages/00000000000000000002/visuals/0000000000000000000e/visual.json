@@ -123,7 +123,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Product views by product'"
+                "Value": "'Full-window product views by product'"
               }
             }
           },

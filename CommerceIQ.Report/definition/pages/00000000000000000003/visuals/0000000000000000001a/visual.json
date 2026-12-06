@@ -73,7 +73,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'One-time and repeat purchasers by key type'"
+                "Value": "'Observed-window one-time vs repeat purchasers by key type'"
               }
             }
           },

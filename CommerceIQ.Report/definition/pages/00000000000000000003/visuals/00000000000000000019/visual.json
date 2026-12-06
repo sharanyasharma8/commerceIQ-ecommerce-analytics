@@ -119,7 +119,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'RFM diagnostic summary by customer key type'"
+                "Value": "'RFM observed-window summary by key type (no segments defined)'"
               }
             }
           },
