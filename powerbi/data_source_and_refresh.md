@@ -26,9 +26,9 @@ In Transform data → Edit parameters, set:
 
 | Parameter | Value |
 |---|---|
-| pBillingProjectId | A Google Cloud project enabled for BigQuery billing |
-| pDataProjectId | The Google Cloud project containing commerceiq_marts |
-| pMartsDataset | commerceiq_marts (contract v1.0) |
+| pBillingProjectId | `commerceiq-ecommerce-analytics` (your existing BigQuery Sandbox query project) |
+| pDataProjectId | `commerceiq-ecommerce-analytics` (the project containing the six materialised marts) |
+| pMartsDataset | `commerceiq_marts` (contract v1.0) |
 
 The repository includes non-secret placeholder project IDs only. Do not commit credentials, service-account JSON files, access tokens or user-specific connection details.
 
@@ -38,9 +38,9 @@ Use the Google BigQuery connector's supported sign-in method in Power BI Desktop
 
 ## Refresh
 
-1. Confirm Account 1 has created all six curated marts with the exact v1.0 column names, types and grains in docs/data_contract.md.
+1. Confirm Account 1 has reviewed the SQL data-quality result sets and recorded the v1.0 schema/reconciliation outcomes.
 2. Open CommerceIQ.pbip in Power BI Desktop.
-3. Set the three parameters above.
+3. Set both `pBillingProjectId` and `pDataProjectId` to `commerceiq-ecommerce-analytics`, and `pMartsDataset` to `commerceiq_marts`.
 4. Configure BigQuery credentials in File → Options and settings → Data source settings.
 5. Select Refresh and resolve connector credential or permission prompts.
 6. Confirm all six tables loaded successfully. Check that Date and Cohort Date contain contiguous dates across the source window.
@@ -48,9 +48,11 @@ Use the Google BigQuery connector's supported sign-in method in Power BI Desktop
 
 The semantic model uses Import mode. Refresh imports the curated marts. Product, RFM and device snapshots remain full-window aggregates, not event-date filtered datasets.
 
-## Expected blocker before upstream integration
+## Current upstream integration status
 
-The Account 1 SQL foundation branch now contains all six curated mart SQL definitions and an exact mart-schema test (PR #2). However, Account 1's PR records that authenticated BigQuery execution is unavailable, so the physical tables, SQL compilation, source reconciliation and DQ results have not been verified in BigQuery. A refresh cannot be verified until the SQL pipeline has been executed and the six tables are materialized in the target GCP project. Do not point the model at raw GA4 tables as a workaround.
+The user has successfully executed Account 1's `sql/99_build_all.sql` in Google Cloud project `commerceiq-ecommerce-analytics`. BigQuery reported SUCCESS with 16 statements: three dataset declarations plus 13 table builds, including all six marts in `commerceiq-ecommerce-analytics.commerceiq_marts`. The user also executed `sql/98_validate_all.sql`; BigQuery reports the validation script completed with green statement execution checks.
+
+This clears the missing-destination-table blocker. It does **not** yet establish that every data-quality output is PASS: the returned result sets still need review and evidence capture. Once Account 1 records those outcomes and resolves any FAIL results, Power BI can refresh directly from the actual six marts. Do not point the model at raw GA4 tables as a workaround.
 
 ## Desktop-specific finalization
 
