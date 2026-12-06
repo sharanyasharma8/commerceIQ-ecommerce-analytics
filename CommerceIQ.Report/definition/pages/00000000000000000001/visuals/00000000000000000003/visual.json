@@ -41,7 +41,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Average Daily AOV (USD)'"
+                "Value": "'Mean Daily AOV (USD)'"
               }
             }
           },
