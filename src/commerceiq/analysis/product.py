@@ -327,3 +327,39 @@ def product_rate_outliers(
     return result.sort_values(
         "robust_z_score", key=lambda col: col.abs(), ascending=False
     )
+
+
+def category_purchase_summary(
+    products: pd.DataFrame,
+    category: str = "category",
+    product_id: str = "product_id",
+    units: str = "units_sold",
+    item_revenue: str = "item_revenue_usd",
+) -> pd.DataFrame:
+    """Sum product-item units and item revenue by the source category label."""
+    require_nonempty(products, "mart_product_performance")
+    require_columns(products, [category, product_id, units, item_revenue], "mart_product_performance")
+    require_non_null(products, [product_id], "mart_product_performance")
+    require_unique(products, [product_id], "mart_product_performance")
+    data = products[[category, product_id, units, item_revenue]].copy()
+    for column in [units, item_revenue]:
+        values = pd.to_numeric(data[column], errors="coerce")
+        invalid = values.isna() & data[column].notna()
+        non_finite = values.notna() & ~np.isfinite(values)
+        if invalid.any() or non_finite.any():
+            raise ValueError(f"{column} must contain finite numeric values or NULL")
+        if (values.dropna() < 0).any():
+            raise ValueError(f"{column} must be non-negative")
+        data[column] = values
+
+    summary = (
+        data.groupby(category, dropna=False)
+        .agg(
+            product_count=(product_id, "nunique"),
+            units_sold=(units, lambda values: values.sum(min_count=1)),
+            item_revenue_usd=(item_revenue, lambda values: values.sum(min_count=1)),
+        )
+        .reset_index()
+        .sort_values("item_revenue_usd", ascending=False, kind="stable", na_position="last")
+    )
+    return summary
