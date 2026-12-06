@@ -160,9 +160,13 @@ def build_device_investigation(
     ]
     present = [column for column in rates if column in comparison.columns]
     stage_extremes: list[str] = []
-    if len(comparison) >= 2 and present:
+    display_comparison = comparison.copy()
+    display_comparison["device_category"] = display_comparison["device_category"].where(
+        display_comparison["device_category"].notna(), "Unspecified / NULL"
+    )
+    if len(display_comparison) >= 2 and present:
         for column in present:
-            valid = comparison.loc[comparison[column].notna()]
+            valid = display_comparison.loc[display_comparison[column].notna()]
             if len(valid) < 2:
                 continue
             high = valid.loc[valid[column].idxmax()]
@@ -178,6 +182,11 @@ def build_device_investigation(
         if stage_extremes
         else "Insufficient non-null device groups to compare at least two categories."
     )
+    if device_detail is not None:
+        device_detail = device_detail.copy()
+        device_detail["device_category"] = device_detail["device_category"].where(
+            device_detail["device_category"].notna(), "Unspecified / NULL"
+        )
     performance_table = (
         _markdown_table(device_detail)
         if device_detail is not None
@@ -227,7 +236,7 @@ Funnel mart source rows: **{len(funnel)}**. Funnel date coverage in the supplied
 
 ### Median SQL stage rates and sample context by device
 
-{_markdown_table(comparison)}
+{_markdown_table(display_comparison)}
 
 ### Device performance mart
 
@@ -322,7 +331,7 @@ Observed repeat purchasing and retention vary across cohorts and RFM profiles. C
 
 - Preserve the SQL retention rate and compare only cohorts at the same months_since_first_purchase.
 - Summarise repeat customers with the descriptive rule frequency_transactions > 1.
-- Compare transparent descriptive frequency (single 1, repeat 2–3, frequent 4+) and recency (recent 0–30, cooling 31–60, lapsed >60 day) bands.
+- Compare transparent descriptive frequency (single 1, repeat 2-3, frequent 4+) and recency (recent 0-30, cooling 31-60, lapsed >60 day) bands.
 - Report monetary values only for the observed source window; do not extrapolate lifetime value.
 
 ## Numerical results

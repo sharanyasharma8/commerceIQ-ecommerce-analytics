@@ -76,7 +76,7 @@ Downstream consumers should read these six mart tables rather than parse the nes
 | product_id | STRING | Non-empty trimmed GA4 item ID. |
 | product_name | STRING | Latest non-null observed item_name for the ID, with deterministic tie-break. |
 | brand | STRING | Latest non-null observed item_brand. |
-| category | STRING | Latest non-null primary item_category; category levels 2–5 are not part of this contract. |
+| category | STRING | Latest non-null primary item_category; category levels 2-5 are not part of this contract. |
 | product_view_item_rows | INT64 | Number of event-item rows on view_item events. Not the number of view events. |
 | add_to_cart_item_rows | INT64 | Number of event-item rows on add_to_cart events. Not the number of add-to-cart events. |
 | purchase_item_rows | INT64 | Number of item rows attached to canonical purchase events. Not the number of transactions or purchase events. |
@@ -142,4 +142,4 @@ Downstream consumers should read these six mart tables rather than parse the nes
 
 ## Contract change control
 
-This is the frozen v1.0 consumer contract. Downstream PRs #1 and #3 are expected to consume these exact names and semantics. Any required alteration must be agreed with both consumers, described in the PR before implementation, and accompanied by a versioned contract update and schema test change. No contract column has been renamed in this round.
+This is the frozen v1.0 consumer contract shared by the Python analytics package and Power BI semantic model. Any required alteration must be documented before implementation and accompanied by a versioned contract update, SQL schema test changes, and verification of both consumers. The published column names, types, and grains remain unchanged.

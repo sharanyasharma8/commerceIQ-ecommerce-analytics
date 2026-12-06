@@ -101,12 +101,16 @@ def product_engagement_vs_conversion(
         lower_buyers = data["buyer_users"] <= data["buyer_users"].median()
         shortlist = data.loc[high_engagement & lower_buyers, columns].copy()
         shortlist = shortlist.sort_values(
-            [engagement, "buyer_users"], ascending=[False, True], kind="stable"
+            [engagement, "buyer_users", product_id],
+            ascending=[False, True, True],
+            kind="stable",
         )
 
     return {
         "products": data[columns].sort_values(
-            [engagement, cart_activity], ascending=[False, False], kind="stable"
+            [engagement, cart_activity, product_id],
+            ascending=[False, False, True],
+            kind="stable",
         ),
         "high_engagement_lower_buyer_count": shortlist,
         "spearman_r": correlation,
@@ -174,8 +178,10 @@ def device_funnel_comparison(
     required = ["event_date", "device_category", "operating_system", "browser"] + rates + FUNNEL_COUNT_COLUMNS
     require_columns(funnel, required, "mart_funnel_performance")
     validate_date_column(funnel, "event_date", "mart_funnel_performance")
+    # Device dimensions are nullable in the published contract. Keep their
+    # rows and group NULL device categories explicitly instead of dropping them.
     require_non_null(
-        funnel, ["event_date", "device_category"] + FUNNEL_COUNT_COLUMNS,
+        funnel, ["event_date"] + FUNNEL_COUNT_COLUMNS,
         "mart_funnel_performance",
     )
     dimensions = ["event_date", "device_category"]
@@ -303,8 +309,8 @@ def product_rate_outliers(
     threshold: float = 3.5,
 ) -> pd.DataFrame:
     """Flag robust MAD outliers in a source product item-row count, not a conversion rate."""
-    if threshold <= 0:
-        raise ValueError("threshold must be positive")
+    if not np.isfinite(threshold) or threshold <= 0:
+        raise ValueError("threshold must be a finite number greater than zero")
     require_nonempty(products, "mart_product_performance")
     require_columns(products, [product_id, metric], "mart_product_performance")
     require_non_null(products, [product_id, metric], "mart_product_performance")

@@ -1,5 +1,5 @@
 {
-  "description": "Adapter for the frozen Account 1 v1.0 mart contract. Daily action fields are event counts; product mart action fields keep their distinct item-row names.",
+  "description": "Adapter for the frozen CommerceIQ v1.0 mart contract. Daily action fields are event counts; product mart action fields keep their distinct item-row names.",
   "views": {
     "daily_kpis": "YOUR_GCP_PROJECT.commerceiq_marts.mart_daily_kpis",
     "funnel_performance": "YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_performance",

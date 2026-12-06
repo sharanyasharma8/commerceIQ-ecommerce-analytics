@@ -156,13 +156,13 @@ def customer_segment_comparison(
 ) -> pd.DataFrame:
     """Compare configurable descriptive RFM bands; these are not SQL segments.
 
-    Frequency bands: single (1), repeat (2–3), frequent (4+).
+    Frequency bands: single (1), repeat (2-3), frequent (4+).
     Recency bands: recent (<= recent_days), cooling (<= cooling_days),
     and lapsed (> cooling_days).
     """
     require_nonempty(customers, "mart_customer_rfm")
-    if recent_days < 0 or cooling_days < recent_days:
-        raise ValueError("Recency thresholds must satisfy 0 <= recent_days <= cooling_days")
+    if recent_days < 0 or cooling_days <= recent_days:
+        raise ValueError("Recency thresholds must satisfy 0 <= recent_days < cooling_days")
     require_non_null(customers, [frequency, recency], "mart_customer_rfm")
     data = pd.DataFrame(index=customers.index)
     data[frequency] = _numeric(customers, frequency)

@@ -53,7 +53,7 @@ class BigQueryReader:
             raise RuntimeError(
                 f"Unable to read BigQuery mart '{table}'. Verify that the table/view exists, "
                 "the configured project is correct, and the active ADC identity has "
-                "BigQuery Job User and BigQuery Data Viewer access."
+                "BigQuery Data Viewer (bigquery.tables.getData) access on the table."
             ) from exc
         if not isinstance(frame, pd.DataFrame):
             raise TypeError(f"BigQuery mart '{table}' did not return a pandas DataFrame")

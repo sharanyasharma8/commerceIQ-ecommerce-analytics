@@ -18,7 +18,7 @@ Do not run `sql/99_build_all.sql` again for this validation pass. The tables alr
 
 ## Option A: Direct BigQuery access from Windows PowerShell
 
-Use this route when Google Cloud CLI is installed and the signed-in identity can create BigQuery query jobs in `commerceiq-ecommerce-analytics` and read the six tables in `commerceiq_marts`.
+Use this route when Google Cloud CLI is installed and the signed-in identity can read the six tables in `commerceiq-ecommerce-analytics.commerceiq_marts`. The Python reader uses the BigQuery table-data API and does not submit SQL query jobs. BigQuery Data Viewer on the six tables, or the equivalent `bigquery.tables.getData` permission, is sufficient for this read path.
 
 From the repository root:
 

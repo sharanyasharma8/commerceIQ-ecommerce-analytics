@@ -22,7 +22,7 @@ The sample dataset is documented by its publisher as an obfuscated three-month G
 | items.item_id | STRING | Product key. | Null/blank IDs are excluded from product mart and counted by DQ. |
 | items.item_name | STRING | Product descriptive name. | Nullable; dim_products selects latest non-null value. |
 | items.item_brand | STRING | Product brand. | Nullable; latest non-null value chosen. |
-| items.item_category | STRING | Primary product category. | Nullable and potentially inconsistent across events; conflict diagnostic added. Categories 2–5 are not included in the contract. |
+| items.item_category | STRING | Primary product category. | Nullable and potentially inconsistent across events; conflict diagnostic added. Categories 2-5 are not included in the contract. |
 | items.item_variant | STRING | Item descriptive attribute. | Nullable, retained in staging/intermediate only. |
 | items.price / items.price_in_usd | FLOAT64 source → NUMERIC staged | Item price fields retained in staging/intermediate. | Nullable; not exposed in the six marts; price-band analysis is not supported by this contract. |
 | items.quantity | INT64 after safe cast | Units sold in the product mart. | Null quantity is excluded from SUM; negative quantity fails DQ. |
