@@ -1,4 +1,4 @@
-# Simulated experiment readout — recommendation placement
+# Simulated experiment readout - recommendation placement
 
 **Status: SIMULATED ONLY.** The 20,000 user-level observations in this report were generated with seed 42. They are not GA4 events, actual customer behaviour or historical business performance.
 
@@ -27,7 +27,7 @@
 
 No evidence of sample-ratio mismatch was detected at the 5% threshold.
 
-## Primary outcome — add to cart
+## Primary outcome - add to cart
 
 | Measure | Control | Treatment |
 |---|---:|---:|
@@ -58,6 +58,6 @@ The simulated experiment detects a statistically significant positive add-to-car
 
 ## Reproduction
 
-\`\`\`bash
+```bash
 python -m commerceiq.experimentation.evaluation --users 20000 --baseline 0.10 --mde 0.015 --seed 42 --output reports/examples/simulated_experiment.json
-\`\`\`
+```
