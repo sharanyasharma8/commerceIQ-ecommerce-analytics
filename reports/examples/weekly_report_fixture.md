@@ -1,6 +1,6 @@
 # Weekly commerce performance report
 
-**Data label:** SYNTHETIC FIXTURES — demonstration only; not measured Google Merchandise Store results  
+**Data label:** SYNTHETIC FIXTURES — demonstration only; not historical business results  
 **Reporting period:** 2021-01-25 to 2021-01-31 (7 calendar days)  
 **Comparison period:** 2021-01-18 to 2021-01-24  
 **Days with data in period:** 7 of 7
