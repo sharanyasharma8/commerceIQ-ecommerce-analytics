@@ -174,8 +174,10 @@ def device_funnel_comparison(
     required = ["event_date", "device_category", "operating_system", "browser"] + rates + FUNNEL_COUNT_COLUMNS
     require_columns(funnel, required, "mart_funnel_performance")
     validate_date_column(funnel, "event_date", "mart_funnel_performance")
+    # Device dimensions are nullable in the published contract. Keep their
+    # rows and group NULL device categories explicitly instead of dropping them.
     require_non_null(
-        funnel, ["event_date", "device_category"] + FUNNEL_COUNT_COLUMNS,
+        funnel, ["event_date"] + FUNNEL_COUNT_COLUMNS,
         "mart_funnel_performance",
     )
     dimensions = ["event_date", "device_category"]
