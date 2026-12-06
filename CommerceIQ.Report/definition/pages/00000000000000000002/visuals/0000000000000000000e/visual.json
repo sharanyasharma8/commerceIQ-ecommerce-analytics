@@ -73,20 +73,6 @@
                       "Entity": "Product Performance"
                     }
                   },
-                  "Property": "Product User Conversion Rate"
-                }
-              },
-              "queryRef": "Product Performance.Product User Conversion Rate",
-              "nativeQueryRef": "Product User Conversion Rate"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Product Performance"
-                    }
-                  },
                   "Property": "Product Item Revenue"
                 }
               },
