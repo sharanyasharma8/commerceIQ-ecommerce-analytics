@@ -137,7 +137,7 @@ The device mart is a full-window aggregate with no event date. Date slicers do n
 - Rates: 0.0%.
 - Date: yyyy-mm-dd.
 - The upstream contract preserves NULL. DAX SUM, AVERAGE and DIVIDE retain blank semantics; no missing financial values are recoded to zero.
-- BigQuery NUMERIC is mapped through Power Query numeric values into Power BI decimal model columns. Reconciliation should compare at the displayed business precision and inspect source precision for large or scale-sensitive totals.
+- BigQuery NUMERIC fields use Power Query `type number` and TMDL `double` (Decimal Number). This retains the scale beyond four decimal places that Fixed Decimal cannot represent; it still has a 15-significant-digit limit, so compare actual imported values with source precision during Desktop reconciliation.
 
 ## Refresh and validation expectations
 
