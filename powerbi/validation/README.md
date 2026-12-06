@@ -14,7 +14,7 @@ The validator uses only the Python standard library. It checks the Power BI proj
 - Power Query source-column names and type mappings for every mart column.
 - TMDL source-column and semantic-model data types.
 - All 43 explicit DAX measures, their required formulas, expected grains and references.
-- The six BigQuery Import partitions and their billing project, data project and dataset parameters.
+- The six frozen v1.0 BigQuery Import partitions plus the additive `mart_funnel_segment_performance` Import partition, all using the same billing project, data project and dataset parameters.
 - The two continuous role-playing date dimensions and four date relationship endpoints.
 - Hidden customer identifiers and the unique Product ID reporting grain.
 - Four report pages, visual definitions, titles, source-scope disclosures and registered theme.
@@ -57,6 +57,14 @@ The v1.0 contract does not prescribe a numeric reconciliation tolerance.
 - Do not use USD display rounding to hide an underlying difference.
 - Preserve NULL values. Do not coerce missing financial values to zero to force agreement.
 - Record both source and semantic-model values, the exact filters, and the cause or disposition of each difference.
+
+## Funnel segment extension v1.1
+
+The Power BI model loads `mart_funnel_segment_performance` as a seventh Import table without modifying the six v1.0 marts. Its grain is event date, primary product category, device category, first-user source and first-user medium.
+
+The report displays counts as session-category pairs. The same session may contribute to more than one category, so category totals are not unique sessions. First-user source and medium retain their GA4 first-user meaning and must not be described as session attribution. The date relationship filters the extension by the first-observed session date. The four reach measures use pair counts and are not strict sequential drop-off rates.
+
+Query 9 in `reconciliation.sql` and `reconciliation.dax` compares the new mart at matching date, category, device, source and medium grain.
 
 ## Runtime status
 

@@ -6,7 +6,7 @@ The source-controlled report contains four complete page definitions. Rendered D
 
 1. Open `CommerceIQ.pbip` in Power BI Desktop.
 2. Set the BigQuery project and dataset parameters as described in `../data_source_and_refresh.md`.
-3. Refresh all six curated tables and resolve any errors.
+3. Refresh all seven imported mart tables, including mart_funnel_segment_performance and resolve any errors.
 4. Review the page layout, visual titles, axes, tooltips, tables, filters, cross-filter behavior and blank states.
 5. Capture one full-page image at 1280 × 720 pixels or larger for each page.
 6. Save the original images in this folder.
