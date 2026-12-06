@@ -142,4 +142,4 @@ Downstream consumers should read these six mart tables rather than parse the nes
 
 ## Contract change control
 
-This is the frozen v1.0 consumer contract. Downstream PRs #1 and #3 are expected to consume these exact names and semantics. Any required alteration must be agreed with both consumers, described in the PR before implementation, and accompanied by a versioned contract update and schema test change. No contract column has been renamed in this round.
+This is the frozen v1.0 consumer contract shared by the Python analytics package and Power BI semantic model. Any required alteration must be documented before implementation and accompanied by a versioned contract update, SQL schema test changes, and verification of both consumers. The published column names, types, and grains remain unchanged.
