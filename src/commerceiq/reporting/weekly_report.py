@@ -393,6 +393,7 @@ def main() -> None:
     parser.add_argument("--input-dir", type=Path, default=None)
     parser.add_argument("--contract", type=Path, default=Path("config/metric_contract.example.json"))
     parser.add_argument("--as-of", type=str, default=None)
+    parser.add_argument("--data-label", default="Curated Account 1 SQL marts")
     parser.add_argument("--output", type=Path, default=Path("reports/weekly_report.md"))
     args = parser.parse_args()
     contract = MetricContract.from_file(args.contract)
@@ -409,6 +410,7 @@ def main() -> None:
         customer_rfm=frames["customer_rfm"],
         as_of=args.as_of,
         contract=contract,
+        data_label=args.data_label,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(report, encoding="utf-8")
