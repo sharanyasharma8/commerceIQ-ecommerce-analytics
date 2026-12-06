@@ -160,9 +160,13 @@ def build_device_investigation(
     ]
     present = [column for column in rates if column in comparison.columns]
     stage_extremes: list[str] = []
-    if len(comparison) >= 2 and present:
+    display_comparison = comparison.copy()
+    display_comparison["device_category"] = display_comparison["device_category"].where(
+        display_comparison["device_category"].notna(), "Unspecified / NULL"
+    )
+    if len(display_comparison) >= 2 and present:
         for column in present:
-            valid = comparison.loc[comparison[column].notna()]
+            valid = display_comparison.loc[display_comparison[column].notna()]
             if len(valid) < 2:
                 continue
             high = valid.loc[valid[column].idxmax()]
@@ -178,6 +182,11 @@ def build_device_investigation(
         if stage_extremes
         else "Insufficient non-null device groups to compare at least two categories."
     )
+    if device_detail is not None:
+        device_detail = device_detail.copy()
+        device_detail["device_category"] = device_detail["device_category"].where(
+            device_detail["device_category"].notna(), "Unspecified / NULL"
+        )
     performance_table = (
         _markdown_table(device_detail)
         if device_detail is not None
@@ -227,7 +236,7 @@ Funnel mart source rows: **{len(funnel)}**. Funnel date coverage in the supplied
 
 ### Median SQL stage rates and sample context by device
 
-{_markdown_table(comparison)}
+{_markdown_table(display_comparison)}
 
 ### Device performance mart
 
