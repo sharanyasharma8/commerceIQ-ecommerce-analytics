@@ -13,3 +13,7 @@ relationship 'Customer Cohorts Activity to Date'
 relationship 'Customer Cohorts Cohort to Cohort Date'
 	fromColumn: 'Customer Cohorts'.'Cohort Month'
 	toColumn: 'Cohort Date'.Date
+
+relationship 'Funnel Segment Performance to Date'
+	fromColumn: 'Funnel Segment Performance'.'Event Date'
+	toColumn: Date.Date

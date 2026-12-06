@@ -1,0 +1,124 @@
+/// Additive v1.1 session-category funnel mart. The original six v1.0 mart tables remain unchanged.
+table 'Funnel Segment Performance'
+
+	measure 'Segment Session-Category Pairs' =
+		SUM ( 'Funnel Segment Performance'[Session-Category Pairs] )
+		formatString: #,##0
+
+	measure 'Segment Product View Pairs' =
+		SUM ( 'Funnel Segment Performance'[Product View Pairs] )
+		formatString: #,##0
+
+	measure 'Segment Add to Cart Pairs' =
+		SUM ( 'Funnel Segment Performance'[Add to Cart Pairs] )
+		formatString: #,##0
+
+	measure 'Segment Checkout Pairs' =
+		SUM ( 'Funnel Segment Performance'[Checkout Pairs] )
+		formatString: #,##0
+
+	measure 'Segment Purchase Pairs' =
+		SUM ( 'Funnel Segment Performance'[Purchase Pairs] )
+		formatString: #,##0
+
+	measure 'Segment View to Cart Reach Rate' =
+		DIVIDE ( [Segment Add to Cart Pairs], [Segment Product View Pairs] )
+		formatString: 0.0%
+
+	measure 'Segment Cart to Checkout Reach Rate' =
+		DIVIDE ( [Segment Checkout Pairs], [Segment Add to Cart Pairs] )
+		formatString: 0.0%
+
+	measure 'Segment Checkout to Purchase Reach Rate' =
+		DIVIDE ( [Segment Purchase Pairs], [Segment Checkout Pairs] )
+		formatString: 0.0%
+
+	measure 'Segment Session Purchase Conversion Rate' =
+		DIVIDE ( [Segment Purchase Pairs], [Segment Session-Category Pairs] )
+		formatString: 0.0%
+
+	measure 'Segment Scope Note' =
+		"Counts and rates use session-category pairs. A session can appear in more than one product category, so category totals are not unique sessions. Source and medium are first-user acquisition fields."
+
+	column 'Event Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: event_date
+
+	column 'Product Category'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_category
+
+	column 'Device Category'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: device_category
+
+	column 'First User Source'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: first_user_source
+
+	column 'First User Medium'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: first_user_medium
+
+	column 'Session-Category Pairs'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: sessions
+
+	column 'Product View Pairs'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: product_view_sessions
+
+	column 'Add to Cart Pairs'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: add_to_cart_sessions
+
+	column 'Checkout Pairs'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: checkout_sessions
+
+	column 'Purchase Pairs'
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: purchase_sessions
+
+	column 'View to Cart Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: view_to_cart_rate
+
+	column 'Cart to Checkout Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: cart_to_checkout_rate
+
+	column 'Checkout to Purchase Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: checkout_to_purchase_rate
+
+	column 'Session Purchase Conversion Rate'
+		dataType: double
+		summarizeBy: average
+		sourceColumn: session_purchase_conversion_rate
+
+	partition 'Funnel Segment Performance' = m
+		mode: import
+		source =
+			let
+				Source = GoogleBigQuery.Database([BillingProject = pBillingProjectId]),
+				Project = Source{[Name = pDataProjectId]}[Data],
+				Dataset = Project{[Name = pMartsDataset]}[Data],
+				Rows = Dataset{[Name = "mart_funnel_segment_performance", Kind = "Table"]}[Data],
+				Typed = Table.TransformColumnTypes(Rows, {{"event_date", type date}, {"product_category", type text}, {"device_category", type text}, {"first_user_source", type text}, {"first_user_medium", type text}, {"sessions", Int64.Type}, {"product_view_sessions", Int64.Type}, {"add_to_cart_sessions", Int64.Type}, {"checkout_sessions", Int64.Type}, {"purchase_sessions", Int64.Type}, {"view_to_cart_rate", type number}, {"cart_to_checkout_rate", type number}, {"checkout_to_purchase_rate", type number}, {"session_purchase_conversion_rate", type number}})
+			in
+				Typed
