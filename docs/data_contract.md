@@ -140,6 +140,40 @@ Downstream consumers should read these six mart tables rather than parse the nes
 
 **Inclusions/exclusions:** transaction attribution requires complete user_pseudo_id, ga_session_id. Purchases without session keys remain eligible for daily/customer measures but cannot be assigned to a device segment.
 
+
+## Extension 1. mart_funnel_segment_performance (version 1.1)
+
+**Status:** Additive extension. This table is separate from the frozen six-mart v1.0 contract and does not change its 66 columns, names, types, or grains.
+
+**Grain / logical key:** one row per `event_date`, `product_category`, `device_category`, `first_user_source`, and `first_user_medium). The source is grouped by the session's first observed event date, matching `mart_funnel_performance`. NULL values in any dimension are retained.
+
+| Column | BigQuery type | Definition |
+|---|---|---|
+| event_date | DATE | First observed source event date for the identified session. |
+| product_category | STRING | Primary `items.item_category` observed on one or more funnel-stage events in the session. NULL is retained when no primary category is available for the session/category row. |
+| device_category | STRING | Device category from the session's deterministic first-event attributes. NULL is retained. |
+| first_user_source | STRING | GA4 `traffic_source.source`, the source that first acquired the user. This is user-level acquisition, not session attribution. |
+| first_user_medium | STRING | GA4 `traffic_source.medium`, the medium that first acquired the user. This is user-level acquisition, not session attribution. |
+| sessions | INT64 | Identified session-category pairs in the segment. A session may appear in multiple categories, so totals across categories are not additive. |
+| product_view_sessions | INT64 | Distinct sessions in the segment with a `view_item` event associated with the primary category. |
+| add_to_cart_sessions | INT64 | Distinct sessions in the segment with an `add_to_cart` event associated with the primary category. |
+| checkout_sessions | INT64 | Distinct sessions in the segment with a `begin_checkout` event associated with the primary category. |
+| purchase_sessions | INT64 | Distinct sessions in the segment with a `purchase` event associated with the primary category. |
+| view_to_cart_rate | NUMERIC | Category-segment add-to-cart session reach divided by product-view session reach. |
+| cart_to_checkout_rate | NUMERIC | Category-segment checkout session reach divided by add-to-cart session reach. |
+| checkout_to_purchase_rate | NUMERIC | Category-segment purchase session reach divided by checkout session reach. |
+| session_purchase_conversion_rate | NUMERIC | Category-segment purchase session reach divided by the number of session-category pairs. |
+
+**Attribution and counting rules:**
+
+- Category is the primary `items.item_category` only. The model does not silently substitute category levels 2 through 5 or infer missing categories from product names.
+- The bridge model first deduplicates each event to one event/session/category combination, then builds one row per identified session and category. Repeated item rows in the same category do not multiply sessions.
+- A session can have multiple category rows when its funnel events contain multiple primary categories. Summing category rows therefore does not reproduce the overall funnel totals. Reconciliation uses distinct session keys across all category rows at the date/device grain.
+- Sessions without a category on their funnel events, and sessions without a funnel-stage event, retain a NULL-category row. NULL dimensions are not replaced with labels such as "Other" or "Unknown".
+- `first_user_source` and `first_user_medium` are explicitly first-user fields. The historical sample's event-level and session-level acquisition candidates are profiled separately. The model does not label first-user acquisition as session attribution.
+- Stage measures are session reach at the category/segment grain. A session can reach stages in different orders, or be counted in multiple categories. The rates are not exact sequential transitions or drop-off probabilities.
+- The intermediate bridge includes all identified sessions, including sessions without a funnel-stage event, to support reconciliation of the all-session denominator with the general funnel mart.
+
 ## Contract change control
 
 This is the frozen v1.0 consumer contract shared by the Python analytics package and Power BI semantic model. Any required alteration must be documented before implementation and accompanied by a versioned contract update, SQL schema test changes, and verification of both consumers. The published column names, types, and grains remain unchanged.
