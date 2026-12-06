@@ -170,7 +170,7 @@ def main() -> int:
 
     product_measure = inventory["Product Performance"]["text"]
     ratio_start = product_measure.find("measure 'Buyer-to-Viewer User Ratio' =")
-    ratio_end = product_measure.find("\\n\\tmeasure ", ratio_start + 1) if ratio_start >= 0 else -1
+    ratio_end = product_measure.find("\n\t/// Category share of item-level revenue.", ratio_start + 1) if ratio_start >= 0 else -1
     ratio_definition = product_measure[ratio_start:ratio_end if ratio_end >= 0 else len(product_measure)]
     check(
         ratio_start >= 0
