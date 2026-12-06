@@ -38,7 +38,7 @@ python scripts\run_investigations.py --source bigquery --contract config\metric_
 python -m commerceiq.reporting.weekly_report --source bigquery --contract config\metric_contract.example.json --as-of 2021-01-31 --data-label $sourceLabel --output reports\weekly_report.md
 ```
 
-The Python reader uses Application Default Credentials. The identity needs permission to create BigQuery query jobs in the selected project and read the six curated tables. The query project and data project are the same in the current configuration.
+The Python reader uses Application Default Credentials and reads existing tables through the BigQuery table-data API. The identity needs BigQuery Data Viewer access, or the equivalent `bigquery.tables.getData` permission, on the six curated tables. This Python read path does not create query jobs. The separate SQL profiling and validation scripts run in BigQuery Studio and require permission to create query jobs.
 
 ## Option B: Export the six actual marts
 
