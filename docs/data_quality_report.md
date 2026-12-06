@@ -6,14 +6,15 @@
 
 **Runtime data-quality acceptance: UNAVAILABLE: current BigQuery result values are not present in the recorded execution evidence.** No result counts, revenue totals, key-coverage values, mart uniqueness outcomes, or live schema outputs are claimed here. The SQL foundation is statically checked, but the completion criterion requires measured result values.
 
-The 13 model tables were previously reported as materialized successfully in the user's BigQuery Sandbox project on 2026-12-06. Do not rebuild them for this final validation pass. The latest strengthened validation batch must be run against those existing tables.
+The 13 model tables were previously reported as materialized successfully in the user's BigQuery Sandbox project on 2026-12-06. Do not rebuild them for this final validation pass. The latest strengthened validation batch must be run against those existing tables. The additive funnel-segmentation bridge and mart are not part of that historical materialization record and require the focused build before their checks can run.
 
 ### One-time execution path: validate existing marts
 
 In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location:
 
-1. Run **`sql/97_profile_all.sql`** once. It executes the five existing source profilers and returns five result sets. The metadata-only schema inventory stays metadata-only; the other source queries retain the fixed 2020-11-01 through 2021-01-31 window.
-2. Run **`sql/98_validate_all.sql`** once. It executes the four fixture assertions and the 20 numbered validation queries against the already-materialized tables. The validation script includes two source-reconciliation checks and may scan the three-month public source window; review the bytes-processed estimate before running.
+1. For the existing warehouse, run **`sql/97_profile_all.sql`** once. It now contains six profiler modules. The new funnel-segmentation profiler returns separate metadata and value-coverage result sets, so inspect all seven result sets. The metadata-only inventories remain metadata-only; value queries retain the fixed 2020-11-01 through 2021-01-31 window.
+2. For the additive extension, run **`sql/99_build_funnel_segment_performance.sql`** once. It creates only `int_session_funnel_segments` and `mart_funnel_segment_performance`; it does not rebuild the original 13 tables.
+3. Run **`sql/98_validate_all.sql`** once. It executes the four fixture assertions and the 25 numbered validation queries against the existing warehouse plus the newly built extension. The validation batch includes source-reconciliation checks and may scan the three-month public source window; review the bytes-processed estimate before running.
 3. In BigQuery's **All results** panel, inspect every returned result set. Copy/export the actual rows, and record the query job IDs. Do not rely only on the overall “Query completed” indicator.
 
 Do **not** run `sql/99_build_all.sql` for this pass. That file is the initial/rebuild entry point, not a validation step.
@@ -59,6 +60,50 @@ Do **not** run `sql/99_build_all.sql` for this pass. That file is the initial/re
 - **UNAVAILABLE:** the query has not been run or its result set/job evidence is absent. It is not a PASS.
 
 
+
+
+## Funnel-segmentation extension v1.1
+
+**Implementation status:** SQL and documentation are added on the focused branch.  
+**Runtime status:** **UNAVAILABLE** in this session. No live source schema result, category coverage, acquisition coverage, segment table, validation result, reconciliation value, or BigQuery job ID is claimed.
+
+### Attribution and source-field scope
+
+The existing staging model maps GA4 `traffic_source.source` and `traffic_source.medium` to `first_user_source` and `first_user_medium`. Google documents `traffic_source` as the source that first acquired the user. It does not change when the user later arrives from another campaign, so these new mart dimensions are explicitly first-user dimensions, not session attribution. See the [GA4 BigQuery export schema](https://support.google.com/analytics/answer/7029846).
+
+The added source profiler inventories primary and optional item category paths, device paths, first-user traffic-source paths, and optional collected-event/session-last-click paths. It also measures actual value coverage for `items.item_category`, device category, first-user source/medium, and event-parameter source/medium candidates. Optional paths are reported from metadata rather than referenced directly by the model. The mart uses only the existing staged primary category, device category and first-user source/medium fields.
+
+### New static test scope
+
+The extension adds five numbered checks after the original 20:
+
+| Check | Purpose | Runtime status |
+|---|---|---|
+| `21_funnel_segment_schema_contract.sql` | Verify all 14 extension columns and BigQuery types. | UNAVAILABLE |
+| `22_funnel_segment_grain.sql` | Check the mart segment key and session-category bridge key for duplicates. | UNAVAILABLE |
+| `23_funnel_segment_category_nulls.sql` | Check source category attribution and preservation of NULL-category segment rows. | UNAVAILABLE |
+| `24_funnel_segment_metric_checks.sql` | Check stage counts, rate calculations, and observed first-user source/medium coverage. | UNAVAILABLE |
+| `25_funnel_segment_reconciliation.sql` | Reconcile distinct sessions and each stage across categories to the original general funnel at event-date/device-category grain. | UNAVAILABLE |
+
+The original six-mart v1.0 contract remains 66 columns and is unchanged. The extension is a separate 14-column v1.1 contract. Category counts are not additive because a session may be associated with more than one primary category. The reconciliation test therefore uses distinct session keys across the category bridge, not a sum of category-level counts.
+
+### Single required runtime action
+
+The connected BigQuery query runtime is not available in this session. Do not rerun the full warehouse build. In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location. Run the focused extension build, then the profile batch, then the validation batch. Preserve the job ID for each script and all seven profile result sets, four fixture assertion outcomes, and 25 validation result sets. Attach or export those actual results for review.
+
+### Extension evidence register
+
+| Evidence item | Required evidence | Current status | Actual value |
+|---|---|---|---|
+| Source schema paths | Metadata result for item categories, devices, first-user, collected-event and session-last-click fields | UNAVAILABLE | Not executed |
+| Category/device/acquisition coverage | Value-coverage result from the new profiler | UNAVAILABLE | No counts or rates claimed |
+| Focused model build | BigQuery job ID and successful creation of the two extension tables | UNAVAILABLE | Not executed |
+| Extension schema | 14-column INFORMATION_SCHEMA test | UNAVAILABLE | Not executed |
+| Segment logical grain | Unique mart dimension key and unique session-category pair | UNAVAILABLE | Not executed |
+| Category attribution and NULLs | Source-category anti-join and NULL-category segment count comparison | UNAVAILABLE | Not executed |
+| Stage counts and rates | Non-negative counts, stage reach bounded by sessions, exact SAFE_DIVIDE rate results | UNAVAILABLE | Not executed |
+| First-user acquisition coverage | Non-null source and medium counts over identified sessions | UNAVAILABLE | No coverage values claimed |
+| General funnel reconciliation | Distinct session and stage counts matched by date/device category | UNAVAILABLE | No comparison values claimed |
 
 ## Validation matrix
 
