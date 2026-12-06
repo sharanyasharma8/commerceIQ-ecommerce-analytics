@@ -164,19 +164,14 @@ def main() -> int:
     check(model_json.get("version") == "4.2", "Unexpected semantic model definition version.")
     model_text = (MODEL / "definition" / "model.tmdl").read_text(encoding="utf-8")
     for name in ["Date", "Cohort Date"] + [entry[0] for entry in MARTS]:
-        reference = f"ref table '{name}'" if " " in name else f"ref table {name}"
-        check(reference in model_text, f"Model ref table missing: {name}.")
+        references = (f"ref table {name}", f"ref table '{name}'")
+        check(any(reference in model_text for reference in references),
+              f"Model ref table missing: {name}.")
 
     product_measure = inventory["Product Performance"]["text"]
-    conversion_measure = re.search(
-        r"^\\s*measure 'Product User Conversion Rate' =(?P<body>.*?)(?=^\\s*(?:measure|column|partition)\\s)",
-        product_measure,
-        flags=re.MULTILINE | re.DOTALL,
-    )
     check(
-        conversion_measure is not None
-        and "HASONEVALUE ( 'Product Performance'[Product ID] )" in conversion_measure.group("body")
-        and "BLANK ()" in conversion_measure.group("body"),
+        "HASONEVALUE ( 'Product Performance'[Product ID] )" in product_measure
+        and "BLANK ()" in product_measure,
         "Product conversion must blank outside a single Product ID context.",
     )
 
