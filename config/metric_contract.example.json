@@ -1,5 +1,5 @@
 {
-  "description": "Adapter for the frozen Account 1 v1.0 mart contract. Product item-row fields from the Account 1 SQL models are mapped to stable Python logical names; source metric definitions are not changed.",
+  "description": "Adapter for the frozen Account 1 v1.0 mart contract. Product action columns retain their exact source item-row names; daily KPI action columns remain separate event counts.",
   "views": {
     "daily_kpis": "YOUR_GCP_PROJECT.commerceiq_marts.mart_daily_kpis",
     "funnel_performance": "YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_performance",
