@@ -1,5 +1,5 @@
 {
-  "description": "Adapter for the Account 1 version 1.0 analytical data contract in docs/data_contract.md. Replace YOUR_GCP_PROJECT with the project hosting commerceiq_marts; do not alter source metric names or definitions in Python.",
+  "description": "Adapter for the frozen Account 1 v1.0 mart contract. Product item-row fields from the Account 1 SQL models are mapped to stable Python logical names; source metric definitions are not changed.",
   "views": {
     "daily_kpis": "YOUR_GCP_PROJECT.commerceiq_marts.mart_daily_kpis",
     "funnel_performance": "YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_performance",
@@ -13,13 +13,13 @@
     "event_count": "event_count",
     "active_users": "active_users",
     "sessions": "sessions",
-    "product_view_events": "product_view_events",
+    "product_view_events": "product_view_item_rows",
     "product_view_sessions": "product_view_sessions",
-    "add_to_cart_events": "add_to_cart_events",
+    "add_to_cart_events": "add_to_cart_item_rows",
     "add_to_cart_sessions": "add_to_cart_sessions",
     "checkout_events": "checkout_events",
     "checkout_sessions": "checkout_sessions",
-    "purchase_events": "purchase_events",
+    "purchase_events": "purchase_item_rows",
     "purchase_sessions": "purchase_sessions",
     "distinct_transactions": "distinct_transactions",
     "purchasers": "purchasers",
