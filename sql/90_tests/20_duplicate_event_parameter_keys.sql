@@ -6,7 +6,7 @@ WITH parameter_rows AS (
     TO_HEX(SHA256(TO_JSON_STRING(event_row))) AS event_fingerprint,
     parameter.key AS parameter_key,
     TO_JSON_STRING(parameter.value) AS parameter_value
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*\` AS event_row
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS event_row
   CROSS JOIN UNNEST(event_params) AS parameter
   WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
 ),
