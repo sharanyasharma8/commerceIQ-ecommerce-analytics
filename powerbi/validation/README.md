@@ -3,13 +3,13 @@
 
 ## Reproducible source validation
 
-Run from the repository root after Account 1's PR #2 data contract is integrated into the same branch (or after both PRs are merged to the integration branch):
+Run from the repository root. For a local run before Account 1's PR #2 is merged, first copy `docs/data_contract.md` from Account 1's reviewed branch into `docs/`; the Power BI source validator deliberately fails closed if the shared contract is missing:
 
 ```bash
 python powerbi/validation/validate_project.py
 ```
 
-The script checks all 66 curated-mart column bindings against docs/data_contract.md, DAX column and measure references, the single-Product-ID conversion guard, the Executive session-card bindings, product detail key, report page/visual bindings, theme registration, and required date relationships. It uses only the Python standard library. The current Account 3 branch is separate from Account 1, so docs/data_contract.md is not yet in this branch; the validator intentionally fails closed until that upstream contract is integrated. It does not replace Desktop or BigQuery runtime validation.
+The script checks all 66 curated-mart column bindings against docs/data_contract.md, DAX column and measure references, the single-Product-ID conversion guard, the Executive session-card bindings, product detail key, report page/visual bindings, theme registration, and required date relationships. It uses only the Python standard library. Account 3's GitHub Actions workflow checks out the shared contract from Account 1 commit `bbddba5a01449b64038e00a7980f3b494a972d5b` and stages it for validation; update that pin when Account 1 publishes a new contract version. The workflow passed on Account 3 source SHA `e63d6d03e1df3343631d9dd26ecc783dd5f7c138` (270 checks, 6 mart schemas, 2 date dimensions, 4 relationships, 43 measures, 4 pages, 36 visuals): [PR validation run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47679371956). This is static source validation only; it does not replace Desktop or BigQuery runtime validation.
 
 ## Prepared checks
 
