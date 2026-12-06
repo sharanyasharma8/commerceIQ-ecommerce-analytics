@@ -277,7 +277,7 @@ def validate_contract() -> None:
 def validate_focused_build() -> None:
     focus = read_text("sql/99_build_funnel_segment_performance.sql")
     focus_targets = re.findall(
-        r"CREATE\\s+OR\\s+REPLACE\\s+TABLE\\s+"
+        r"CREATE\s+OR\s+REPLACE\s+TABLE\s+"
         + re.escape(TICK)
         + r"([^"
         + re.escape(TICK)
@@ -312,7 +312,7 @@ def validate_extension_contract() -> None:
     end = contract.find("## Contract change control", start + len(marker))
     section = contract[start:end] if start >= 0 and end >= 0 else ""
     columns = re.findall(
-        r"^\\|\\s*([a-z][a-z0-9_]*)\\s*\\|\\s*([A-Z0-9]+)\\s*\\|",
+        r"^\|\s*([a-z][a-z0-9_]*)\s*\|\s*([A-Z0-9]+)\s*\|",
         section,
         flags=re.MULTILINE,
     )
