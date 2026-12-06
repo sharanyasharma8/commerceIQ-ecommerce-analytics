@@ -169,10 +169,22 @@ def main() -> int:
               f"Model ref table missing: {name}.")
 
     product_measure = inventory["Product Performance"]["text"]
+    ratio_start = product_measure.find("measure 'Buyer-to-Viewer User Ratio' =")
+    ratio_end = product_measure.find("\\n\\tmeasure ", ratio_start + 1) if ratio_start >= 0 else -1
+    ratio_definition = product_measure[ratio_start:ratio_end if ratio_end >= 0 else len(product_measure)]
     check(
-        "HASONEVALUE ( 'Product Performance'[Product ID] )" in product_measure
-        and "BLANK ()" in product_measure,
-        "Product conversion must blank outside a single Product ID context.",
+        ratio_start >= 0
+        and "HASONEVALUE ( 'Product Performance'[Product ID] )" in ratio_definition
+        and "BLANK ()" in ratio_definition,
+        "Buyer-to-viewer ratio must blank outside a single Product ID context.",
+    )
+    check(
+        "formatString: 0.00" in ratio_definition and "formatString: 0.0%" not in ratio_definition,
+        "Buyer-to-viewer ratio must use ratio formatting, not percentage formatting.",
+    )
+    check(
+        "not a conversion probability" in product_measure.lower(),
+        "Product scope note must disclose that the buyer-to-viewer ratio is descriptive, not a conversion probability.",
     )
 
     relationships = (MODEL / "definition" / "relationships.tmdl").read_text(encoding="utf-8")
@@ -280,7 +292,7 @@ def main() -> int:
             .get("queryState", {}).get("Tooltips", {}).get("projections", [])
         ]
         check(
-            "Product User Conversion Rate" not in tooltip_props,
+            "Buyer-to-Viewer User Ratio" not in tooltip_props,
             f"Grouped product/category visual {visual_id} must not show a multi-product distinct-user ratio.",
         )
 
