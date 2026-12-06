@@ -75,12 +75,12 @@ def parse_tmdl(path: Path) -> dict:
     if not path.exists():
         errors.append(f"Missing TMDL table: {path.relative_to(ROOT)}")
         return {"columns": set(), "measures": set(), "source_columns": set(), "m_columns": set(), "text": ""}
-        "m_columns": set(re.findall(r'\{"([^"]+)",\s*(?:Int64\.Type|type\s+[a-zA-Z]+)', text)),
     text = path.read_text(encoding="utf-8")
     return {
         "columns": set(re.findall(r"^\s*column '([^']+)'", text, flags=re.MULTILINE)),
         "measures": set(re.findall(r"^\s*measure '([^']+)'", text, flags=re.MULTILINE)),
         "source_columns": set(re.findall(r"^\s*sourceColumn:\s*([a-zA-Z0-9_]+)", text, flags=re.MULTILINE)),
+        "m_columns": set(re.findall(r'\{"([^"]+)",\s*(?:Int64\.Type|type\s+[a-zA-Z]+)', text)),
         "text": text,
     }
 
