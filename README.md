@@ -59,7 +59,7 @@ python -m commerceiq.reporting.weekly_report --source local --input-dir data/cur
 
 For BigQuery, pass `--source bigquery` and use a configured contract. BigQuery access reads the configured views and does not alter or refresh source tables. No scheduler fetches new transactions.
 
-For the three investigations, the local input folder must contain `product_performance`, `funnel_performance`, `customer_rfm`, and `customer_cohorts`. The weekly report additionally expects `daily_kpis`. A separate `device_performance` view is included in the contract for additional device-level summaries.
+For the three investigations, the local input folder must contain `product_performance`, `funnel_performance`, `device_performance`, `customer_rfm`, and `customer_cohorts`. The weekly report additionally expects `daily_kpis`. A separate `device_performance` view is included in the contract for additional device-level summaries.
 
 ## Simulated A/B experiment
 
