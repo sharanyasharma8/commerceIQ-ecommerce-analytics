@@ -1,43 +1,48 @@
 # Investigation 2 — Device-level shopping funnel differences
 
-**Status: Awaiting authoritative SQL output**
+**Status: Awaiting BigQuery execution**
 
-**Execution status:** Not run against historical business data. No Account 1 device-funnel output or SQL contract was present in the target repository. No numerical finding is asserted here.
+**Execution status:** The analysis is implemented against Account 1's v1.0 `mart_funnel_performance` schema. No BigQuery result extract or authenticated query run was available for this submission, so this report contains no measured device findings.
 
 ## Business question
 
-At which supplied funnel stages do shopping journeys differ by device, and where should the experience be investigated?
+At which shopping-funnel stages do session-based rates differ by device, and where should the journey be investigated?
 
 ## Initial observation
 
-Pending execution against the curated `device_funnel` output.
+Pending execution against the curated funnel mart. No synthetic fixture values are represented as GA4 findings.
 
 ## Hypothesis
 
-One or more devices may have weaker conversion at specific funnel stages, indicating potential journey friction that merits investigation.
+One or more device categories may have weaker conversion at specific funnel transitions, indicating possible journey friction that merits further investigation.
 
-## Data required
+## Data used
 
-The authoritative output must provide device category, funnel stage, stage user count and SQL-defined stage conversion rate.
+Account 1 `mart_funnel_performance`: `event_date`, `device_category`, `operating_system`, `browser`, session and stage counts, plus SQL-defined `view_to_cart_rate`, `cart_to_checkout_rate`, `checkout_to_purchase_rate`, and `session_purchase_conversion_rate`.
 
 ## Analytical method
 
-1. Preserve the SQL stage rates and denominators.
-2. Pivot rates by device and stage to make like-for-like differences visible.
-3. Report descriptive comparisons only; no adjusted causal device effect is inferred.
+1. Preserve the source funnel rates and stage denominator counts.
+2. Pivot the SQL transition rates by device and stage.
+3. Compare the median of daily SQL-provided rates by device as a descriptive summary; do not rebuild a weekly rate from unweighted percentages.
+4. Review the source grain of event date, device, operating system and browser when investigating the gap.
 
 ## Numerical results
 
-**Not available.** The required historical device-funnel output was not present. Results will be populated by `scripts/run_investigations.py` when authoritative outputs are supplied.
-
-## Appropriate tables
-
-The executable report will include a device-by-stage rate matrix and the source rows with user counts.
+**Pending BigQuery execution.** The executable report produces a device-by-stage comparison and a sample of source rows with denominators.
 
 ## Data-quality caveats
 
-Confirm that stage definitions, eligibility populations, date windows and denominators match across devices. Traffic source, geography, new/returning mix and consent or measurement loss can confound comparisons.
+- The funnel is session-based. One session can reach multiple stages; counts are not mutually exclusive.
+- Sessions missing either component of the `(user_pseudo_id, ga_session_id)` key are not identified sessions.
+- Purchases without an identified session can remain in daily/transaction-based marts but cannot be assigned to a device session segment.
+- Traffic source, geography, new/returning mix and consent or measurement loss may confound raw device comparisons.
+- Median daily rates are descriptive and not the aggregate rate across the full period.
 
-## Business interpretation and practical recommendation
+## Business interpretation
 
-Pending source-backed results. Once executed, investigate the largest like-for-like stage gaps, validate instrumentation and denominator rules, and inspect the affected device journey before proposing a controlled UX change.
+Use the matrix to find the stages and devices with relatively low rates, then verify source date coverage and denominators before interpreting the differences as experience issues.
+
+## Practical recommendation
+
+Investigate the largest like-for-like device-stage gaps first. Confirm event instrumentation and eligible-session counts, then inspect the affected journey before proposing a controlled UX change.
