@@ -107,7 +107,7 @@ Account 1 mart_product_performance at one row per non-null product_id: item-row 
 
 {association}
 
-Products included: **{analysis['n_products']}**. High-engagement/lower-buyer shortlist: **{len(shortlist)}**. Robust count outliers: **{len(outliers)}**.
+Product mart source rows: **{len(products)}** (one row per product ID; {analysis['n_products']} products included). The product mart is a full-window snapshot and does not expose an event-date column, so row-level date bounds cannot be derived from this table.\n\nHigh-engagement/lower-buyer shortlist: **{len(shortlist)}**. Robust count outliers: **{len(outliers)}**.
 
 ### Highest-engagement products and observed purchasing fields
 
@@ -210,7 +210,7 @@ One or more device categories may have weaker progression at a particular transi
 - Account 1 mart_funnel_performance, one row per event date/device/operating-system/browser, with source session counts and four SQL-defined transition rates.
 - Account 1 mart_device_performance, one row per device/operating-system/browser, with sessions, active users, purchase sessions, transactions, purchasers, gross revenue, AOV and purchase-conversion rate.
 
-Funnel date coverage in the supplied extract: **{date_window}**.
+Funnel mart source rows: **{len(funnel)}**. Funnel date coverage in the supplied extract: **{date_window}**.\n\nDevice mart source rows: **{len(device_performance)}** (full-window device/OS/browser snapshot).
 
 ## Analytical method
 
@@ -300,7 +300,7 @@ Which cohorts show stronger purchase retention at comparable ages, and what do o
 
 ## Initial observation
 
-The customer RFM snapshot contains **{len(customers)} customers**. **{repeat_rows} ({repeat_share:.1%})** have more than one observed canonical transaction in the source window. The most recent RFM snapshot date supplied is **{snapshot}**.
+The customer RFM mart contains **{len(customers)} rows/customers**. **{repeat_rows} ({repeat_share:.1%})** have more than one observed canonical transaction in the source window. The most recent RFM snapshot date supplied is **{snapshot}**. The cohort mart contains **{len(cohorts)} rows**; cohort-month coverage is **{pd.to_datetime(cohorts['cohort_month']).min().date()} to {pd.to_datetime(cohorts['cohort_month']).max().date()}**, and activity-month coverage is **{pd.to_datetime(cohorts['activity_month']).min().date()} to {pd.to_datetime(cohorts['activity_month']).max().date()}**.
 
 ## Hypothesis
 
