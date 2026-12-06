@@ -1,0 +1,7 @@
+event_date,device_category,operating_system,browser,sessions,product_view_sessions,add_to_cart_sessions,checkout_sessions,purchase_sessions,view_to_cart_rate,cart_to_checkout_rate,checkout_to_purchase_rate,session_purchase_conversion_rate
+2021-01-30,mobile,Android,Chrome,2800,2100,360,210,130,0.1714,0.5833,0.6190,0.0464
+2021-01-30,desktop,Windows,Chrome,1600,1300,310,230,170,0.2385,0.7419,0.7391,0.1063
+2021-01-30,tablet,iOS,Safari,300,220,31,18,10,0.1409,0.5806,0.5556,0.0333
+2021-01-31,mobile,Android,Chrome,2900,2180,385,225,138,0.1766,0.5844,0.6133,0.0476
+2021-01-31,desktop,Windows,Chrome,1700,1380,335,250,185,0.2428,0.7463,0.7400,0.1088
+2021-01-31,tablet,iOS,Safari,320,235,34,20,11,0.1447,0.5882,0.5500,0.0344
