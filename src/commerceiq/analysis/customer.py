@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from commerceiq.quality import require_columns, validate_rate
+from commerceiq.quality import require_columns, require_non_null, validate_rate
 
 
 def cohort_retention_summary(
@@ -20,6 +20,11 @@ def cohort_retention_summary(
     require_columns(
         cohorts,
         [cohort, activity_month, period, retained, cohort_size, retention_rate],
+        "mart_customer_cohorts",
+    )
+    require_non_null(
+        cohorts,
+        [cohort, activity_month, period, retained, cohort_size],
         "mart_customer_cohorts",
     )
     validate_rate(cohorts, retention_rate, "mart_customer_cohorts")
@@ -71,12 +76,16 @@ def customer_metrics(
     required = [customer_id, frequency, recency, monetary_value]
     require_columns(customers, required, "mart_customer_rfm")
     columns = required + ([aov] if aov in customers.columns else [])
+    require_non_null(customers, [customer_id, frequency, recency], "mart_customer_rfm")
     result = customers[columns].copy()
     for column in columns[1:]:
         raw = result[column]
         result[column] = pd.to_numeric(raw, errors="coerce")
-        if result[column].isna().any() and not raw.isna().any() and column != monetary_value:
+        invalid_numeric = result[column].isna() & ~raw.isna()
+        if invalid_numeric.any():
             raise ValueError(f"{column} must be numeric")
+        if column in {frequency, recency} and result[column].isna().any():
+            raise ValueError(f"{column} cannot be NULL")
         if (result[column].dropna() < 0).any():
             raise ValueError(f"{column} cannot be negative")
     return result.sort_values([recency, frequency], ascending=[True, False], kind="stable")
