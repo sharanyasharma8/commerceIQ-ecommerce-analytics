@@ -125,7 +125,7 @@ The exact names, types, grains and semantics of the six original marts are defin
 
 ### 1. Profile the source
 
-Run [`sql/97_profile_all.sql`](sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records. Review query estimates before execution and preserve all five result sets. This step reads the public source and does not build or modify the curated tables.
+Run [`sql/97_profile_all.sql`](sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records. Review query estimates before execution and preserve all seven result sets. This step reads the public source and does not build or modify the curated tables.
 
 ### 2. Build the BigQuery tables
 
@@ -199,11 +199,11 @@ Authenticate through the native Google BigQuery connector, refresh all seven tab
 
 ## Verification status
 
-- The original 13-table BigQuery warehouse build was reported successful in the configured Sandbox project.
-- The combined SQL profiling and validation scripts are committed. The six-module source profiling batch and 25-check validation batch must be executed and reviewed after the focused funnel-segmentation build before data-quality sign-off.
-- **SQL source validation:** 185 static checks passed for the additive branch, covering 15 model builds, six profilers, 25 data-quality checks, the 66-column v1.0 contract and 14-column v1.1 extension in [PR run 47700488443](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47700841794). The job log confirms that no BigQuery query was executed.
-- **Python CI:** 62 tests passed on Python 3.10, 3.11 and 3.12. Ruff, compilation, report-generation smoke tests, the simulated experiment command and optional BigQuery dependency installation passed in [the Power BI PR run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47702694237).
-- **Power BI source validation:** 767 checks passed across the 66-column v1.0 contract, 14-column v1.1 extension, seven semantic tables, two date dimensions, five relationships, 53 explicit measures, four pages and 39 visuals in [the Power BI PR run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47702694275).
-- **Runtime acceptance still open:** the v1.1 focused SQL build, current BigQuery profiling and data-quality result review remain pending. Power BI Desktop refresh, DAX execution, numerical reconciliation, rendered screenshots and PBIX export have not been completed.
+PR #8 integrated the additive SQL segmentation implementation into `main` at commit `9e81f0dae5e298da9b8865392915c3c2741c84cd`. PR #9 integrated the Power BI segmentation consumer at commit `1936adbbb7337c6e4f09398aaf8180426ce524f3`.
 
-No runtime result is substituted with a fixture value, estimate or manually invented screenshot.
+- **SQL source validation:** 185 source checks passed on merged `main` in [run 47709553646](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553646). This checks 15 model builds, six profilers, 25 data-quality tests, the 66-column v1.0 contract and the 14-column v1.1 extension. It does not execute BigQuery.
+- **Python CI:** 62 tests passed on Python 3.10, 3.11 and 3.12 in [run 47709553621](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553621). Ruff, compilation and optional BigQuery dependency checks passed. These tests do not produce source-backed historical reports.
+- **Power BI source validation:** 767 checks passed on merged `main` in [run 47709553647](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553647), covering the six v1.0 mart schemas, v1.1 extension, two date dimensions, five relationships, 53 explicit measures, four pages and 39 visuals. This is not a Desktop refresh.
+- **Live acceptance remains open:** the v1.1 focused BigQuery build, seven source-profile result sets, 25 SQL validation result sets, source-backed Python reports, Power BI Desktop refresh, DAX execution, numerical SQL/DAX reconciliation, four genuine screenshots and a genuine PBIX export are not yet evidenced.
+
+The checked-in investigation files remain pending templates and the weekly-report fixture example is explicitly synthetic. No historical GA4 results are inferred from tests or fixtures.
