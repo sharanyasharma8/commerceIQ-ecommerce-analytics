@@ -22,15 +22,15 @@ The repository contains PBIP/PBIR/TMDL source files; it is not yet a generated `
 
 In Power BI Desktop, select **Get data → Google BigQuery**, authenticate with Google OAuth or an approved service account, and use the billing project that has permission to create BigQuery query jobs. Microsoft's connector documentation covers OAuth/service-account sign-in and the BigQuery connector's Import support: https://learn.microsoft.com/power-query/connectors/googlebigquery.
 
-In Transform data → Edit parameters, set:
+The semantic model parameters are preconfigured to the user's existing project:
 
 | Parameter | Value |
 |---|---|
-| pBillingProjectId | `commerceiq-ecommerce-analytics` (your existing BigQuery Sandbox query project) |
-| pDataProjectId | `commerceiq-ecommerce-analytics` (the project containing the six materialised marts) |
+| pBillingProjectId | `commerceiq-ecommerce-analytics` |
+| pDataProjectId | `commerceiq-ecommerce-analytics` |
 | pMartsDataset | `commerceiq_marts` (contract v1.0) |
 
-The repository includes non-secret placeholder project IDs only. Do not commit credentials, service-account JSON files, access tokens or user-specific connection details.
+Open Transform data → Edit parameters and confirm these values remain unchanged. The project and dataset names are non-secret configuration; no credentials, service-account JSON files or access tokens are stored in Git.
 
 ## Authentication and permissions
 
@@ -40,7 +40,7 @@ Use the Google BigQuery connector's supported sign-in method in Power BI Desktop
 
 1. Confirm Account 1 has reviewed the SQL data-quality result sets and recorded the v1.0 schema/reconciliation outcomes.
 2. Open CommerceIQ.pbip in Power BI Desktop.
-3. Set both `pBillingProjectId` and `pDataProjectId` to `commerceiq-ecommerce-analytics`, and `pMartsDataset` to `commerceiq_marts`.
+3. Confirm the preset values `pBillingProjectId=commerceiq-ecommerce-analytics`, `pDataProjectId=commerceiq-ecommerce-analytics` and `pMartsDataset=commerceiq_marts`.
 4. Configure BigQuery credentials in File → Options and settings → Data source settings.
 5. Select Refresh and resolve connector credential or permission prompts.
 6. Confirm all six tables loaded successfully. Check that Date and Cohort Date contain contiguous dates across the source window.
