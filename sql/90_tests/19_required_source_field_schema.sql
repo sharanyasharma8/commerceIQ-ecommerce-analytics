@@ -2,7 +2,7 @@
 -- Metadata-only check: no event payload scan.
 WITH daily_tables AS (
   SELECT COUNT(DISTINCT table_name) AS daily_table_count
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.TABLES\`
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.TABLES`
   WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
 ),
 required_fields AS (
@@ -43,7 +43,7 @@ field_coverage AS (
   SELECT
     field_path,
     COUNT(DISTINCT table_name) AS tables_with_field
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS\`
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
   WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
   GROUP BY field_path
 )
