@@ -26,6 +26,8 @@ MODEL_FILES = [
     "sql/30_marts/mart_customer_cohorts.sql",
     "sql/30_marts/mart_customer_rfm.sql",
     "sql/30_marts/mart_device_performance.sql",
+    "sql/20_intermediate/int_session_funnel_segments.sql",
+    "sql/30_marts/mart_funnel_segment_performance.sql",
 ]
 
 PROFILE_FILES = [
@@ -34,6 +36,7 @@ PROFILE_FILES = [
     "sql/00_profiling/02_identifier_coverage.sql",
     "sql/00_profiling/03_nested_parameter_item_coverage.sql",
     "sql/00_profiling/04_source_duplicate_rows.sql",
+    "sql/00_profiling/05_funnel_segment_source_coverage.sql",
 ]
 
 TEST_NAMES = [
@@ -57,6 +60,11 @@ TEST_NAMES = [
     "item_vs_order_revenue_diagnostic",
     "required_source_field_schema",
     "duplicate_event_parameter_keys",
+    "funnel_segment_schema_contract",
+    "funnel_segment_grain",
+    "funnel_segment_category_nulls",
+    "funnel_segment_metric_checks",
+    "funnel_segment_reconciliation",
 ]
 VALIDATION_FILES = [
     "sql/95_fixtures/fixture_event_item_grain.sql",
@@ -99,7 +107,7 @@ def validate_build() -> None:
 
     check(
         wrapper_paths(build) == MODEL_FILES,
-        "Build wrapper must include all 13 model files once and in dependency order.",
+        "Build wrapper must include all 15 model files once and in dependency order.",
     )
 
     targets = re.findall(
@@ -123,10 +131,10 @@ def validate_build() -> None:
             else "commerceiq_marts"
         ]
     ]
-    check(len(targets) == 13, f"Expected 13 table builds, found {len(targets)}.")
+    check(len(targets) == 15, f"Expected 15 table builds, found {len(targets)}.")
     check(
         targets == expected_targets,
-        "Build targets do not match the 13 modular model names and destination datasets.",
+        "Build targets do not match the 15 modular model names and destination datasets.",
     )
 
     schemas = re.findall(
@@ -166,12 +174,13 @@ def validate_profiler() -> None:
     paths = wrapper_paths(profiler)
     check(
         paths == PROFILE_FILES,
-        "Profiler wrapper must include the five source profiling files exactly once and in order.",
+        "Profiler wrapper must include the six source profiling files exactly once and in order.",
     )
 
     for file in PROFILE_FILES:
         module = read_text(file)
         check(Path(file).name in profiler, f"Profiler wrapper is missing {Path(file).name}.")
+        check(module.strip() in profiler, f"Profiler wrapper body differs from {file}.")
         if "events_*" in module:
             check(
                 "_TABLE_SUFFIX BETWEEN '20201101' AND '20210131'" in module,
@@ -184,7 +193,7 @@ def validate_data_quality_batch() -> None:
     paths = wrapper_paths(validation)
     check(
         paths == VALIDATION_FILES,
-        "Validation wrapper must include the fixture and 20 standalone checks exactly once and in order.",
+        "Validation wrapper must include the fixture and 25 standalone checks exactly once and in order.",
     )
 
     markers = re.findall(
@@ -193,13 +202,15 @@ def validate_data_quality_batch() -> None:
         re.MULTILINE,
     )
     check(
-        markers == [f"{number:02d}" for number in range(1, 21)],
-        "Validation batch must contain each numbered check from 01 through 20 once.",
+        markers == [f"{number:02d}" for number in range(1, 26)],
+        "Validation batch must contain each numbered check from 01 through 25 once.",
     )
 
     for file in VALIDATION_FILES:
-        read_text(file)
+        module = read_text(file)
         check(Path(file).name in validation, f"Validation batch is missing {Path(file).name}.")
+        embedded = module.replace("YOUR_GCP_PROJECT", "commerceiq-ecommerce-analytics")
+        check(embedded.strip() in validation, f"Validation batch body differs from {file}.")
 
 
 def validate_duplicate_transaction_severity() -> None:
@@ -244,7 +255,11 @@ def validate_contract() -> None:
 
     total_columns = 0
     for index, match in enumerate(sections):
-        section_end = sections[index + 1].start() if index + 1 < len(sections) else len(contract)
+        if index + 1 < len(sections):
+            section_end = sections[index + 1].start()
+        else:
+            extension_start = contract.find("## Extension 1. mart_funnel_segment_performance", match.start())
+            section_end = extension_start if extension_start >= 0 else len(contract)
         section = contract[match.start():section_end]
         columns = re.findall(
             r"^\|\s*([a-z][a-z0-9_]*)\s*\|\s*([A-Z0-9]+)\s*\|",
@@ -265,12 +280,80 @@ def validate_contract() -> None:
     )
 
 
+
+def validate_focused_build() -> None:
+    focus = read_text("sql/99_build_funnel_segment_performance.sql")
+    focus_targets = re.findall(
+        r"CREATE\s+OR\s+REPLACE\s+TABLE\s+"
+        + re.escape(TICK)
+        + r"([^"
+        + re.escape(TICK)
+        + r"]+)"
+        + re.escape(TICK),
+        focus,
+        flags=re.IGNORECASE,
+    )
+    expected_focus_targets = [
+        "commerceiq-ecommerce-analytics.commerceiq_intermediate.int_session_funnel_segments",
+        "commerceiq-ecommerce-analytics.commerceiq_marts.mart_funnel_segment_performance",
+    ]
+    check(
+        focus_targets == expected_focus_targets,
+        "Focused build must create only the session-category bridge and additive segment mart.",
+    )
+    for file in [
+        "sql/20_intermediate/int_session_funnel_segments.sql",
+        "sql/30_marts/mart_funnel_segment_performance.sql",
+    ]:
+        module = read_text(file).replace("YOUR_GCP_PROJECT", "commerceiq-ecommerce-analytics")
+        check(
+            module.strip() in focus,
+            f"Focused build body does not match the modular definition: {file}.",
+        )
+
+
+def validate_extension_contract() -> None:
+    contract = read_text("docs/data_contract.md")
+    marker = "## Extension 1. mart_funnel_segment_performance (version 1.1)"
+    start = contract.find(marker)
+    end = contract.find("## Contract change control", start + len(marker))
+    section = contract[start:end] if start >= 0 and end >= 0 else ""
+    columns = re.findall(
+        r"^\|\s*([a-z][a-z0-9_]*)\s*\|\s*([A-Z0-9]+)\s*\|",
+        section,
+        flags=re.MULTILINE,
+    )
+    expected_columns = [
+        ("event_date", "DATE"),
+        ("product_category", "STRING"),
+        ("device_category", "STRING"),
+        ("first_user_source", "STRING"),
+        ("first_user_medium", "STRING"),
+        ("sessions", "INT64"),
+        ("product_view_sessions", "INT64"),
+        ("add_to_cart_sessions", "INT64"),
+        ("checkout_sessions", "INT64"),
+        ("purchase_sessions", "INT64"),
+        ("view_to_cart_rate", "NUMERIC"),
+        ("cart_to_checkout_rate", "NUMERIC"),
+        ("checkout_to_purchase_rate", "NUMERIC"),
+        ("session_purchase_conversion_rate", "NUMERIC"),
+    ]
+    check(bool(section), "The version 1.1 funnel segment extension contract is missing.")
+    check(
+        columns == expected_columns,
+        "The version 1.1 funnel segment extension must contain its exact 14 documented columns and types.",
+    )
+
+
 def main() -> int:
     validate_build()
     validate_profiler()
     validate_data_quality_batch()
     validate_duplicate_transaction_severity()
     validate_contract()
+    validate_focused_build()
+    validate_extension_contract()
 
     if errors:
         print(f"FAIL: {len(errors)} issue(s) across {checks} SQL source checks.")
@@ -279,8 +362,9 @@ def main() -> int:
         return 1
 
     print(
-        f"PASS: {checks} SQL source checks; 13 model builds, "
-        "5 profilers, 20 data-quality tests and 66 contract columns."
+        f"PASS: {checks} SQL source checks; 15 model builds, "
+        "6 profilers, 25 data-quality tests, 66 v1.0 contract columns "
+        "and 14 v1.1 extension columns."
     )
     print("Static repository validation only. No BigQuery query was executed.")
     return 0

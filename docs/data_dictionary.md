@@ -1,6 +1,6 @@
 # Data dictionary
 
-This document describes the source fields and all upstream transformation models. The exact output columns and types for the six marts are frozen in docs/data_contract.md v1.0.
+This document describes the source fields and all upstream transformation models. The six original marts remain frozen in docs/data_contract.md v1.0. The additive funnel-segment mart is documented separately as extension v1.1.
 
 ## Source dataset
 
@@ -36,7 +36,7 @@ The sample dataset is documented by its publisher as an obfuscated three-month G
 | device.category | STRING | Session/device grouping. | Nullable dimension retained as NULL. |
 | device.operating_system | STRING | Session/device grouping. | Nullable dimension retained as NULL. |
 | device.web_info.browser | STRING | Session/device grouping. | Nullable dimension retained as NULL. |
-| traffic_source.source / medium / name | STRING | First-user acquisition descriptors in intermediate session table. | These are first-user fields, not session-attributed source/medium/campaign. |
+| traffic_source.source / medium / name | STRING | First-user acquisition descriptors in intermediate session table. | These are first-user fields, not session-attributed source/medium/campaign. The funnel-segment mart retains the first-user scope in its column names. The source profiler inventories optional collected-event and session-last-click fields without assuming that the historical sample contains them. |
 
 **Event-order limitation:** Google's basic query documentation explicitly notes that batch_page_id, batch_ordering_id, and batch_event_index are absent from this sample schema. The pipeline therefore uses event_timestamp only for ordering diagnostics. Equal timestamps are ambiguous, and a deterministic event_id tie-break is not a claim about actual device-side sequence.
 
@@ -120,6 +120,16 @@ Fields: user_pseudo_id STRING; ga_session_id INT64; session_key STRING (JSON pai
 
 Null rules: missing user/session pair is excluded from this table. First-stage timestamp is NULL when the session has no such event. Device/acquisition attributes may be NULL. Event timestamp ties are not treated as exact order.
 
+
+### commerceiq_intermediate.int_session_funnel_segments
+
+**Grain/key:** one row per identified `(user_pseudo_id, ga_session_id, product_category)`. The category can be NULL.  
+**Purpose:** map each identified session to the primary item categories associated with its `view_item`, `add_to_cart`, `begin_checkout`, and `purchase` events. All identified sessions remain represented, including sessions without a funnel-stage event.
+
+Fields: event_date DATE (session first-observed event date); user_pseudo_id STRING; ga_session_id INT64; session_key STRING; product_category STRING; device_category STRING; first_user_source STRING; first_user_medium STRING; has_view_item BOOL; has_add_to_cart BOOL; has_begin_checkout BOOL; has_purchase BOOL.
+
+Null rules: incomplete session keys are excluded. Product category, device category, and first-user source/medium remain NULL when not present. Event/session/category combinations are deduplicated before stage flags are aggregated, so multiple items in one category do not multiply session reach.
+
 ### commerceiq_intermediate.int_transactions
 
 **Grain/key:** one row per non-empty transaction_id on a purchase event.  
@@ -156,4 +166,4 @@ Null rules: descriptive attributes are latest non-null observed item values, wit
 
 ## Analytical marts
 
-The six downstream marts and their complete exact column names, BigQuery types, logical keys, null rules, and calculation definitions are specified in docs/data_contract.md v1.0. That contract is the source of truth for Python and Power BI; do not duplicate or redefine its KPI formulas here.
+The six original downstream marts and their exact columns, types, grains, null rules, and metrics are specified in docs/data_contract.md v1.0. The additive mart_funnel_segment_performance schema and semantics are specified separately as extension v1.1. The six-mart v1.0 contract remains the source of truth for the existing Python and Power BI consumers.
