@@ -36,9 +36,9 @@ The product specification translates these technical assets into business requir
 
 ## Current evidence boundary
 
-The repository records successful static SQL, Python and Power BI source/CI checks. Those checks do not prove current BigQuery result values, live mart uniqueness or completeness, SQL-to-Python agreement, Desktop refresh, DAX numerical equality, rendered visual correctness or genuine UAT.
+The latest main snapshot (9e81f0dae5e298da9b8865392915c3c2741c84cd) records 185 SQL static source checks, 62 Python tests on each of Python 3.10, 3.11 and 3.12, and 671 Power BI static source checks. These checks do not prove current BigQuery result values, live mart uniqueness or completeness, SQL-to-Python agreement, Desktop refresh, DAX numerical equality, rendered visual correctness or genuine UAT.
 
-The current runtime data-quality report explicitly records the latest source profiling and strengthened SQL validation outputs as unavailable. Power BI Desktop refresh, DAX execution, visual screenshots and PBIX export are also not recorded. The matrix therefore keeps these release gates open.
+The current runtime data-quality report explicitly records six profiler modules (seven result sets), the focused v1.1 build and all 25 SQL validation result sets as unavailable. Power BI Desktop refresh, DAX execution, numerical reconciliation, visual screenshots and PBIX export are also not recorded. PR #9 remains open and unmerged; its 767-check validator result on the PR head is source-only and is not the current main Power BI model. The matrix therefore keeps these release gates open.
 
 ## Scope and change control
 
