@@ -1,4 +1,4 @@
-"""Small optional BigQuery reader for curated analytical views."""
+"""Optional BigQuery reader for curated Account 1 analytical marts."""
 
 from __future__ import annotations
 
@@ -12,11 +12,9 @@ _TABLE_RE = re.compile(r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+$")
 
 
 class BigQueryReader:
-    """Read configured BigQuery tables/views using Application Default Credentials.
+    """Read fully-qualified tables/views using Application Default Credentials.
 
-    No credentials are embedded in this package. Authentication is delegated to
-    google-cloud-bigquery's normal ADC chain (for example, a local gcloud login
-    or a workload identity in a managed environment).
+    No service-account key or personal credential is stored by this package.
     """
 
     def __init__(self, client: Any | None = None, project: str | None = None) -> None:
@@ -26,22 +24,49 @@ class BigQueryReader:
                 from google.cloud import bigquery
             except ImportError as exc:
                 raise ImportError(
-                    "BigQuery support is optional. Install with `pip install -e '.[bigquery]'`."
+                    "BigQuery support is optional. Install with pip install -e '.[bigquery]'."
                 ) from exc
-            client = bigquery.Client(project=self.project)
+            try:
+                client = bigquery.Client(project=self.project)
+            except Exception as exc:
+                raise RuntimeError(
+                    "Could not initialise the BigQuery client. Configure BIGQUERY_PROJECT "
+                    "and authenticate with Application Default Credentials."
+                ) from exc
         self.client = client
 
     @staticmethod
     def _validate_table(table: str) -> None:
-        if not _TABLE_RE.fullmatch(table):
+        if not isinstance(table, str) or not _TABLE_RE.fullmatch(table):
             raise ValueError(
-                "BigQuery view must be a fully qualified project.dataset.table identifier"
+                "BigQuery mart must be a fully qualified project.dataset.table identifier; "
+                "the example project placeholder must be resolved first."
             )
 
     def read_table(self, table: str) -> pd.DataFrame:
+        """Read every row and preserve the returned schema, including zero-row results."""
         self._validate_table(table)
-        table_ref = f"{table}"
-        return self.client.list_rows(table_ref).to_dataframe()
+        try:
+            rows = self.client.list_rows(table)
+            frame = rows.to_dataframe()
+        except Exception as exc:
+            raise RuntimeError(
+                f"Unable to read BigQuery mart '{table}'. Verify that the table/view exists, "
+                "the configured project is correct, and the active ADC identity has "
+                "BigQuery Job User and BigQuery Data Viewer access."
+            ) from exc
+        if not isinstance(frame, pd.DataFrame):
+            raise TypeError(f"BigQuery mart '{table}' did not return a pandas DataFrame")
+        return frame
 
     def read_views(self, views: dict[str, str]) -> dict[str, pd.DataFrame]:
-        return {logical_name: self.read_table(table) for logical_name, table in views.items()}
+        """Read configured views sequentially so errors identify the failed mart."""
+        result: dict[str, pd.DataFrame] = {}
+        for logical_name, table in views.items():
+            try:
+                result[logical_name] = self.read_table(table)
+            except Exception as exc:
+                raise RuntimeError(
+                    f"Failed loading logical mart '{logical_name}' ({table}): {exc}"
+                ) from exc
+        return result
