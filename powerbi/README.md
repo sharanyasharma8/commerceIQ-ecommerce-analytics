@@ -1,13 +1,13 @@
 # Power BI report
 
-The Power BI project contains a four-page ecommerce report and a semantic model over the six curated BigQuery marts.
+The Power BI project contains a four-page ecommerce report and a semantic model over the six frozen v1.0 marts plus the additive v1.1 funnel-segmentation mart.
 
 ## Report pages
 
 1. **Executive Overview:** gross purchase revenue, canonical transactions, mean daily AOV, identified sessions, session purchase conversion and purchasing-customer snapshot.
 2. **Product Analytics:** product item-row activity, category item revenue, units sold and product-level descriptive user ratios.
 3. **Customer Intelligence:** monthly purchasing cohorts, new and repeat purchasers by activity month, and observed-window RFM measures.
-4. **Funnel Diagnostics:** session-stage reach by event date and device, with denominator context and explicit interpretation notes.
+4. **Funnel Diagnostics:** session-category-pair reach by event date, product category, device and first-user acquisition source/medium, with denominator context and interpretation notes.
 
 ## Semantic model
 
