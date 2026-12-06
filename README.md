@@ -122,21 +122,25 @@ The exact names, types, grains and semantics of all six marts are defined in [th
 
 ## Getting started
 
-### 1. Build the BigQuery tables
+### 1. Profile the source
 
-The checked-in single-run build script is configured for project `commerceiq-ecommerce-analytics`. It creates the staging, intermediate and mart datasets in the US location and builds all 13 tables in dependency order.
+Run [`sql/97_profile_all.sql`](sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records. Review query estimates before execution and preserve the returned result sets.
+
+### 2. Build the BigQuery tables
+
+The single-run build script is configured for project `commerceiq-ecommerce-analytics`. It creates the staging, intermediate and mart datasets in the US location and builds all 13 tables in dependency order.
 
 Open [`sql/99_build_all.sql`](sql/99_build_all.sql) in BigQuery Studio, select the entire script and run it with GoogleSQL. To use another project, replace the configured project ID in the script before execution.
 
 The warehouse build completed successfully in BigQuery Sandbox on 6 December 2026. BigQuery reported 16 successful statements: three dataset declarations and 13 table builds.
 
-### 2. Profile and validate the source
+### 3. Validate the warehouse
 
-Run [`sql/97_profile_all.sql`](sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records.
+Run [`sql/98_validate_all.sql`](sql/98_validate_all.sql) after the build. It contains the event/item regression fixture and all 20 data-quality checks.
 
-Run [`sql/98_validate_all.sql`](sql/98_validate_all.sql) after the build. Review every result set. A green SQL execution status confirms that a statement ran; it does not mean every returned data-quality status is PASS. Record actual job IDs, counts, reconciliation values and PASS, FAIL, WARN or REVIEW outcomes in [the data-quality report](docs/data_quality_report.md).
+Review every result set. A green SQL execution status confirms that a statement ran; it does not mean every returned data-quality status is PASS. Record actual job IDs, counts, reconciliation values and PASS, FAIL, WARN or REVIEW outcomes in [the data-quality report](docs/data_quality_report.md).
 
-### 3. Run Python analytics
+### 4. Run Python analytics
 
 Install the package and development tools:
 
@@ -178,7 +182,7 @@ python -m commerceiq.reporting.weekly_report \
 
 The authenticated identity needs permission to create BigQuery query jobs in the selected project and read the six tables in `commerceiq_marts`. For local extracts, install the Parquet extra when needed and use `--source local --input-dir data/curated`.
 
-### 4. Open the Power BI report
+### 5. Open the Power BI report
 
 Open `CommerceIQ.pbip` in the current 64-bit Power BI Desktop. Set these semantic-model parameters:
 
