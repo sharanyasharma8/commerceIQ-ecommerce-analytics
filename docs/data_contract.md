@@ -1,11 +1,11 @@
 # Analytical data contract
 
-**Status:** Frozen consumer contract for the six analytical marts  
+**Status:** Frozen v1.0 consumer contract for the six original analytical marts  
 **Contract version:** 1.0  
 **Warehouse dialect:** BigQuery Standard SQL  
 **Target datasets:** commerceiq_staging, commerceiq_intermediate, and commerceiq_marts in the consumer's GCP project.
 
-Downstream consumers should read these six mart tables rather than parse the nested GA4 source export. The exact column names, BigQuery data types, grains, and definitions below are the interface. Do not rename, repurpose, or silently change a field. Date columns preserve GA4's source event_date calendar (the Analytics property's registered timezone), not UTC. Timestamp columns are UTC timestamps converted from GA4's integer microsecond timestamp. Currency-suffixed fields are USD unless marked local. Null dimension values remain NULL.
+Downstream consumers of the original model should read these six mart tables rather than parse the nested GA4 source export. The exact column names, BigQuery data types, grains, and definitions below remain the frozen v1.0 interface. The additive v1.1 funnel-segmentation extension is documented separately below. Do not rename, repurpose, or silently change a field. Date columns preserve GA4's source event_date calendar (the Analytics property's registered timezone), not UTC. Timestamp columns are UTC timestamps converted from GA4's integer microsecond timestamp. Currency-suffixed fields are USD unless marked local. Null dimension values remain NULL.
 
 ## Global identity, grain, and financial rules
 
