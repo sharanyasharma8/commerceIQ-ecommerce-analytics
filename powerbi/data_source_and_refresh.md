@@ -72,6 +72,12 @@ The six v1.0 marts are already materialised. The new segment mart is not include
 - Funnel conversion is calculated from aggregated purchase-session and identified-session counts.
 - Buyer-to-viewer user ratio is descriptive, shown only for one product ID, and is not a conversion probability.
 
+## Runtime acceptance environment
+
+This source project has passed static validation, but this execution environment is Linux and does not provide Power BI Desktop or an authenticated Google BigQuery session. It has no `gcloud`, `bq`, PowerShell, Google Application Default Credentials files, or installed Python BigQuery/auth libraries. The seven-table model has not been refreshed here.
+
+Do not interpret the committed PBIP/PBIR/TMDL definitions or GitHub source checks as a successful Desktop refresh. Complete the focused v1.1 BigQuery build first, then perform the refresh and report checks below in Windows Power BI Desktop.
+
 ## Final handoff
 
 After the report loads and passes visual review:
