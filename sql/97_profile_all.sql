@@ -2,8 +2,8 @@
 -- Project: commerceiq-ecommerce-analytics
 -- Source: bigquery-public-data.ga4_obfuscated_sample_ecommerce
 --
--- Runs the five existing profiling queries without changing their methodology.
--- Each SELECT returns its own result set. Review all five result sets.
+-- Runs five existing profiling queries plus the funnel-segment source profiler.
+-- Each SELECT returns its own result set. Review all seven result sets.
 -- The 2020-11-01 through 2021-01-31 source window and metadata-only
 -- schema inventory safeguards are preserved from the modular queries.
 
