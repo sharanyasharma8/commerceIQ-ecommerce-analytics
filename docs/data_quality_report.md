@@ -15,7 +15,7 @@ In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, 
 1. For the existing warehouse, run **`sql/97_profile_all.sql`** once. It now contains six profiler modules. The new funnel-segmentation profiler returns separate metadata and value-coverage result sets, so inspect all seven result sets. The metadata-only inventories remain metadata-only; value queries retain the fixed 2020-11-01 through 2021-01-31 window.
 2. For the additive extension, run **`sql/99_build_funnel_segment_performance.sql`** once. It creates only `int_session_funnel_segments` and `mart_funnel_segment_performance`; it does not rebuild the original 13 tables.
 3. Run **`sql/98_validate_all.sql`** once. It executes the four fixture assertions and the 25 numbered validation queries against the existing warehouse plus the newly built extension. The validation batch includes source-reconciliation checks and may scan the three-month public source window; review the bytes-processed estimate before running.
-3. In BigQuery's **All results** panel, inspect every returned result set. Copy/export the actual rows, and record the query job IDs. Do not rely only on the overall “Query completed” indicator.
+4. In BigQuery's **All results** panel, inspect every returned result set. Copy/export the actual rows, and record the query job IDs. Do not rely only on the overall “Query completed” indicator.
 
 Do **not** run `sql/99_build_all.sql` for this pass. That file is the initial/rebuild entry point, not a validation step.
 
@@ -71,7 +71,7 @@ Do **not** run `sql/99_build_all.sql` for this pass. That file is the initial/re
 
 The existing staging model maps GA4 `traffic_source.source` and `traffic_source.medium` to `first_user_source` and `first_user_medium`. Google documents `traffic_source` as the source that first acquired the user. It does not change when the user later arrives from another campaign, so these new mart dimensions are explicitly first-user dimensions, not session attribution. See the [GA4 BigQuery export schema](https://support.google.com/analytics/answer/7029846).
 
-The added source profiler inventories primary and optional item category paths, device paths, first-user traffic-source paths, and optional collected-event/session-last-click paths. It also measures actual value coverage for `items.item_category`, device category, first-user source/medium, and event-parameter source/medium candidates. Optional paths are reported from metadata rather than referenced directly by the model. The mart uses only the existing staged primary category, device category and first-user source/medium fields.
+The added source profiler inventories primary and optional item category paths, device paths, first-user traffic-source paths, and optional collected-event/session-last-click paths across the exact 2020-11-01 through 2021-01-31 daily tables. It also measures actual value coverage for `items.item_category`, device category, first-user source/medium, and event-parameter source/medium candidates. Optional paths are reported from metadata rather than referenced directly by the model. The mart uses only the existing staged primary category, device category and first-user source/medium fields.
 
 ### New static test scope
 
@@ -89,7 +89,7 @@ The original six-mart v1.0 contract remains 66 columns and is unchanged. The ext
 
 ### Single required runtime action
 
-The connected BigQuery query runtime is not available in this session. Do not rerun the full warehouse build. In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location. Run the focused extension build, then the profile batch, then the validation batch. Preserve the job ID for each script and all seven profile result sets, four fixture assertion outcomes, and 25 validation result sets. Attach or export those actual results for review.
+The connected BigQuery query runtime is not available in this session. Do not rerun the full warehouse build. In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location. Run the profile batch first, then the focused extension build, then the validation batch. Preserve the job ID for each script and all seven profile result sets, four fixture assertion outcomes, and 25 validation result sets. Attach or export those actual results for review.
 
 ### Extension evidence register
 
