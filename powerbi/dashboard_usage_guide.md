@@ -1,0 +1,33 @@
+
+# Dashboard usage guide
+
+## General interaction
+
+Use the page tabs to move among Executive Overview, Product Analytics, Customer Intelligence and Funnel Diagnostics. Slicers filter visuals through the semantic model's single-direction relationships. Click a chart category or table row to cross-filter other visuals on the same page; use Ctrl+click to retain multiple selections and the slicer clear icon to reset a filter.
+
+Numeric financial values are USD. Blank values are intentional where the source metric is NULL or its denominator is unavailable; they are not zero. Transaction counts represent canonical non-empty transaction IDs, not all raw purchase events.
+
+## Executive Overview
+
+Choose an event-date range to review daily purchase revenue and canonical transaction trends. Average Daily AOV and Average Daily Purchase Conversion are unweighted means of the daily values in the selected date range. Purchasing Customers is a full observed-window customer snapshot. Product category revenue is item-level and device metrics are full-window snapshots; neither is filtered by the event-date slicer.
+
+## Product Analytics
+
+Select a category and/or brand to narrow the product ranking and product detail table. Look for products with high product-view item rows and low per-product buyer/viewer user ratios. The ratio is a product-level user measure, not a product purchase-event rate. Product mart values describe the whole observed data window. No price-band analysis is displayed because price is not in the agreed mart schema.
+
+## Customer Intelligence
+
+Use Activity month to restrict the activity-month side of the cohort matrix. Use Cohort month to select the first-purchase cohort shown in matrix rows. The matrix cells display the SQL retention rate for one cohort-month and one months-since-first-purchase value. Blank cells represent no retained-purchase row in the cohort mart or a rolled-up total; they should not be interpreted as missing website activity.
+
+The one-time and repeat purchaser charts classify customers by the count of canonical transactions in the observed source window. They are not a claim about acquisition month or a selected reporting period. RFM monetary value is an observed-window measure and must not be called lifetime value.
+
+## Funnel Diagnostics
+
+Use the event-date range and device category to inspect four session-reach series. Reach rates are ratios of the relevant reach-session counts. Sessions may qualify for multiple stages; do not infer event order or treat the reach-gap table as sequential abandonment. Product/category splits are not supported by the current funnel mart.
+
+## Metric cautions
+
+- Daily Purchasers is a distinct count per date. Summing it over dates would produce purchaser-days, not unique customers.
+- Average Daily AOV is an average of daily AOV values. The mart does not expose a count of non-null-revenue transactions, so exact multi-day revenue / qualifying-transaction AOV cannot be reconstructed.
+- Category product revenue comes from item revenue; daily and device revenue come from transaction event revenue.
+- The device mart is a full-window snapshot and does not inherit page date filters.
