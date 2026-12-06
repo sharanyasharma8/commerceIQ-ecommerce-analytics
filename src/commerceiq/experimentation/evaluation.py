@@ -409,6 +409,16 @@ def build_experiment_report(result: dict[str, object]) -> str:
     sample = result["sample_size"]
     srm = result["sample_ratio_mismatch"]
     baseline_source = scenario["baseline_source"]
+    if baseline_source.get("source") == "Explicit simulation assumption":
+        baseline_provenance = baseline_source.get("note", baseline_source["source"])
+    else:
+        baseline_provenance = (
+            f"{baseline_source.get('source')} from {baseline_source.get('source_mart')} "
+            f"({baseline_source.get('first_date')} to {baseline_source.get('last_date')}; "
+            f"{baseline_source.get('identified_sessions'):,} identified sessions across "
+            f"{baseline_source.get('date_rows')} daily rows). "
+            f"Weighting: {baseline_source.get('weighting')}."
+        )
 
     def percent(value: float) -> str:
         return f"{value:.2%}"
@@ -449,7 +459,7 @@ The scenario is hypothetical. Generated observations are not actual GA4 events o
 ## Baseline and assumptions
 
 - **Baseline purchase conversion:** {percent(result['baseline_purchase_rate'])}.
-- **Baseline provenance:** {baseline_source}.
+- **Baseline provenance:** {baseline_provenance}.
 - **Assumed treatment uplift:** {pp(result['treatment_uplift_assumption'])}. This is a simulation input, not an observed effect.
 - **Assumed treatment target:** {percent(result['assumed_treatment_purchase_rate'])}.
 {revenue_assumptions}
