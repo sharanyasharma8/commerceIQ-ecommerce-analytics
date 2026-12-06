@@ -1,4 +1,4 @@
-"""Build evidence tables and reports from the canonical Account 1 SQL marts."""
+"""Build evidence tables and reports from the canonical SQL marts."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def build_product_investigation(
         if analysis["conversion_rate_available"]
         else "The v1.0 product mart does not publish a product-level add-to-cart conversion rate. No rate or denominator is reconstructed."
     )
-    return f"""# Investigation A — Product engagement versus purchasing activity
+    return f"""# Product engagement versus purchasing activity
 
 **Data provenance:** {data_label}
 
@@ -94,7 +94,7 @@ High product-view engagement does not necessarily translate into proportionate a
 
 ## Data used
 
-Account 1 mart_product_performance at one row per non-null product_id: item-row counts for view_item, add_to_cart and canonical purchase items; product-view and buyer user counts; units and item revenue where populated.
+mart_product_performance at one row per non-null product_id: item-row counts for view_item, add_to_cart and canonical purchase items; product-view and buyer user counts; units and item revenue where populated.
 
 ## Analytical method
 
@@ -189,7 +189,7 @@ def build_device_investigation(
         else "not available"
     )
 
-    return f"""# Investigation B — Device-level shopping funnel differences
+    return f"""# Device-level shopping funnel differences
 
 **Data provenance:** {data_label}
 
@@ -207,8 +207,8 @@ One or more device categories may have weaker progression at a particular transi
 
 ## Data used
 
-- Account 1 mart_funnel_performance, one row per event date/device/operating-system/browser, with source session counts and four SQL-defined transition rates.
-- Account 1 mart_device_performance, one row per device/operating-system/browser, with sessions, active users, purchase sessions, transactions, purchasers, gross revenue, AOV and purchase-conversion rate.
+- mart_funnel_performance, one row per event date/device/operating-system/browser, with source session counts and four SQL-defined transition rates.
+- mart_device_performance, one row per device/operating-system/browser, with sessions, active users, purchase sessions, transactions, purchasers, gross revenue, AOV and purchase-conversion rate.
 
 Funnel date coverage in the supplied extract: **{date_window}**.
 
@@ -234,7 +234,7 @@ Funnel date coverage in the supplied extract: **{date_window}**.
 - Funnel counts are session-based. A session can reach several stages, so stage counts are not mutually exclusive.
 - Sessions missing either user_pseudo_id or ga_session_id are excluded from identified-session funnel counts.
 - Purchases without a fully identified session can remain in transaction and daily marts but cannot be assigned to a device session.
-- The marts do not expose the missing-identifier coverage denominator. Run Account 1's identifier profiling query to quantify that loss before interpreting device gaps as population-wide.
+- The marts do not expose the missing-identifier coverage denominator. Run the identifier coverage profile to quantify that loss before interpreting device gaps as population-wide.
 - Source-row medians are descriptive across date/OS/browser rows. The summed session counts provide scale context, not a significance test or adjusted device effect.
 - Traffic source, geography, new/returning status, consent and measurement loss may confound device comparisons.
 
@@ -290,7 +290,7 @@ def build_customer_investigation(
         if "snapshot_date" in customers.columns else pd.Series(dtype="datetime64[ns]")
     )
     snapshot = snapshot_dates.max().date().isoformat() if not snapshot_dates.empty else "not available"
-    return f"""# Investigation C — Observed customer retention and repeat purchasing
+    return f"""# Observed customer retention and repeat purchasing
 
 **Data provenance:** {data_label}
 
@@ -308,8 +308,8 @@ Observed repeat purchasing and retention vary across cohorts and RFM profiles. C
 
 ## Data used
 
-- Account 1 mart_customer_cohorts: cohort/activity months, cohort age, cohort size, retained customers and SQL-defined purchase-retention rate.
-- Account 1 mart_customer_rfm: customer key/type, snapshot date, purchase recency, transaction frequency, observed monetary value and AOV.
+- mart_customer_cohorts: cohort/activity months, cohort age, cohort size, retained customers and SQL-defined purchase-retention rate.
+- mart_customer_rfm: customer key/type, snapshot date, purchase recency, transaction frequency, observed monetary value and AOV.
 
 ## Analytical method
 
