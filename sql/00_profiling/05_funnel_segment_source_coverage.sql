@@ -58,26 +58,26 @@ WITH event_rows AS (
     (SELECT MAX(NULLIF(TRIM(parameter.value.string_value), ''))
      FROM UNNEST(event_params) AS parameter
      WHERE parameter.key = 'medium') AS event_parameter_medium,
-    JSON_VALUE(TO_JSON_STRING(event),
-              '$.collected_traffic_source.manual_source') AS collected_event_source,
+    NULLIF(TRIM(JSON_VALUE(TO_JSON_STRING(src),
+              '$.collected_traffic_source.manual_source')), '') AS collected_event_source,
     JSON_VALUE(TO_JSON_STRING(event),
               '$.collected_traffic_source.manual_medium') AS collected_event_medium,
     JSON_VALUE(TO_JSON_STRING(event),
               '$.session_traffic_source_last_click.cross_channel_campaign.source') AS session_last_click_source,
     JSON_VALUE(TO_JSON_STRING(event),
               '$.session_traffic_source_last_click.cross_channel_campaign.medium') AS session_last_click_medium
-  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS event
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS src
   WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
 ),
 item_rows AS (
   SELECT
     item.item_category,
-    JSON_VALUE(TO_JSON_STRING(item), '$.item_category2') AS item_category2,
-    JSON_VALUE(TO_JSON_STRING(item), '$.item_category3') AS item_category3,
-    JSON_VALUE(TO_JSON_STRING(item), '$.item_category4') AS item_category4,
-    JSON_VALUE(TO_JSON_STRING(item), '$.item_category5') AS item_category5
+    NULLIF(TRIM(JSON_VALUE(TO_JSON_STRING(item), '$.item_category2')), '') AS item_category2,
+    NULLIF(TRIM(JSON_VALUE(TO_JSON_STRING(item), '$.item_category3')), '') AS item_category3,
+    NULLIF(TRIM(JSON_VALUE(TO_JSON_STRING(item), '$.item_category4')), '') AS item_category4,
+    NULLIF(TRIM(JSON_VALUE(TO_JSON_STRING(item), '$.item_category5')), '') AS item_category5
   FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS event
-  CROSS JOIN UNNEST(event.items) AS item
+  CROSS JOIN UNNEST(src.items) AS item
   WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
 ),
 coverage AS (
