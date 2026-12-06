@@ -182,6 +182,9 @@ def build_device_investigation(
         if device_detail is not None
         else "The mart_device_performance output was not supplied."
     )
+    device_row_count = (
+        str(len(device_performance)) if device_performance is not None else "not supplied"
+    )
     dates = pd.to_datetime(funnel["event_date"], errors="coerce")
     date_window = (
         f"{dates.min().date().isoformat()} to {dates.max().date().isoformat()}"
@@ -210,7 +213,7 @@ One or more device categories may have weaker progression at a particular transi
 - Account 1 mart_funnel_performance, one row per event date/device/operating-system/browser, with source session counts and four SQL-defined transition rates.
 - Account 1 mart_device_performance, one row per device/operating-system/browser, with sessions, active users, purchase sessions, transactions, purchasers, gross revenue, AOV and purchase-conversion rate.
 
-Funnel mart source rows: **{len(funnel)}**. Funnel date coverage in the supplied extract: **{date_window}**.\n\nDevice mart source rows: **{len(device_performance)}** (full-window device/OS/browser snapshot).
+Funnel mart source rows: **{len(funnel)}**. Funnel date coverage in the supplied extract: **{date_window}**.\n\nDevice mart source rows: **{device_row_count}** (full-window device/OS/browser snapshot).
 
 ## Analytical method
 
