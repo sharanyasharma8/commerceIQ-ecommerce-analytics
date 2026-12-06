@@ -3,18 +3,18 @@ WITH duplicates AS (
   SELECT COUNT(*) AS duplicate_event_item_keys
   FROM (
     SELECT event_id, item_offset
-    FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events\`
+    FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events`
     GROUP BY event_id, item_offset
     HAVING COUNT(*) > 1
   )
 ),
 source_count AS (
   SELECT SUM(item_count) AS expected_item_rows
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
 ),
 item_count AS (
   SELECT COUNT(*) AS staged_item_rows
-  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events`
 )
 SELECT
   duplicates.duplicate_event_item_keys,
