@@ -75,10 +75,10 @@ The segment mart uses primary `items.item_category` and explicitly named first-u
 
 Run with Standard SQL in the following order:
 
-1. **Source profiling:** execute sql/00_profiling/00_schema_inventory.sql, then 01_event_inventory.sql, 02_identifier_coverage.sql, 03_nested_parameter_item_coverage.sql, and 04_source_duplicate_rows.sql. Execute sql/90_tests/19_required_source_field_schema.sql as a schema gate. Do not build if a referenced source field is absent; reconcile the SQL to the live schema first.
+1. **Source profiling:** execute sql/00_profiling/00_schema_inventory.sql, then 01_event_inventory.sql, 02_identifier_coverage.sql, 03_nested_parameter_item_coverage.sql, 04_source_duplicate_rows.sql, and 05_funnel_segment_source_coverage.sql. Execute sql/90_tests/19_required_source_field_schema.sql as a schema gate. Do not build if a referenced source field is absent; reconcile the SQL to the live schema first.
 2. **Event staging:** execute sql/10_staging/stg_events.sql.
 3. **Item staging:** execute sql/10_staging/stg_item_events.sql.
-4. **Intermediate entities:** execute int_sessions.sql and int_transactions.sql. Then execute int_transaction_items.sql, int_customer_purchases.sql, and dim_products.sql. The transaction-item model depends on transactions and item staging; the customer rollup depends on transactions; the product dimension depends on item staging.
+4. **Intermediate entities:** execute int_sessions.sql and int_transactions.sql. Then execute int_transaction_items.sql, int_customer_purchases.sql, dim_products.sql, and int_session_funnel_segments.sql. The session-category bridge depends on sessions, event staging, and item staging; the transaction-item model depends on transactions and item staging; the customer rollup depends on transactions; the product dimension depends on item staging.
 5. **Seven analytical marts:** execute the six original files in sql/30_marts/ and the additive mart_funnel_segment_performance.sql. The latter depends on the new session-category bridge.
 6. **Synthetic regression fixture:** execute sql/95_fixtures/fixture_event_item_grain.sql. This fixture tests the event/item revenue-grain hazard and is not a source-data validation.
 7. **Data-quality suite:** execute each query in sql/90_tests/ in numeric order. Investigate all FAIL rows and document WARN/REVIEW results. Execute the independent source-to-transaction-to-daily revenue reconciliation after the marts exist.
