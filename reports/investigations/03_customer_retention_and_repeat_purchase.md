@@ -1,44 +1,49 @@
 # Investigation 3 — Observed customer retention and repeat purchasing
 
-**Status: Awaiting authoritative SQL output**
+**Status: Awaiting BigQuery execution**
 
-**Execution status:** Not run against historical business data. No Account 1 customer summary or cohort-retention outputs were available in the target repository. No numerical finding is asserted here.
+**Execution status:** The analysis is implemented against Account 1's v1.0 `mart_customer_cohorts` and `mart_customer_rfm` schemas. No BigQuery result extract or authenticated query run was available for this submission, so this report contains no measured customer findings.
 
 ## Business question
 
-What do observed cohort-retention curves and purchase histories indicate about repeat purchasing and customer activity?
+What do the purchase-retention cohorts and customer RFM snapshot indicate about observed repeat purchasing, recency and monetary value?
 
 ## Initial observation
 
-Pending execution against the curated `cohort_retention` and `customer_summary` outputs.
+Pending execution against the curated customer marts. No synthetic fixture values are represented as GA4 findings.
 
 ## Hypothesis
 
-Observed retention and repeat-purchase behaviour differ by cohort and customer segment, helping distinguish sustained engagement from one-time purchasing.
+Observed retention and purchase activity differ by cohort age and customer RFM profile. Comparing mature cohorts at equivalent ages may identify areas for lifecycle follow-up.
 
-## Data required
+## Data used
 
-The authoritative outputs must provide cohort month, period, cohort size, retained customers and SQL-defined retention rate, together with customer identifier, SQL repeat-customer label, purchase frequency, purchase recency, observed-period monetary value and segment where available.
+- `mart_customer_cohorts`: `cohort_month`, `activity_month`, `months_since_first_purchase`, `cohort_customers`, `retained_customers`, and SQL-defined `retention_rate`.
+- `mart_customer_rfm`: customer key/type, snapshot and purchase dates, `recency_days`, `frequency_transactions`, `monetary_value_usd`, and average order value.
 
 ## Analytical method
 
-1. Compare SQL-provided cohort retention rates at equivalent cohort ages.
-2. Summarise the SQL repeat-customer label and purchase frequency.
-3. Compare segment distributions of frequency, recency and observed-period monetary value.
-4. Avoid extrapolating a static observation window into lifetime value.
+1. Preserve the source retention rate by cohort and months since first purchase.
+2. Define the descriptive repeat-purchase group as `frequency_transactions > 1` (not a separately sourced KPI).
+3. Compare transparent RFM bands: single (1), repeat (2–3), frequent (4+); recent (0–30 days), cooling (31–60 days), and lapsed (>60 days).
+4. Report observed-window monetary value only; do not estimate lifetime value.
 
 ## Numerical results
 
-**Not available.** The required historical customer and cohort outputs were not present. Results will be populated by `scripts/run_investigations.py` when authoritative outputs are supplied.
-
-## Appropriate tables
-
-The executable report will include the full supplied cohort-period retention table, repeat-purchase group summary and segment comparison.
+**Pending BigQuery execution.** The executable report writes cohort-period retention, observed repeat-purchase group summaries and descriptive RFM segment comparisons.
 
 ## Data-quality caveats
 
-Newer cohorts may be right-censored. Frequency, recency and observed-period value are bounded by the source observation window; they are not lifetime measures. Verify customer identity stitching, returns/refunds and cohort definitions against the SQL contract.
+- The cohort mart contains a row for a cohort/activity month where at least one cohort customer purchased; absence of a later row represents no observed retained purchase.
+- Newer cohorts are right-censored and must be compared at equivalent ages.
+- The customer key uses `user_id` when present and otherwise `user_pseudo_id`; this is not guaranteed cross-device identity stitching.
+- RFM values describe the source sample window, not lifetime or future behaviour.
+- Null monetary values are retained when transaction revenue is unavailable.
 
-## Business interpretation and practical recommendation
+## Business interpretation
 
-Pending source-backed results. Compare mature cohorts at equal ages, identify observed segments for further study, and test lifecycle interventions with pre-registered metrics and guardrails.
+Use mature-cohort comparisons to understand observed purchase retention. RFM bands organise descriptive follow-up but are not SQL-defined customer segments or causal explanations.
+
+## Practical recommendation
+
+Prioritise cohorts with weaker retention at comparable cohort ages and customers with long observed recency for further lifecycle analysis. Evaluate any intervention through a separate pre-registered experiment.
