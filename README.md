@@ -200,9 +200,9 @@ Authenticate through the native Google BigQuery connector, refresh all six table
 
 - The BigQuery warehouse build has completed successfully in the configured Sandbox project.
 - The combined SQL profiling and validation scripts are committed. The latest source profiling and strengthened validation results must be executed and reviewed before data-quality sign-off.
-- **SQL source validation:** 121 checks passed for 13 model builds, five profilers, 20 data-quality tests and 66 contract columns in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47692153286).
-- **Python CI:** 58 tests passed on Python 3.10, 3.11 and 3.12. Ruff, compilation, report-generation smoke tests, the simulated experiment command and optional BigQuery dependency installation passed in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47692156388).
-- **Power BI source validation:** 671 checks passed across the 66-column contract, six mart schemas, two date dimensions, four relationships, 43 explicit measures, four pages and 36 visuals in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47692156395).
+- **SQL source validation:** 121 checks passed for 13 model builds, five profilers, 20 data-quality tests and 66 contract columns in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47692430956).
+- **Python CI:** 58 tests passed on Python 3.10, 3.11 and 3.12. Ruff, compilation, report-generation smoke tests, the simulated experiment command and optional BigQuery dependency installation passed in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47692431016).
+- **Power BI source validation:** 671 checks passed across the 66-column contract, six mart schemas, two date dimensions, four relationships, 43 explicit measures, four pages and 36 visuals in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47692430960).
 - **Runtime acceptance still open:** the latest BigQuery profiling and data-quality result sets need review. Power BI Desktop refresh, DAX execution, numerical reconciliation, rendered screenshots and PBIX export have not been completed.
 
 No runtime result is substituted with a fixture value, estimate or manually invented screenshot.
