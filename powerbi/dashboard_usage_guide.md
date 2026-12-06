@@ -13,7 +13,7 @@ Choose an event-date range to review daily purchase revenue and canonical transa
 
 ## Product Analytics
 
-Select a category and/or brand to narrow the product ranking and product detail table. Look for products with high product-view item rows and low per-product buyer/viewer user ratios. The ratio is a product-level user measure, not a product purchase-event rate. Product mart values describe the whole observed data window. No price-band analysis is displayed because price is not in the agreed mart schema.
+Select a category and/or brand to narrow the product ranking and product detail table. Review product-view item rows, add-to-cart item rows, purchased item rows, units and per-product buyer/viewer user ratios to identify engagement that does not translate into purchased product items. The ratio is a product-level user measure, not a product purchase-event rate. Product mart values describe the whole observed data window. No price-band analysis is displayed because price is not in the agreed mart schema.
 
 ## Customer Intelligence
 

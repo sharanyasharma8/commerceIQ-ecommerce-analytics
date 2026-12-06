@@ -22,6 +22,7 @@ SUMMARIZECOLUMNS(
     'Product Performance'[Category],
     "Product Views", [Product Views],
     "Add to Cart Activity", [Product Add to Cart Activity],
+    "Purchased Item Rows", [Product Purchase Item Events],
     "Buyer/View User Ratio", [Product User Conversion Rate],
     "Product Item Revenue USD", [Product Item Revenue],
     "Units Sold", [Total Units Sold]
