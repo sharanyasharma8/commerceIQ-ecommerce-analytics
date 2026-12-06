@@ -3,7 +3,7 @@
 -- Result set 2 measures values on event/item rows in the fixed sample window.
 WITH daily_tables AS (
   SELECT COUNT(DISTINCT table_name) AS daily_table_count
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.TABLES\`
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.TABLES`
   WHERE REGEXP_EXTRACT(table_name, r'^events_([0-9]{8})$')
     BETWEEN '20201101' AND '20210131'
 ),
@@ -12,7 +12,7 @@ field_inventory AS (
     field_path,
     data_type,
     COUNT(DISTINCT table_name) AS tables_with_field
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS\`
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
   WHERE REGEXP_EXTRACT(table_name, r'^events_([0-9]{8})$')
     BETWEEN '20201101' AND '20210131'
   GROUP BY field_path, data_type
@@ -70,7 +70,7 @@ WITH event_rows AS (
       '$.session_traffic_source_last_click.manual_campaign.source')), '') AS session_manual_source,
     NULLIF(TRIM(JSON_VALUE(TO_JSON_STRING(src),
       '$.session_traffic_source_last_click.manual_campaign.medium')), '') AS session_manual_medium
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*\` AS src
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS src
   WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
 ),
 item_rows AS (
@@ -80,7 +80,7 @@ item_rows AS (
     NULLIF(TRIM(JSON_VALUE(TO_JSON_STRING(item), '$.item_category3')), '') AS item_category3,
     NULLIF(TRIM(JSON_VALUE(TO_JSON_STRING(item), '$.item_category4')), '') AS item_category4,
     NULLIF(TRIM(JSON_VALUE(TO_JSON_STRING(item), '$.item_category5')), '') AS item_category5
-  FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*\` AS src
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS src
   CROSS JOIN UNNEST(src.items) AS item
   WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
 ),
