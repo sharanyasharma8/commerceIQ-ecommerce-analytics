@@ -16,6 +16,7 @@ from commerceiq.quality import (
     require_nonempty,
     require_non_null,
     require_non_negative,
+    require_finite_numeric,
     require_unique,
     validate_date_column,
     validate_rate,
@@ -64,10 +65,10 @@ def product_engagement_vs_conversion(
     ]
     for column in optional_counts:
         if column in data.columns:
-            require_non_negative(
-                data, [column], "mart_product_performance",
-                allow_null=column == "item_revenue_usd",
-            )
+            if column == "item_revenue_usd":
+                require_finite_numeric(data, [column], "mart_product_performance", allow_null=True)
+            else:
+                require_non_negative(data, [column], "mart_product_performance")
     if product_name in data.columns and data[product_name].isna().any():
         # Null product names are permitted by the source contract; product_id is the key.
         pass
@@ -194,7 +195,7 @@ def device_performance_summary(device_performance: pd.DataFrame) -> pd.DataFrame
     require_non_null(device_performance, count_columns, "mart_device_performance")
     require_unique(device_performance, dimensions, "mart_device_performance")
     require_non_negative(device_performance, count_columns, "mart_device_performance")
-    require_non_negative(
+    require_finite_numeric(
         device_performance, [revenue_column, aov_column],
         "mart_device_performance", allow_null=True,
     )
