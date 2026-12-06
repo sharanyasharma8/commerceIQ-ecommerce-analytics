@@ -182,7 +182,7 @@ python -m commerceiq.reporting.weekly_report \
   --output reports/weekly_report.md
 ```
 
-The authenticated identity needs permission to create BigQuery query jobs in the selected project and read the six tables in `commerceiq_marts`. For local extracts, install the Parquet extra when needed and use `--source local --input-dir data/curated`.
+The Python reader loads existing tables directly. The authenticated identity needs BigQuery Data Viewer access to the six tables in `commerceiq_marts`; this path does not create query jobs. The SQL profiling and validation scripts do create query jobs and require the corresponding project permission. For local extracts, install the Parquet extra when needed and use `--source local --input-dir data/curated`.
 
 ### 5. Open the Power BI report
 
