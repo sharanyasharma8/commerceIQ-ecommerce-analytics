@@ -4,7 +4,10 @@ import pandas as pd
 import pytest
 
 from commerceiq.contracts import MetricContract
-from commerceiq.reporting.investigations import write_investigation_reports
+from commerceiq.reporting.investigations import (
+    build_customer_investigation,
+    write_investigation_reports,
+)
 from commerceiq.reporting.weekly_report import build_weekly_report
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -120,6 +123,13 @@ def test_weekly_report_does_not_use_an_rfm_snapshot_from_after_as_of():
         as_of="2021-01-31",
     )
     assert "No RFM snapshot exists on or before the reporting end date 2021-01-31" in report
+
+
+def test_customer_investigation_rejects_mixed_rfm_snapshot_dates():
+    customers = load("customer_rfm")
+    customers.loc[0, "snapshot_date"] = "2021-01-30"
+    with pytest.raises(ValueError, match="multiple snapshot dates"):
+        build_customer_investigation(customers, load("customer_cohorts"))
 
 
 def test_investigations_are_written_from_canonical_mart_frames(tmp_path):
