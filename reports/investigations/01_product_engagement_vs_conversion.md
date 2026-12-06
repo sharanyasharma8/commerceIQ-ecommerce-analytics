@@ -1,8 +1,8 @@
 # Investigation 1 — Product engagement versus add-to-cart activity
 
-**Status: Awaiting BigQuery execution**
+**Status: Awaiting source execution — blocked**
 
-**Execution status:** The report code is implemented against Account 1's v1.0 `mart_product_performance` contract. No BigQuery result extract or authenticated query run was available for this submission, so this report contains no measured business findings.
+**Exact blocker:** The execution environment has no `BIGQUERY_PROJECT`, no Application Default Credentials identity, and no local mart extract. The current main branch has the v1.0 contract and profiling SQL but does not contain SQL that materialises `mart_product_performance`. No BigQuery query was run; no numerical GA4 finding is asserted. See `docs/round2_source_execution_blockers.md` for the verified blocker and runnable commands.
 
 ## Business question
 
