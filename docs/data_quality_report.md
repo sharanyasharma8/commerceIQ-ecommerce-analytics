@@ -8,6 +8,12 @@
 
 The 13 model tables were previously reported as materialized successfully in the user's BigQuery Sandbox project on 2026-12-06. Do not rebuild them for this final validation pass. The latest strengthened validation batch must be run against those existing tables. The additive funnel-segmentation bridge and mart are not part of that historical materialization record and require the focused build before their checks can run.
 
+### Runtime access limitation
+
+The current execution host is Linux. It has no Windows Power BI Desktop, Google Cloud CLI (`gcloud`), BigQuery CLI (`bq`), PowerShell, Google Application Default Credentials files, or installed Python BigQuery/auth client libraries. The provider-native BigQuery integration is not available to this session. No BigQuery job has been submitted from this environment, so no source profile, focused build or validation result can be claimed.
+
+The shortest required external action is to run the documented profile, focused build and validation scripts in BigQuery Studio under project `commerceiq-ecommerce-analytics`, retain the real job IDs and all result sets, then use an authenticated Windows Power BI Desktop session to refresh the seven imported tables, execute the DAX reconciliation queries, capture the four rendered pages and save the genuine PBIX.
+
 ### Implementation integration and automated checks
 
 PR #8 merged into `main` at `9e81f0dae5e298da9b8865392915c3c2741c84cd`. PR #9 merged at `1936adbbb7337c6e4f09398aaf8180426ce524f3`.
