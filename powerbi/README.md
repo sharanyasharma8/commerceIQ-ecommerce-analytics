@@ -18,6 +18,6 @@ Open CommerceIQ.pbip in Power BI Desktop. The report is source-controlled as PBI
 
 The user has successfully executed Account 1's BigQuery build in Sandbox project `commerceiq-ecommerce-analytics`. BigQuery reported SUCCESS with 16 statements, including all six curated marts in `commerceiq-ecommerce-analytics.commerceiq_marts`. The user then ran the combined SQL validation batch to completion; individual result rows still require review, so data-quality acceptance is not yet final.
 
-The model reads the six actual marts. In Power BI Desktop set both `pBillingProjectId` and `pDataProjectId` to `commerceiq-ecommerce-analytics`, and `pMartsDataset` to `commerceiq_marts`. Use the native Google BigQuery connector with Google OAuth; no ChatGPT connector is required.
+The model parameters are preset to `pBillingProjectId=commerceiq-ecommerce-analytics`, `pDataProjectId=commerceiq-ecommerce-analytics` and `pMartsDataset=commerceiq_marts`, matching the existing materialised marts. In Power BI Desktop, confirm these parameter values, configure the native Google BigQuery connector with Google OAuth, and refresh the six Import partitions.
 
 Do not substitute raw GA4 events, mock records or locally generated synthetic marts. Static CI checks do not replace Power BI Desktop refresh, DAX execution, reconciliation or rendering.
