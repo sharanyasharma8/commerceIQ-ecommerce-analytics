@@ -2,7 +2,7 @@
 
 CommerceIQ is an end-to-end ecommerce analytics and reporting project built on Google's public GA4 ecommerce sample. It transforms nested event exports into a governed set of analytical tables, produces reproducible Python investigations and statistical experiment evaluations, and provides a four-page Power BI report.
 
-The project includes the complete SQL transformation layer, six analytical marts, a Python analytics package, an automated test suite, a source-controlled Power BI semantic model and report, and metric-level documentation.
+The project includes the complete SQL transformation layer, six frozen v1.0 marts plus one versioned v1.1 funnel-segmentation mart, a Python analytics package, an automated test suite, a source-controlled Power BI semantic model and report, and metric-level documentation.
 
 ## Data source
 
@@ -72,7 +72,7 @@ Sessions, transactions, transaction items,
 customer purchases and product dimension
        |
        v
-Six curated BigQuery marts
+Six frozen v1.0 BigQuery marts plus one additive v1.1 funnel-segmentation mart
        |
        +----------------------+----------------------+
        |                      |                      |
@@ -97,7 +97,7 @@ The model keeps distinct counting units separate:
 - RFM values describe the observed sample window and are not lifetime value.
 - Undefined rates remain NULL rather than being replaced with zero.
 
-The exact names, types, grains and semantics of all six marts are defined in [the data contract](docs/data_contract.md).
+The exact names, types, grains and semantics of the six original marts are defined in the v1.0 [data contract](docs/data_contract.md). The additional funnel-segmentation mart is documented as a separate v1.1 extension and does not change the original 66 columns.
 
 ## Repository structure
 
@@ -203,7 +203,7 @@ Authenticate through the native Google BigQuery connector, refresh all six table
 - The combined SQL profiling and validation scripts are committed. The six-module source profiling batch and 25-check validation batch must be executed and reviewed after the focused funnel-segmentation build before data-quality sign-off.
 - **SQL source validation:** 125 checks passed for 13 model builds, five profilers, 20 data-quality tests and 66 contract columns in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544949).
 - **Python CI:** 62 tests passed on Python 3.10, 3.11 and 3.12. Ruff, compilation, report-generation smoke tests, the simulated experiment command and optional BigQuery dependency installation passed in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544907).
-- **Power BI source validation:** 671 checks passed across the 66-column contract, six mart schemas, two date dimensions, four relationships, 43 explicit measures, four pages and 36 visuals in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544844).
+- **Power BI source validation:** 671 checks passed across the 66-column contract, six original mart schemas, two date dimensions, four relationships, 43 explicit measures, four pages and 36 visuals in [the main-branch run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544844).
 - **Runtime acceptance still open:** the latest BigQuery profiling and data-quality result sets need review. Power BI Desktop refresh, DAX execution, numerical reconciliation, rendered screenshots and PBIX export have not been completed.
 
 No runtime result is substituted with a fixture value, estimate or manually invented screenshot.
