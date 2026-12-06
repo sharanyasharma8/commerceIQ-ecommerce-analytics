@@ -120,17 +120,22 @@ def customer_metrics(
     require_non_null(customers, [customer_id, frequency, recency], "mart_customer_rfm")
     require_unique(customers, [customer_id], "mart_customer_rfm")
     columns = required + ([aov] if aov in customers.columns else [])
+    if "snapshot_date" in customers.columns:
+        columns.append("snapshot_date")
+    if "customer_key_type" in customers.columns:
+        columns.append("customer_key_type")
     result = customers[columns].copy()
     result[frequency] = _numeric(result, frequency)
     result[recency] = _numeric(result, recency)
     result[monetary_value] = _numeric(result, monetary_value, allow_null=True)
     if aov in result.columns:
         result[aov] = _numeric(result, aov, allow_null=True)
+    if "snapshot_date" in result.columns:
+        validate_date_column(result, "snapshot_date", "mart_customer_rfm")
     if (result[frequency] < 1).any() or (result[frequency] % 1 != 0).any():
         raise ValueError("frequency_transactions must be a positive integer")
     if (result[recency] < 0).any() or (result[recency] % 1 != 0).any():
         raise ValueError("recency_days must be a non-negative integer")
-    validate_date_column(result, "snapshot_date", "mart_customer_rfm") if "snapshot_date" in result else None
     return result.sort_values([recency, frequency], ascending=[True, False], kind="stable")
 
 
@@ -151,7 +156,6 @@ def customer_segment_comparison(
     require_nonempty(customers, "mart_customer_rfm")
     if recent_days < 0 or cooling_days < recent_days:
         raise ValueError("Recency thresholds must satisfy 0 <= recent_days <= cooling_days")
-    required = [frequency, recency, monetary_value]
     require_non_null(customers, [frequency, recency], "mart_customer_rfm")
     data = pd.DataFrame(index=customers.index)
     data[frequency] = _numeric(customers, frequency)
