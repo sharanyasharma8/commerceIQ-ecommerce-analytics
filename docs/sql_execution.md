@@ -14,7 +14,7 @@ The raw source is public and is not copied into this repository. Do not commit s
 The three one-run scripts are already configured for the current project, `commerceiq-ecommerce-analytics`:
 
 - `sql/97_profile_all.sql` reads the public source tables and does not write to a project dataset.
-- `sql/99_build_all.sql` creates the three output datasets and builds all 13 warehouse tables.
+- `sql/99_build_all.sql` creates the three output datasets and builds all 15 warehouse models: two staging tables, six intermediate tables and seven marts.
 - `sql/98_validate_all.sql` checks the existing staging, intermediate and mart tables.
 
 For this configured project, do not replace the project ID in those one-run scripts.
@@ -37,7 +37,7 @@ Run `sql/00_setup.sql` only when executing the modular model files individually.
 
 ## One-run build for the current CommerceIQ project
 
-For the portfolio project configured in Google Cloud project `commerceiq-ecommerce-analytics`, use **`sql/99_build_all.sql`** as the primary build entry point. It creates the three project datasets in the US location and builds the two staging tables, five intermediate tables, and six consumer marts in dependency order. The project ID is already filled in; no global find-and-replace is required.
+For the portfolio project configured in Google Cloud project `commerceiq-ecommerce-analytics`, use **`sql/99_build_all.sql`** as the primary build entry point. It creates the three project datasets in the US location and builds the two staging tables, six intermediate tables, and seven marts in dependency order. The six original marts remain the frozen v1.0 contract; the seventh is the additive v1.1 funnel-segmentation mart. The project ID is already filled in; no global find-and-replace is required.
 
 Open the file in BigQuery Studio, select the full script, and run it once using GoogleSQL. The script uses `CREATE OR REPLACE TABLE` and is safe to rerun. Do not run the individual model files as well unless you are debugging a specific model. The modular SQL files remain the source definitions; update the one-run script whenever those definitions change.
 
