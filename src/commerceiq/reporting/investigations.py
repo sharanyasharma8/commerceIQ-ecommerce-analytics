@@ -15,6 +15,7 @@ from commerceiq.analysis.customer import (
 )
 from commerceiq.analysis.product import (
     category_price_band_comparison,
+    category_purchase_summary,
     device_funnel_comparison,
     device_performance_summary,
     product_engagement_vs_conversion,
@@ -291,12 +292,23 @@ def build_customer_investigation(
     customers: pd.DataFrame,
     cohorts: pd.DataFrame,
     data_label: str = "Curated SQL output",
+    product_performance: pd.DataFrame | None = None,
 ) -> str:
     customer_metrics(customers)
     repeat = repeat_purchase_summary(customers)
     segments = customer_segment_comparison(customers)
     retention = cohort_retention_summary(cohorts)
     age_comparison = _cohort_age_comparison(retention)
+    category_sales = (
+        category_purchase_summary(product_performance)
+        if product_performance is not None
+        else pd.DataFrame()
+    )
+    category_sales_table = (
+        _markdown_table(category_sales)
+        if product_performance is not None
+        else "The product-performance mart was not supplied."
+    )
     repeat_rows = int((pd.to_numeric(customers["frequency_transactions"]) > 1).sum())
     repeat_share = repeat_rows / len(customers) if len(customers) else float("nan")
     snapshot_dates = (
@@ -326,6 +338,7 @@ Observed repeat purchasing and retention vary across cohorts and RFM profiles. C
 
 - curated mart_customer_cohorts: cohort/activity months, cohort age, cohort size, retained customers and SQL-defined purchase-retention rate.
 - curated mart_customer_rfm: customer key/type, snapshot date, purchase recency, transaction frequency, observed monetary value and AOV.
+- curated mart_product_performance: product category, units sold and item-level revenue, summarized across the source-window product snapshot.
 
 ## Analytical method
 
@@ -333,6 +346,7 @@ Observed repeat purchasing and retention vary across cohorts and RFM profiles. C
 - Summarise repeat customers with the descriptive rule frequency_transactions > 1.
 - Compare transparent descriptive frequency (single 1, repeat 2-3, frequent 4+) and recency (recent 0-30, cooling 31-60, lapsed >60 day) bands.
 - Report monetary values only for the observed source window; do not extrapolate lifetime value.
+- Sum source item units and item-level revenue by product category without treating them as transaction-level revenue.
 
 ## Numerical results
 
@@ -352,6 +366,10 @@ Observed repeat purchasing and retention vary across cohorts and RFM profiles. C
 
 {_markdown_table(segments)}
 
+### Product-category units and item revenue
+
+{category_sales_table}
+
 ## Data-quality and maturity caveats
 
 - The cohort mart contains a row only when at least one customer in that cohort purchased in that activity month. An absent later row represents no observed retained purchase, but the current output is not a complete zero-filled cohort matrix.
@@ -359,6 +377,8 @@ Observed repeat purchasing and retention vary across cohorts and RFM profiles. C
 - Customer identity uses user_id when present and otherwise user_pseudo_id; this is not guaranteed cross-device identity stitching.
 - Recency, frequency, monetary value and AOV are bounded by the historical source window. They are not lifetime or predictive measures.
 - Monetary value can be NULL where the canonical transaction revenue is unavailable; medians use observed non-null values.
+- Product-category revenue is the sum of item-level revenue from the product mart. It is not the canonical transaction gross-revenue measure and may differ from order totals.
+- Product-category sales are full source-window aggregates because the product mart has no event-date column.
 
 ## Business interpretation
 
@@ -399,7 +419,8 @@ def write_investigation_reports(
             normalised["funnel_performance"], normalised["device_performance"], data_label
         ),
         "03_customer_retention_and_repeat_purchase.md": build_customer_investigation(
-            normalised["customer_rfm"], normalised["customer_cohorts"], data_label
+            normalised["customer_rfm"], normalised["customer_cohorts"], data_label,
+            product_performance=normalised["product_performance"],
         ),
     }
     root = Path(output_dir)
