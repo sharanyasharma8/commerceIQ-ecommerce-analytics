@@ -9,4 +9,4 @@ SELECT
     AND COUNTIF(event_date < DATE '2020-11-01' OR event_date > DATE '2021-01-31') = 0,
     'PASS', 'FAIL'
   ) AS status
-FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`;
+FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`;
