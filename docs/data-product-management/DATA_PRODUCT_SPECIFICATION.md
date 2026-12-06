@@ -1,7 +1,7 @@
 # CommerceIQ Data Product Specification
 
 **Document status:** Proposed product-management specification for the six published analytical marts  
-**Baseline:** main at eae033ed850697683cdd2ae3608182f41577c46d  
+**Baseline:** main at 1936adbbb7337c6e4f09398aaf8180426ce524f3  
 **Warehouse contract:** v1.0, 66 columns across six marts  
 **Source window:** 1 November 2020–31 January 2021  
 **Source:** bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*  
@@ -584,11 +584,12 @@ This is an additive v1.1 product. It is separate from, and does not change, the 
 ### Current implementation and runtime acceptance
 
 - PR #8, “Add product-category and first-user funnel segmentation”, merged into main on 6 December 2026. Main commit: 9e81f0dae5e298da9b8865392915c3c2741c84cd.
-- PR #9, “Complete Power BI funnel segmentation report”, is open and unmerged against main. It proposes a seventh imported mart, 10 segment measures, a fifth date relationship, segment slicers/details and 39 visuals. These changes are not part of the current main Power BI report. PR source checks are not Desktop runtime evidence.
+- PR #9, “Complete Power BI funnel segmentation report”, merged into main on 6 December 2026 (main commit 1936adbbb7337c6e4f09398aaf8180426ce524f3). The current authored Power BI model imports the v1.1 mart as its seventh BigQuery table and contains 53 explicit measures, five date relationships, four pages and 39 visuals. The extension has ten additional segment measures. These are authored source definitions; they do not prove Desktop refresh or live query acceptance.
 - Required runtime sequence: run sql/97_profile_all.sql (six profiler modules, seven result sets); run sql/99_build_funnel_segment_performance.sql; run sql/98_validate_all.sql (four fixture assertions and 25 numbered tests); record the actual BigQuery job IDs and every result set.
 - Five new SQL validations are 21_funnel_segment_schema_contract.sql, 22_funnel_segment_grain.sql, 23_funnel_segment_category_nulls.sql, 24_funnel_segment_metric_checks.sql and 25_funnel_segment_reconciliation.sql.
-- Main's latest SQL CI recorded 185 static source checks across 15 model builds, six profiler modules, 25 SQL tests, 66 v1.0 columns and 14 v1.1 extension columns. The job log explicitly states that no BigQuery query was executed: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709414586.
-- Until the focused build and live test results are retained, this extension must not be described as a runtime-validated, available analytical product. Until PR #9 is merged and Power BI Desktop refresh/DAX/visual checks are completed, it must not be described as available in the released Power BI report.
+- Main's latest SQL CI recorded 185 static source checks across 15 model builds, six profiler modules, 25 SQL tests, 66 v1.0 columns and 14 v1.1 extension columns. The job log explicitly states that no BigQuery query was executed: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553646.
+- Main's latest Power BI source CI recorded 767 static checks for the six v1.0 mart schemas, one v1.1 extension, two date dimensions, five relationships, 53 measures, four pages and 39 visuals. Its job log states that Desktop load, BigQuery refresh, DAX execution, numeric reconciliation and rendered screenshot review remain separate gates: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553647.
+- The existing Python consumer still reads the six v1.0 marts; no v1.1 segmentation analysis is wired into the Python reporting package on main. Until the focused BigQuery build and live test results are retained, the extension must not be described as runtime-validated. Until Desktop refresh, DAX comparison, visual review and UAT are completed, it must not be described as operationally accepted.
 
 ### Acceptance criteria
 
