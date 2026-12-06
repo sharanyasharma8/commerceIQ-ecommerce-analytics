@@ -22,7 +22,7 @@ WITH diagnostics AS (
     COUNTIF(first_begin_checkout_timestamp IS NOT NULL
             AND first_purchase_timestamp IS NOT NULL
             AND first_purchase_timestamp = first_begin_checkout_timestamp) AS tied_checkout_purchase_timestamps
-  FROM \`YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions\`
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions`
 )
 SELECT
   *,
