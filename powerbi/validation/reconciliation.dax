@@ -155,3 +155,32 @@ ROW(
     "Average Recency Days", [Average Recency Days],
     "Mean Observed Monetary Value USD", [Mean Observed Monetary Value USD]
 )
+
+
+-- 9. v1.1 funnel segmentation at the same date/category/device/source/medium grain.
+-- Counts are session-category pairs. Category totals are not unique sessions.
+-- first_user_source and first_user_medium are first-user acquisition fields.
+EVALUATE
+SUMMARIZECOLUMNS(
+    'Date'[Date],
+    'Funnel Segment Performance'[Product Category],
+    'Funnel Segment Performance'[Device Category],
+    'Funnel Segment Performance'[First User Source],
+    'Funnel Segment Performance'[First User Medium],
+    DATESBETWEEN('Date'[Date], DATE(2020, 11, 1), DATE(2021, 1, 31)),
+    "Session-Category Pairs", [Segment Session-Category Pairs],
+    "Product View Pairs", [Segment Product View Pairs],
+    "Add to Cart Pairs", [Segment Add to Cart Pairs],
+    "Checkout Pairs", [Segment Checkout Pairs],
+    "Purchase Pairs", [Segment Purchase Pairs],
+    "View to Cart Reach Rate", [Segment View to Cart Reach Rate],
+    "Cart to Checkout Reach Rate", [Segment Cart to Checkout Reach Rate],
+    "Checkout to Purchase Reach Rate", [Segment Checkout to Purchase Reach Rate],
+    "Session Purchase Conversion Rate", [Segment Session Purchase Conversion Rate]
+)
+ORDER BY
+    'Date'[Date],
+    'Funnel Segment Performance'[Product Category],
+    'Funnel Segment Performance'[Device Category],
+    'Funnel Segment Performance'[First User Source],
+    'Funnel Segment Performance'[First User Medium]

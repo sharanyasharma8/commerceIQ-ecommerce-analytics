@@ -144,3 +144,31 @@ SELECT
   AVG(recency_days) AS average_recency_days,
   AVG(monetary_value_usd) AS mean_observed_monetary_value_usd
 FROM commerceiq_marts.mart_customer_rfm;
+
+
+-- 9. v1.1 funnel segmentation at its exact session-category mart grain.
+-- Counts are session-category pairs, not unique sessions across categories.
+-- Source and medium are first-user acquisition fields, not session attribution.
+SELECT
+  event_date,
+  product_category,
+  device_category,
+  first_user_source,
+  first_user_medium,
+  sessions AS session_category_pairs,
+  product_view_sessions AS product_view_pairs,
+  add_to_cart_sessions AS add_to_cart_pairs,
+  checkout_sessions AS checkout_pairs,
+  purchase_sessions AS purchase_pairs,
+  view_to_cart_rate,
+  cart_to_checkout_rate,
+  checkout_to_purchase_rate,
+  session_purchase_conversion_rate
+FROM commerceiq_marts.mart_funnel_segment_performance
+WHERE event_date BETWEEN start_date AND end_date
+ORDER BY
+  event_date,
+  product_category,
+  device_category,
+  first_user_source,
+  first_user_medium;

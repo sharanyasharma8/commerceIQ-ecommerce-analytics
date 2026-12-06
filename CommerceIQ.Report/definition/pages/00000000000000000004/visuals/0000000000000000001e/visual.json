@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "name": "0000000000000000001e",
   "position": {
-    "x": 272,
-    "y": 20,
-    "z": 31000,
-    "height": 88,
-    "width": 230,
-    "tabOrder": 31000
+    "x": 332,
+    "y": 18,
+    "z": 30002,
+    "height": 74,
+    "width": 290,
+    "tabOrder": 30002
   },
   "visual": {
     "visualType": "cardVisual",
@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Funnel"
+                      "Entity": "Funnel Segment Performance"
                     }
                   },
-                  "Property": "Cart to Checkout Reach Rate"
+                  "Property": "Segment Cart to Checkout Reach Rate"
                 }
               },
-              "queryRef": "Funnel.Cart to Checkout Reach Rate",
-              "nativeQueryRef": "Cart to Checkout Reach Rate"
+              "queryRef": "Funnel Segment Performance.Segment Cart to Checkout Reach Rate",
+              "nativeQueryRef": "Segment Cart to Checkout Reach Rate"
             }
           ]
         }
@@ -41,7 +41,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Cart → Checkout Reach'"
+                "Value": "'Category-pair cart to checkout reach'"
               }
             }
           },

@@ -33,15 +33,13 @@ Interpretation boundaries: Cohort retention and new/repeat purchaser classificat
 
 ## Page 4: Funnel Diagnostics
 
-Slicers: Funnel event date and device category.
+Slicers: Event date, product category, device category, first-user source and first-user medium.
 
-Cards: View-to-cart reach, Cart-to-checkout reach, Checkout-to-purchase reach, Session purchase conversion.
+Cards: Category-pair view-to-cart reach, category-pair cart-to-checkout reach, category-pair checkout-to-purchase reach and category-pair session purchase conversion.
 
-On-page definitions: Product view = at least one view_item event in an identified session; Add to cart = at least one add_to_cart event; Checkout = at least one begin_checkout event; Purchase = at least one purchase event. Session date is the first observed event date. Sessions with incomplete session keys are excluded.
+Visuals: Session-category pair stage reach by event date, purchase reach by device, and a detail table by primary product category and first-user source. The table and cards respond to the date, category, device, source and medium slicers.
 
-Visuals: Four session-reach series by date; purchase-session conversion by device; stage-reach gap table.
-
-Interpretation boundaries: Funnel grain is event date × device category × operating system × browser. Stage counts are session-reach counts and can overlap; the contract does not prove that the stages occurred in order. The stage-reach gap table displays arithmetic differences, not verified sequential drop-offs. The funnel mart contains no category/product fields, so product/category funnel breakdown is not available from the current contract.
+Interpretation boundaries: The extension is at event date × primary product category × device category × first-user source × first-user medium grain. Counts are session-category pairs. A session may appear in more than one category, so category totals are not unique sessions. The detail table preserves category and first-user source together. First-user source/medium are GA4 user-acquisition fields, not session attribution. The four rates compare stage reach counts and do not establish exact event order or strict sequential drop-offs. NULL category and acquisition dimensions remain visible as blank values.
 
 ## Model relationships and filter behavior
 

@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "name": "00000000000000000020",
   "position": {
-    "x": 768,
-    "y": 20,
-    "z": 33000,
-    "height": 88,
-    "width": 230,
-    "tabOrder": 33000
+    "x": 948,
+    "y": 18,
+    "z": 30004,
+    "height": 74,
+    "width": 290,
+    "tabOrder": 30004
   },
   "visual": {
     "visualType": "cardVisual",
@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Funnel"
+                      "Entity": "Funnel Segment Performance"
                     }
                   },
-                  "Property": "Funnel Session Purchase Conversion Rate"
+                  "Property": "Segment Session Purchase Conversion Rate"
                 }
               },
-              "queryRef": "Funnel.Funnel Session Purchase Conversion Rate",
-              "nativeQueryRef": "Funnel Session Purchase Conversion Rate"
+              "queryRef": "Funnel Segment Performance.Segment Session Purchase Conversion Rate",
+              "nativeQueryRef": "Segment Session Purchase Conversion Rate"
             }
           ]
         }
@@ -41,7 +41,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Session Purchase Conversion'"
+                "Value": "'Category-pair session purchase conversion'"
               }
             }
           },

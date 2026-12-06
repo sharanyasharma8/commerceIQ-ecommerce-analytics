@@ -3,11 +3,11 @@
   "name": "0000000000000000001d",
   "position": {
     "x": 24,
-    "y": 20,
-    "z": 30000,
-    "height": 88,
-    "width": 230,
-    "tabOrder": 30000
+    "y": 18,
+    "z": 30001,
+    "height": 74,
+    "width": 290,
+    "tabOrder": 30001
   },
   "visual": {
     "visualType": "cardVisual",
@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Funnel"
+                      "Entity": "Funnel Segment Performance"
                     }
                   },
-                  "Property": "View to Cart Reach Rate"
+                  "Property": "Segment View to Cart Reach Rate"
                 }
               },
-              "queryRef": "Funnel.View to Cart Reach Rate",
-              "nativeQueryRef": "View to Cart Reach Rate"
+              "queryRef": "Funnel Segment Performance.Segment View to Cart Reach Rate",
+              "nativeQueryRef": "Segment View to Cart Reach Rate"
             }
           ]
         }
@@ -41,7 +41,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'View → Cart Reach'"
+                "Value": "'Category-pair view to cart reach'"
               }
             }
           },

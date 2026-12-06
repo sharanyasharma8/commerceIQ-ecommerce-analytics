@@ -23,7 +23,13 @@ The new-versus-repeat purchaser chart is derived from the cohort mart at activit
 
 ## Funnel Diagnostics
 
-Use the event-date range and device category to inspect four session-reach series. Reach rates are ratios of the relevant reach-session counts. Sessions may qualify for multiple stages; do not infer event order or treat the reach-gap table as sequential abandonment. Product/category splits are not supported by the current funnel mart.
+Use Event date to select the session's first-observed date. Use Product category, Device category, First-user source and First-user medium to filter the segment analysis. The detail table groups rows by product category and first-user source. It exposes the source breakdown while the medium slicer and device slicer narrow the same segment rows.
+
+The segmented table uses session-category pairs. A session with funnel activity in more than one primary product category appears once for each observed category. Totals across categories therefore count pairs, not unique sessions. Keep category in the table when comparing acquisition sources. Do not remove category from the comparison and interpret summed pair counts as unique sessions.
+
+First-user source and medium come from GA4 traffic_source fields. They describe how a user was first acquired, not the source/medium of a specific session. Do not label them as session attribution.
+
+The four rates are stage-reach ratios based on the pair counts. Sessions may qualify for multiple stages and the source does not prove event order, so these are not strict sequential drop-off percentages. Blank dimension values are retained and should not be relabeled as a known channel or category.
 
 ## Metric cautions
 

@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "name": "0000000000000000001f",
   "position": {
-    "x": 520,
-    "y": 20,
-    "z": 32000,
-    "height": 88,
-    "width": 230,
-    "tabOrder": 32000
+    "x": 640,
+    "y": 18,
+    "z": 30003,
+    "height": 74,
+    "width": 290,
+    "tabOrder": 30003
   },
   "visual": {
     "visualType": "cardVisual",
@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Funnel"
+                      "Entity": "Funnel Segment Performance"
                     }
                   },
-                  "Property": "Checkout to Purchase Reach Rate"
+                  "Property": "Segment Checkout to Purchase Reach Rate"
                 }
               },
-              "queryRef": "Funnel.Checkout to Purchase Reach Rate",
-              "nativeQueryRef": "Checkout to Purchase Reach Rate"
+              "queryRef": "Funnel Segment Performance.Segment Checkout to Purchase Reach Rate",
+              "nativeQueryRef": "Segment Checkout to Purchase Reach Rate"
             }
           ]
         }
@@ -41,7 +41,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Checkout → Purchase Reach'"
+                "Value": "'Category-pair checkout to purchase reach'"
               }
             }
           },

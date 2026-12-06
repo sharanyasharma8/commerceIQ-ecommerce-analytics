@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "name": "0000000000000000001c",
   "position": {
-    "x": 292,
-    "y": 20,
-    "z": 29000,
-    "height": 80,
-    "width": 220,
-    "tabOrder": 29000
+    "x": 272,
+    "y": 108,
+    "z": 28002,
+    "height": 66,
+    "width": 230,
+    "tabOrder": 28002
   },
   "visual": {
     "visualType": "slicer",
@@ -20,13 +20,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Funnel"
+                      "Entity": "Funnel Segment Performance"
                     }
                   },
                   "Property": "Device Category"
                 }
               },
-              "queryRef": "Funnel.Device Category",
+              "queryRef": "Funnel Segment Performance.Device Category",
               "nativeQueryRef": "Device Category"
             }
           ]

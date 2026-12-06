@@ -244,6 +244,49 @@ def main() -> int:
         )
         total_measures += len(item["measures"])
 
+    extension_name = "Funnel Segment Performance"
+    extension = parse_tmdl(MODEL / "definition" / "tables" / "Funnel Segment Performance.tmdl")
+    inventory[extension_name] = extension
+    extension_types = {
+        "event_date": ("date", "dateTime"),
+        "product_category": ("text", "string"),
+        "device_category": ("text", "string"),
+        "first_user_source": ("text", "string"),
+        "first_user_medium": ("text", "string"),
+        "sessions": ("Int64.Type", "int64"),
+        "product_view_sessions": ("Int64.Type", "int64"),
+        "add_to_cart_sessions": ("Int64.Type", "int64"),
+        "checkout_sessions": ("Int64.Type", "int64"),
+        "purchase_sessions": ("Int64.Type", "int64"),
+        "view_to_cart_rate": ("number", "double"),
+        "cart_to_checkout_rate": ("number", "double"),
+        "checkout_to_purchase_rate": ("number", "double"),
+        "session_purchase_conversion_rate": ("number", "double"),
+    }
+    extension_columns = set(extension_types)
+    actual_extension_m = {
+        column: normalized_type
+        for column, raw_type in re.findall(
+            r'\{"([^"]+)",\s*(Int64\.Type|type\s+[a-zA-Z]+)', extension["text"]
+        )
+        for normalized_type in [raw_type.removeprefix("type ").strip()]
+    }
+    actual_extension_tmdl = tmdl_source_type_map(extension["text"])
+    check(extension["source_columns"] == extension_columns,
+          "Funnel Segment Performance source-column mapping does not match its 14-column v1.1 schema.")
+    check(extension["m_columns"] == extension_columns,
+          "Funnel Segment Performance Power Query mapping does not contain exactly 14 fields.")
+    for column, (m_type, tmdl_type) in extension_types.items():
+        check(actual_extension_m.get(column) == m_type,
+              f"Funnel Segment Performance.{column}: expected M type {m_type}, found {actual_extension_m.get(column)}.")
+        check(actual_extension_tmdl.get(column) == tmdl_type,
+              f"Funnel Segment Performance.{column}: expected TMDL type {tmdl_type}, found {actual_extension_tmdl.get(column)}.")
+    check(not (extension["columns"] & extension["measures"]),
+          "Funnel Segment Performance has measure/column name collisions.")
+    check(len(extension["measures"]) == 10,
+          f"Expected 10 segment measures, found {len(extension['measures'])}.")
+    total_measures += len(extension["measures"])
+
     for date_name in ("Date", "Cohort Date"):
         item = parse_tmdl(MODEL / "definition" / "tables" / f"{date_name}.tmdl")
         inventory[date_name] = item
@@ -253,7 +296,7 @@ def main() -> int:
     model_json = read_json(MODEL / "definition.pbism")
     check(model_json.get("version") == "4.2", "Unexpected semantic model definition version.")
     model_text = (MODEL / "definition" / "model.tmdl").read_text(encoding="utf-8")
-    for name in ["Date", "Cohort Date"] + [entry[0] for entry in MARTS]:
+    for name in ["Date", "Cohort Date"] + [entry[0] for entry in MARTS] + ["Funnel Segment Performance"]:
         references = (f"ref table {name}", f"ref table '{name}'")
         check(any(reference in model_text for reference in references),
               f"Model ref table missing: {name}.")
@@ -283,6 +326,7 @@ def main() -> int:
         "Funnel to Date",
         "Customer Cohorts Activity to Date",
         "Customer Cohorts Cohort to Cohort Date",
+        "Funnel Segment Performance to Date",
     ]:
         check(f"relationship '{relation}'" in relationships,
               f"Required date relationship missing: {relation}.")
@@ -313,6 +357,18 @@ def main() -> int:
             "Cart vs Checkout Reach Gap": ["[Funnel Add to Cart Sessions] - [Funnel Checkout Sessions]"],
             "Checkout vs Purchase Reach Gap": ["[Funnel Checkout Sessions] - [Funnel Purchase Sessions]"],
             "Funnel Scope Note": ["session reach counts and can overlap"],
+        },
+        "Funnel Segment Performance": {
+            "Segment Session-Category Pairs": ["SUM ( 'Funnel Segment Performance'[Session-Category Pairs] )"],
+            "Segment Product View Pairs": ["SUM ( 'Funnel Segment Performance'[Product View Pairs] )"],
+            "Segment Add to Cart Pairs": ["SUM ( 'Funnel Segment Performance'[Add to Cart Pairs] )"],
+            "Segment Checkout Pairs": ["SUM ( 'Funnel Segment Performance'[Checkout Pairs] )"],
+            "Segment Purchase Pairs": ["SUM ( 'Funnel Segment Performance'[Purchase Pairs] )"],
+            "Segment View to Cart Reach Rate": ["DIVIDE ( [Segment Add to Cart Pairs], [Segment Product View Pairs] )"],
+            "Segment Cart to Checkout Reach Rate": ["DIVIDE ( [Segment Checkout Pairs], [Segment Add to Cart Pairs] )"],
+            "Segment Checkout to Purchase Reach Rate": ["DIVIDE ( [Segment Purchase Pairs], [Segment Checkout Pairs] )"],
+            "Segment Session Purchase Conversion Rate": ["DIVIDE ( [Segment Purchase Pairs], [Segment Session-Category Pairs] )"],
+            "Segment Scope Note": ["session-category pairs", "first-user acquisition fields"],
         },
         "Product Performance": {
             "Product Item Revenue": ["SUM ( 'Product Performance'[Item Revenue USD] )"],
@@ -401,7 +457,7 @@ def main() -> int:
                       f"{table_name}.{measure_match.group(1)} references missing measure [{reference}].")
 
     visuals = list((REPORT / "definition" / "pages").rglob("visual.json"))
-    check(len(visuals) == 36, f"Expected 36 authored visuals; found {len(visuals)}.")
+    check(len(visuals) == 39, f"Expected 39 authored visuals after adding segment filters; found {len(visuals)}.")
     for path in visuals:
         visual_json = read_json(path)
         query_state = visual_json.get("visual", {}).get("query", {}).get("queryState", {})
@@ -544,6 +600,17 @@ def main() -> int:
               and "Dataset = Project{[Name = pMartsDataset]}[Data]" in source_text,
               f"{model_name} must use the configured data-project and dataset parameters.")
 
+    segment_text = inventory["Funnel Segment Performance"]["text"]
+    check("partition 'Funnel Segment Performance' = m" in segment_text
+          and "mode: import" in segment_text,
+          "Funnel Segment Performance must use an Import-mode partition.")
+    check('[Name = "mart_funnel_segment_performance", Kind = "Table"]' in segment_text,
+          "Funnel Segment Performance must load mart_funnel_segment_performance.")
+    check("GoogleBigQuery.Database([BillingProject = pBillingProjectId])" in segment_text
+          and "Project = Source{[Name = pDataProjectId]}[Data]" in segment_text
+          and "Dataset = Project{[Name = pMartsDataset]}[Data]" in segment_text,
+          "Funnel Segment Performance must use the configured BigQuery parameters.")
+
     # The two role-playing calendars are generated from the same daily mart
     # and must contain every day between the observed minimum and maximum.
     for date_name in ("Date", "Cohort Date"):
@@ -592,6 +659,7 @@ def main() -> int:
         ("Funnel to Date", "Funnel.'Event Date'", "Date.Date"),
         ("Customer Cohorts Activity to Date", "'Customer Cohorts'.'Activity Month'", "Date.Date"),
         ("Customer Cohorts Cohort to Cohort Date", "'Customer Cohorts'.'Cohort Month'", "'Cohort Date'.Date"),
+        ("Funnel Segment Performance to Date", "'Funnel Segment Performance'.'Event Date'", "Date.Date"),
     ]
     for relation_name, from_column, to_column in relationship_specs:
         pattern = (
@@ -637,6 +705,17 @@ def main() -> int:
     check("DECLARE start_date DATE DEFAULT DATE '2020-11-01';" in sql_reconciliation
           and "DECLARE end_date DATE DEFAULT DATE '2021-01-31';" in sql_reconciliation,
           "SQL reconciliation must use the same inclusive comparison date window.")
+    check("mart_funnel_segment_performance" in sql_reconciliation and "product_category" in sql_reconciliation
+          and "first_user_source" in sql_reconciliation and "first_user_medium" in sql_reconciliation,
+          "SQL reconciliation must include category, device and first-user acquisition funnel grain.")
+    check("'Funnel Segment Performance'[Product Category]" in dax_reconciliation
+          and "'Funnel Segment Performance'[Device Category]" in dax_reconciliation
+          and "'Funnel Segment Performance'[First User Source]" in dax_reconciliation
+          and "'Funnel Segment Performance'[First User Medium]" in dax_reconciliation,
+          "DAX reconciliation must include the matching segmented funnel dimensions.")
+    check("[Segment Session-Category Pairs]" in dax_reconciliation
+          and "[Segment Session Purchase Conversion Rate]" in dax_reconciliation,
+          "DAX reconciliation must compare session-category pairs and their conversion ratio.")
     check("GROUP BY event_date" in sql_reconciliation,
           "SQL daily KPI and Funnel comparisons must retain event_date grain.")
     check("'Date'[Year Month]" in dax_reconciliation
@@ -674,8 +753,8 @@ def main() -> int:
             print(f"- {error}")
         return 1
     print(
-        f"PASS: {checks} source-level checks; 6 mart schemas, 2 date dimensions, "
-        f"4 relationships, {total_measures} explicit measures, 4 pages and {len(visuals)} visuals."
+        f"PASS: {checks} source-level checks; 6 v1.0 mart schemas, 1 v1.1 funnel-segment mart, "
+        f"2 date dimensions, 5 relationships, {total_measures} explicit measures, 4 pages and {len(visuals)} visuals."
     )
     print("Static validation only: Desktop load, BigQuery refresh, DAX execution, "
           "numeric reconciliation and rendered screenshot review remain separate gates.")

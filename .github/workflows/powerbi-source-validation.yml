@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - completion/sql-funnel-segmentation
     paths:
       - "CommerceIQ.pbip"
       - "CommerceIQ.Report/**"
@@ -15,6 +16,7 @@ on:
     branches:
       - main
       - feature/power-bi-report
+      - completion/powerbi-final-report
 
 permissions:
   contents: read
