@@ -4,9 +4,20 @@
 
 ### Release decision
 
-**Runtime data-quality acceptance: UNAVAILABLE: current BigQuery result values are not present in the recorded execution evidence.** No result counts, revenue totals, key-coverage values, mart uniqueness outcomes, or live schema outputs are claimed here. The SQL foundation is statically checked, but the completion criterion requires measured result values.
+**Runtime data-quality acceptance: UNAVAILABLE.** PR #8 and PR #9 have been integrated into `main`, but no current BigQuery result sets or query job IDs are recorded. No source counts, revenue totals, key-coverage values, mart uniqueness outcomes or live schemas are claimed.
 
 The 13 model tables were previously reported as materialized successfully in the user's BigQuery Sandbox project on 2026-12-06. Do not rebuild them for this final validation pass. The latest strengthened validation batch must be run against those existing tables. The additive funnel-segmentation bridge and mart are not part of that historical materialization record and require the focused build before their checks can run.
+
+### Implementation integration and automated checks
+
+PR #8 merged into `main` at `9e81f0dae5e298da9b8865392915c3c2741c84cd`. PR #9 merged at `1936adbbb7337c6e4f09398aaf8180426ce524f3`.
+
+The merged-main workflows passed:
+- [185 SQL source checks](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553646).
+- [62 Python tests on Python 3.10, 3.11 and 3.12](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553621).
+- [767 Power BI source checks](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709553647).
+
+These checks verify source consistency and automated tests. They do not execute BigQuery, produce historical Python findings or refresh Power BI Desktop.
 
 ### One-time execution path: validate existing marts
 
@@ -89,7 +100,7 @@ The original six-mart v1.0 contract remains 66 columns and is unchanged. The ext
 
 ### Single required runtime action
 
-The connected BigQuery query runtime is not available in this session. Do not rerun the full warehouse build. In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location. Run the profile batch first, then the focused extension build, then the validation batch. Preserve the job ID for each script and all seven profile result sets, four fixture assertion outcomes, and 25 validation result sets. Attach or export those actual results for review.
+No authenticated BigQuery query execution is recorded for this release pass. Do not rerun the full warehouse build. In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location. Run the profile batch first, then the focused extension build, then the validation batch. Preserve the job ID for each script and all seven profile result sets, four fixture assertion outcomes, and 25 validation result sets. Attach or export those actual results for review.
 
 ### Extension evidence register
 
@@ -148,7 +159,7 @@ The connected BigQuery query runtime is not available in this session. Do not re
 
 | Date | Build script | Build result | Validation script | Validation result | Job IDs | Data-quality outputs |
 |---|---|---|---|---|---|---|
-| 2026-12-06 | `sql/99_build_all.sql` | SUCCESS recorded; 16 statements (3 dataset declarations + 13 table builds) | `sql/98_validate_all.sql` | Query completed recorded; result sets not reviewed | Not present in repository evidence | Pending review; no PASS/FAIL statuses or source counts claimed |
+| 2026-12-06 | `sql/99_build_all.sql` | User-reported SUCCESS; 3 dataset declarations + 13 original table builds | `sql/98_validate_all.sql` | Query completion reported; results not reviewed | Historical job IDs not present | No data-quality PASS/FAIL outcomes accepted |
 
 ## Triage rules
 
