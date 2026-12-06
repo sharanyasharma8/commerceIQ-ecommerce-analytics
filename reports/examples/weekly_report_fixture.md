@@ -1,6 +1,6 @@
 # Weekly commerce performance report
 
-**Data label:** SYNTHETIC FIXTURES — demonstration only; not historical business results  
+**Data label:** SYNTHETIC FIXTURES (demonstration only, not historical business results)  
 **Reporting period:** 2021-01-25 to 2021-01-31 (7 calendar days)  
 **Comparison period:** 2021-01-18 to 2021-01-24  
 **Current period dates with source rows:** 7 of 7  
@@ -61,7 +61,7 @@ The supplied RFM snapshot contains 10 customers; 6 have more than one observed t
 ## Data limitations
 
 - This report uses supplied static analytical outputs; it does not trigger a scheduled refresh or fetch new transactions.
-- Account 1's frozen v1.0 contract defines the six marts and their grains in [the Account 1 SQL foundation branch](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-1-sql-foundation/docs/data_contract.md). All source rates are passed through from SQL.
+- The frozen v1.0 definitions for all six marts are in [the data contract](../../docs/data_contract.md). All source rates are passed through from SQL.
 - Period AOV is not recalculated: the daily mart does not publish the count of transactions with non-null revenue needed to construct a valid weekly weighted AOV. The mean daily SQL AOV is shown instead.
 - NULL revenue/AOV values are preserved; seven-day means are suppressed unless all seven source dates and values are available.
 - Customer RFM metrics are limited to the source observation window and should not be interpreted as lifetime behaviour.
