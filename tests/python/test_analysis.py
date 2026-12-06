@@ -16,6 +16,7 @@ from commerceiq.analysis.customer import (
 )
 from commerceiq.analysis.product import (
     category_price_band_comparison,
+    category_purchase_summary,
     device_funnel_comparison,
     device_performance_summary,
     funnel_stage_comparison,
@@ -69,6 +70,17 @@ def test_category_summary_uses_purchase_fields_and_does_not_invent_price_band():
     assert "price_band" not in summary.columns
     outliers = product_rate_outliers(load("product_performance"))
     assert list(outliers["product_id"]) == ["P002"]
+
+
+def test_category_purchase_summary_uses_item_revenue_and_units_sold():
+    summary = category_purchase_summary(load("product_performance"))
+    assert {"category", "product_count", "units_sold", "item_revenue_usd"}.issubset(
+        summary.columns
+    )
+    assert summary["units_sold"].sum() == load("product_performance")["units_sold"].sum()
+    assert summary["item_revenue_usd"].sum() == pytest.approx(
+        load("product_performance")["item_revenue_usd"].sum()
+    )
 
 
 def test_funnel_stage_comparison_preserves_sql_rates_and_all_stages():
