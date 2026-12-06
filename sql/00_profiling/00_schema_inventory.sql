@@ -1,13 +1,11 @@
--- Inspect the live nested schema before compiling downstream models.
--- This queries metadata; it does not scan event payloads.
+-- Live root and nested-field inventory from every daily source table.
+-- Metadata-only query; it does not scan event payload values.
 SELECT
   table_name,
   field_path,
   data_type
-FROM
-  \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS\`
-WHERE
-  REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.INFORMATION_SCHEMA.COLUMN_FIELD_PATHS`
+WHERE REGEXP_CONTAINS(table_name, r'^events_[0-9]{8}$')
   AND (
     field_path IN (
       'event_date', 'event_name', 'event_timestamp', 'user_pseudo_id', 'user_id',
