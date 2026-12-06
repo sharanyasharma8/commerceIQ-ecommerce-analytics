@@ -52,7 +52,7 @@ EXPECTED_COLUMNS = {
 def test_all_six_fixture_headers_match_the_frozen_account1_mart_contract():
     for mart, expected in EXPECTED_COLUMNS.items():
         actual = pd.read_csv(FIXTURES / f"{mart}.csv", nrows=0).columns.tolist()
-        assert actual == expected, f"{mart} fixture does not match Account 1 SQL output"
+        assert actual == expected, f"{mart} fixture does not match SQL contract output"
 
 
 def test_product_item_row_names_remain_source_native_and_daily_events_stay_separate():
