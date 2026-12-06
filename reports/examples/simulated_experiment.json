@@ -1,30 +1,34 @@
 {
   "experiment_label": "SIMULATED — recommendation placement",
+  "is_simulated": true,
+  "randomisation_unit": "user_id",
+  "seed": 42,
   "n_users": 20000,
-  "control_users": 10062,
-  "treatment_users": 9938,
+  "control_users": 9938,
+  "treatment_users": 10062,
+  "configured_baseline_conversion_rate": 0.1,
+  "configured_treatment_target_rate": 0.115,
   "sample_ratio_mismatch": {
     "chi_square": 0.7688,
     "p_value": 0.3805885381012786,
     "flagged": false,
-    "expected_treatment_share": 0.5
+    "expected_treatment_share": 0.5,
+    "observed_treatment_share": 0.5031
   },
   "sample_size": {
     "required_per_arm": 6687,
     "required_total": 13374,
     "observed_minimum_arm": 9938,
-    "achieved_power_at_configured_mde": 0.9272509284141962,
-    "target_power": 0.8
+    "achieved_power_at_configured_mde": 0.928701776854365,
+    "target_power": 0.8,
+    "arm_allocation_ratio": 1.012477359629704
   },
   "primary_add_to_cart": {
     "control_rate": 0.10052324411350372,
     "treatment_rate": 0.1138938580799046,
     "absolute_effect": 0.01337061396640088,
     "relative_effect": 0.1330101717698618,
-    "confidence_interval": [
-      0.00479511585780453,
-      0.02194659265470563
-    ],
+    "confidence_interval": [0.00479511585780453, 0.02194659265470563],
     "p_value": 0.002247797833422703,
     "cohens_h": 0.04323735896205283,
     "statistically_significant": true
@@ -34,10 +38,7 @@
     "treatment_rate": 0.023355197773802426,
     "absolute_effect": -0.0005932828057910525,
     "relative_effect": -0.024773296319123863,
-    "confidence_interval": [
-      -0.004824474158489882,
-      0.0036302766567343388
-    ],
+    "confidence_interval": [-0.004824474158489882, 0.0036302766567343388],
     "p_value": 0.7824938803807386,
     "cohens_h": -0.0039042296394824483,
     "statistically_significant": false
@@ -46,20 +47,19 @@
     "control_mean": 1.8915279837782595,
     "treatment_mean": 1.7544158472849711,
     "absolute_effect": -0.13711213649328835,
-    "confidence_interval": [
-      -0.5259845782634899,
-      0.2517603052769132
-    ],
-    "p_value": 0.4895083104195713
+    "confidence_interval": [-0.5259845782634899, 0.2517603052769132],
+    "p_value": 0.4895083104195713,
+    "test_status": "Welch two-sample t-test evaluated"
   },
   "interpretation": {
     "statistical_significance": "statistically significant",
-    "practical_significance": "does not meet the configured practical-effect threshold",
-    "primary_outcome": "The observed result does not establish a practically meaningful positive uplift.",
-    "guardrail_note": "Purchase and revenue are evaluated as guardrails; absence of significance is not proof of equivalence."
+    "practical_significance": "absolute effect is below the configured threshold",
+    "direction": "positive",
+    "primary_outcome": "The simulated result is statistically significant and positive, but the observed effect is below the configured practical-effect threshold.",
+    "guardrail_note": "Purchase and revenue are evaluated as guardrails; lack of statistical significance is not proof of equivalence or non-inferiority."
   },
   "alpha": 0.05,
   "minimum_detectable_effect": 0.015,
   "practical_effect_threshold": 0.015,
-  "data_scope": "Synthetic experiment observations only; never historical GA4 performance."
+  "data_scope": "Synthetic observations only; excluded from all historical GA4 business reporting."
 }
