@@ -23,6 +23,14 @@ Run sql/00_setup.sql to create commerceiq_staging, commerceiq_intermediate, and 
 4. Run each profile once and save result exports for the source audit. Avoid repeatedly scanning the wildcard source for single-field questions; combine field coverage into the provided profiling queries.
 5. The exact duplicate and parameter duplicate diagnostics serialize source rows and may process more bytes than simple counts. Run them only when needed and review the estimate first.
 
+## One-run build for the current CommerceIQ project
+
+For the portfolio project configured in Google Cloud project `commerceiq-ecommerce-analytics`, use **`sql/99_build_all.sql`** as the primary build entry point. It creates the three project datasets in the US location and builds the two staging tables, five intermediate tables, and six consumer marts in dependency order. The project ID is already filled in; no global find-and-replace is required.
+
+Open the file in BigQuery Studio, select the full script, and run it once using GoogleSQL. The script uses `CREATE OR REPLACE TABLE` and is safe to rerun. Do not run the individual model files as well unless you are debugging a specific model. The modular SQL files remain the source definitions; update the one-run script whenever those definitions change.
+
+**Sandbox limits:** BigQuery Sandbox does not require a credit card or billing account, but it has a lifetime 10 GiB storage limit, a 1 TiB monthly query-processing allowance, and a default 60-day expiration for tables. The six marts and intermediate outputs are temporary portfolio data under those limits. Do not click Upgrade or enable billing merely to run this project. If the Sandbox reports a storage or unsupported-feature limit, stop rather than enabling paid billing; capture the exact error and use it to choose a no-cost alternative.
+
 ## Build order
 
 Run with Standard SQL in the following order:
