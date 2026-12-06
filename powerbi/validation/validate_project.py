@@ -412,6 +412,10 @@ def main() -> int:
                 definition = field.get(field_type, {}) if field_type else {}
                 entity = definition.get("Expression", {}).get("SourceRef", {}).get("Entity")
                 prop = definition.get("Property")
+                check(
+                    not (entity == "Customer RFM" and prop == "Customer ID"),
+                    f"{path.relative_to(ROOT)} exposes Customer ID in a report visual.",
+                )
                 check(entity in inventory and bool(prop),
                       f"{path.relative_to(ROOT)} [{role}]: unresolved table/property binding.")
                 if entity in inventory and prop:
@@ -471,6 +475,47 @@ def main() -> int:
         check(
             "Buyer-to-Viewer User Ratio" not in tooltip_props,
             f"Grouped product/category visual {visual_id} must not show a multi-product distinct-user ratio.",
+        )
+
+    def report_visual_title(page_id: str, visual_id: str) -> str:
+        visual_path = (
+            REPORT / "definition" / "pages" / page_id / "visuals"
+            / visual_id / "visual.json"
+        )
+        visual_json = read_json(visual_path)
+        value = (
+            visual_json.get("visualContainerObjects", {})
+            .get("title", [{}])[0]
+            .get("properties", {})
+            .get("text", {})
+            .get("expr", {})
+            .get("Literal", {})
+            .get("Value", "")
+        )
+        return str(value).strip("'")
+
+    executive_page_id = "00000000000000000001"
+    product_page_id = "00000000000000000002"
+    customer_page_id = "00000000000000000003"
+    funnel_page_id = "00000000000000000004"
+    disclosure_titles = [
+        (executive_page_id, "00000000000000000006", "Purchasing Customers (snapshot)"),
+        (executive_page_id, "0000000000000000000a", "Full-window category contribution"),
+        (executive_page_id, "0000000000000000000b", "full observed window (not date-filtered)"),
+        (product_page_id, "0000000000000000000e", "Full-window product views"),
+        (product_page_id, "0000000000000000000f", "Full-window item revenue"),
+        (customer_page_id, "00000000000000000012", "observed-window snapshot"),
+        (customer_page_id, "00000000000000000013", "observed-window"),
+        (customer_page_id, "00000000000000000018", "Monthly purchasing retention"),
+        (customer_page_id, "00000000000000000019", "no segments defined"),
+        (funnel_page_id, "00000000000000000021", "stage order not established"),
+        (funnel_page_id, "00000000000000000023", "not sequential drop-offs"),
+    ]
+    for page_id, visual_id, required_title in disclosure_titles:
+        title = report_visual_title(page_id, visual_id)
+        check(
+            required_title.lower() in title.lower(),
+            f"Report visual {page_id}/{visual_id} must disclose {required_title!r} in its title.",
         )
 
     expressions = (MODEL / "definition" / "expressions.tmdl").read_text(encoding="utf-8")
