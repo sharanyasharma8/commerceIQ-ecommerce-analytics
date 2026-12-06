@@ -52,7 +52,7 @@ EXPECTED_COLUMNS = {
 def test_all_six_fixture_headers_match_the_frozen_account1_mart_contract():
     for mart, expected in EXPECTED_COLUMNS.items():
         actual = pd.read_csv(FIXTURES / f"{mart}.csv", nrows=0).columns.tolist()
-        assert actual == expected, f"{mart} fixture does not match SQL contract output"
+        assert actual == expected, f"{mart} fixture does not match the SQL mart contract"
 
 
 def test_product_item_row_names_remain_source_native_and_daily_events_stay_separate():
@@ -99,3 +99,17 @@ def test_cohort_and_device_sql_rates_reconcile_to_their_published_counts():
     devices = pd.read_csv(FIXTURES / "device_performance.csv")
     device_rate = devices["purchase_sessions"] / devices["sessions"]
     assert ((device_rate - devices["purchase_conversion_rate"]).abs() <= 0.0002).all()
+
+
+def test_sql_funnel_rate_fields_are_preserved_by_contract_normalisation():
+    contract = MetricContract.from_file(ROOT / "config" / "metric_contract.example.json")
+    source = pd.read_csv(FIXTURES / "funnel_performance.csv")
+    normalised = _normalise({"funnel_performance": source}, contract)["funnel_performance"]
+    rate_columns = [
+        "view_to_cart_rate",
+        "cart_to_checkout_rate",
+        "checkout_to_purchase_rate",
+        "session_purchase_conversion_rate",
+    ]
+    for column in rate_columns:
+        pd.testing.assert_series_equal(normalised[column], source[column])
