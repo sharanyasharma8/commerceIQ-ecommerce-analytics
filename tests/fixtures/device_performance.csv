@@ -1,0 +1,4 @@
+device_category,operating_system,browser,sessions,active_users,purchase_sessions,transactions,purchasers,gross_revenue_usd,average_order_value_usd,purchase_conversion_rate
+desktop,Windows,Chrome,2400,1900,210,235,208,28750.00,122.34,0.0875
+mobile,Android,Chrome,6800,5300,340,370,328,42100.00,113.78,0.0500
+tablet,iOS,Safari,420,350,18,19,17,2140.00,112.63,0.0429
