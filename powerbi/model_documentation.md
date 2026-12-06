@@ -9,7 +9,7 @@ The Power BI model uses Import mode. Source fields are mapped to readable displa
 
 ## Source types and numeric precision
 
-The six BigQuery marts publish `NUMERIC` measures. Their Power Query steps use `type number`, and the semantic model uses TMDL `double` (Power BI Decimal Number) for those columns. This keeps the model type aligned with the Power Query output and avoids the four-decimal-place limit of Power BI Fixed Decimal. Currency format strings control display only; they do not round the stored values. Power BI Decimal Number uses 64-bit floating-point storage with up to 15 significant digits, so Desktop reconciliation must compare actual values at the source precision and investigate every non-zero difference. The v1.0 contract does not define a reconciliation tolerance.
+The imported BigQuery marts publish `NUMERIC` measures. Their Power Query steps use `type number`, and the semantic model uses TMDL `double` (Power BI Decimal Number) for those columns. This keeps the model type aligned with the Power Query output and avoids the four-decimal-place limit of Power BI Fixed Decimal. Currency format strings control display only; they do not round the stored values. Power BI Decimal Number uses 64-bit floating-point storage with up to 15 significant digits, so Desktop reconciliation must compare actual values at the source precision and investigate every non-zero difference. The v1.0 contract does not define a reconciliation tolerance.
 
 ## Tables and grain
 
@@ -152,4 +152,4 @@ The device mart is a full-window aggregate with no event date. Date slicers do n
 
 ## Refresh and validation expectations
 
-See data_source_and_refresh.md for credentials, parameters and refresh. See validation/reconciliation.sql and validation/reconciliation.dax for the independent comparison set. The six curated marts are materialised in BigQuery. Power BI Desktop refresh and DAX query execution have not yet been recorded, so numerical reconciliation remains an open runtime check.
+See data_source_and_refresh.md for credentials, parameters and refresh. See validation/reconciliation.sql and validation/reconciliation.dax for the independent comparison set. The six frozen v1.0 marts are the existing materialised source. The v1.1 funnel-segmentation mart requires its focused SQL build before Desktop refresh. Power BI Desktop refresh and DAX query execution have not yet been recorded, so numerical reconciliation remains an open runtime check.

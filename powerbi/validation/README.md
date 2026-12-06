@@ -68,8 +68,8 @@ Query 9 in `reconciliation.sql` and `reconciliation.dax` compares the new mart a
 
 ## Runtime status
 
-The six BigQuery marts are materialised in `commerceiq-ecommerce-analytics.commerceiq_marts`. The current SQL profiling and strengthened validation result sets still require execution and review.
+The six frozen v1.0 marts were previously materialised in `commerceiq-ecommerce-analytics.commerceiq_marts`. The additive v1.1 `mart_funnel_segment_performance` still requires its focused SQL build, followed by the current profiling and validation batches.
 
-The Power BI project is source-controlled as PBIP, PBIR and TMDL. Desktop load, Google BigQuery authentication, refresh of all six tables, DAX query execution, numerical reconciliation, slicer and cross-filter verification, rendered page review, four genuine screenshots and PBIX export remain runtime acceptance checks.
+The Power BI project is source-controlled as PBIP, PBIR and TMDL. Desktop load, Google BigQuery authentication, refresh of all seven tables, DAX query execution, numerical reconciliation, slicer and cross-filter verification, rendered page review, four genuine screenshots and PBIX export remain runtime acceptance checks.
 
 Do not record static source checks as refresh or reconciliation evidence. Record actual Desktop version, refresh time, job IDs, filter context, values and unresolved differences in the release evidence.

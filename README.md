@@ -55,7 +55,7 @@ The source-controlled Power BI project contains four report pages:
 3. Customer Intelligence
 4. Funnel Diagnostics
 
-The report definition includes 36 visuals, a semantic model with 43 explicit measures, six BigQuery Import tables for the existing v1.0 contract, two date dimensions and four date relationships. The semantic model and report are maintained as PBIP, PBIR and TMDL source files.
+The report definition includes 39 visuals, a semantic model with 53 explicit measures, seven BigQuery Import tables (six frozen v1.0 marts plus the additive v1.1 funnel-segmentation mart), two date dimensions and five date relationships. Funnel Diagnostics supports product category, device and first-user source/medium analysis at session-category-pair grain. The semantic model and report are maintained as PBIP, PBIR and TMDL source files.
 
 The project must be opened and refreshed in Power BI Desktop before producing the final binary `.pbix` handoff. Source validation is not a substitute for a Desktop refresh or visual review.
 

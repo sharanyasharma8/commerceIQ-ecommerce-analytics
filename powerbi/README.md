@@ -11,7 +11,7 @@ The Power BI project contains a four-page ecommerce report and a semantic model 
 
 ## Semantic model
 
-The model uses the six v1.0 marts in Import mode. It includes two role-playing date dimensions, four single-direction date relationships and 43 explicit DAX measures. The PBIR report definition contains 36 visuals.
+The model imports the six frozen v1.0 marts plus the additive v1.1 `mart_funnel_segment_performance` table. It includes two role-playing date dimensions, five single-direction date relationships and 53 explicit DAX measures. The PBIR report definition contains 39 visuals.
 
 Product, customer RFM and device tables are full-window snapshots. They are not filtered by the event-date slicer. The report labels this behavior and avoids presenting unsupported date-filtered measures.
 
@@ -37,6 +37,6 @@ Open `CommerceIQ.pbip` in the current 64-bit Power BI Desktop. The model paramet
 | `pDataProjectId` | `commerceiq-ecommerce-analytics` |
 | `pMartsDataset` | `commerceiq_marts` |
 
-Authenticate through the native Google BigQuery connector and refresh all six tables. Follow `data_source_and_refresh.md` for the full procedure.
+Build the additive v1.1 table using `sql/99_build_funnel_segment_performance.sql`, then authenticate through the native Google BigQuery connector and refresh all seven tables. Follow `data_source_and_refresh.md` for the full procedure.
 
-The source project is maintained as PBIP, PBIR and TMDL. A genuine refreshed `.pbix` file and rendered page screenshots must be produced after Desktop load, refresh and visual review. Static source validation does not replace those steps.
+The source project is maintained as PBIP, PBIR and TMDL. The funnel extension counts session-category pairs, keeps first-user source/medium semantics explicit and does not claim sequential stage drop-offs. A genuine refreshed `.pbix` file and rendered page screenshots must be produced after Desktop load, refresh and visual review. Static source validation does not replace those steps.

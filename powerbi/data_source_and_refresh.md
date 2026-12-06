@@ -45,13 +45,17 @@ Do not place passwords, access tokens or credential files in the repository.
 
 Microsoft connector documentation: https://learn.microsoft.com/power-query/connectors/googlebigquery
 
+## Prepare the v1.1 table
+
+The six v1.0 marts are already materialised. Before refreshing this seven-table model, merge the SQL extension and run `sql/99_build_funnel_segment_performance.sql` once in BigQuery Studio against the existing warehouse. This focused script creates only the session-category bridge and the new funnel-segmentation mart. Do not rerun `sql/99_build_all.sql` for this step.
+
 ## Refresh and validate
 
 1. Open `CommerceIQ.pbip`.
 2. Confirm the three parameter values.
 3. Configure Google BigQuery credentials in **File → Options and settings → Data source settings**.
 4. Select **Refresh** and resolve any credential or permission prompts.
-5. Confirm that all six semantic tables load without errors.
+5. Confirm that all seven semantic tables load without errors.
 6. Confirm Date and Cohort Date contain continuous calendars covering the source window.
 7. Mark Date as a date table using **Table tools → Mark as date table → Date[Date]**.
 8. Verify the four report pages, slicers, cross-filtering, table totals, blank states and interpretation notes.
@@ -76,4 +80,4 @@ After the report loads and passes visual review:
 - Capture one full-page screenshot for each of the four report pages.
 - Record Power BI Desktop version, refresh time, data source settings and reconciliation results in the handoff notes.
 
-The current repository contains the source project and static validation evidence. Desktop refresh, DAX query execution, numerical reconciliation, rendering and PBIX export remain runtime checks.
+The current repository contains the source project and static validation evidence. The v1.1 mart must first be materialised in BigQuery. Desktop refresh, DAX query execution, numerical reconciliation, rendering and PBIX export remain runtime checks.
