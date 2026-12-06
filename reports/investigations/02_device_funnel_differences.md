@@ -24,7 +24,7 @@ Account 1 `mart_funnel_performance`: `event_date`, `device_category`, `operating
 
 1. Preserve the source funnel rates and stage denominator counts.
 2. Pivot the SQL transition rates by device and stage.
-3. Compare the median of daily SQL-provided rates by device as a descriptive summary; do not rebuild a weekly rate from unweighted percentages.
+3. Compare the median of source-row SQL-provided rates by device as a descriptive summary; do not rebuild a weekly rate from unweighted percentages.
 4. Review the source grain of event date, device, operating system and browser when investigating the gap.
 
 ## Numerical results
@@ -37,7 +37,7 @@ Account 1 `mart_funnel_performance`: `event_date`, `device_category`, `operating
 - Sessions missing either component of the `(user_pseudo_id, ga_session_id)` key are not identified sessions.
 - Purchases without an identified session can remain in daily/transaction-based marts but cannot be assigned to a device session segment.
 - Traffic source, geography, new/returning mix and consent or measurement loss may confound raw device comparisons.
-- Median daily rates are descriptive and not the aggregate rate across the full period.
+- Medians across source rows are descriptive and not the aggregate rate across the full period.
 
 ## Business interpretation
 
