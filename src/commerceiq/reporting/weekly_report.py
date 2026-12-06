@@ -1,4 +1,4 @@
-"""Generate a seven-day report from Account 1's canonical SQL marts."""
+"""Generate a seven-day report from the canonical SQL marts."""
 
 from __future__ import annotations
 
@@ -191,7 +191,7 @@ def build_weekly_report(
         product_observation = "No product observations are available because the supplied mart is empty."
     if product_performance is not None and not product_performance.empty:
         # The product mart is a full-window snapshot and its action fields are
-        # item rows. Consume the exact Account 1 source names; do not alias them
+        # item rows. Consume the exact source column names; do not alias them
         # to daily event-count names.
         product_table = category_price_band_comparison(product_performance)
         if not product_table.empty:
@@ -382,7 +382,7 @@ RFM is a snapshot from the historical source window and is not a weekly-active c
 - Period comparisons are emitted only when both seven-day windows are complete and the compared metric is valid on all seven dates.
 - Period AOV is not reconstructed. The daily mart does not publish the count of revenue-qualified transactions needed for a valid weekly weighted AOV; the mean of daily SQL AOV values is shown only when all seven dates and values are available.
 - Product and customer RFM marts do not contain daily rows; those sections describe the full product source window and the latest RFM snapshot on or before the reporting end date.
-- Account 1's SQL contract remains the authority for KPI definitions. Python passes source rates through and reports their grain and limitations.
+- The shared SQL data contract defines KPI names and calculations. Python preserves published source rates and describes their grain and limitations.
 """
     return report
 
