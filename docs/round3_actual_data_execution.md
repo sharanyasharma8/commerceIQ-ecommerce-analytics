@@ -8,7 +8,7 @@
 
 The six Account 1 mart definitions are materialised in the stated BigQuery project. Account 1's recorded build run on 2026-12-06 completed 16 statements: three dataset declarations and 13 staging/intermediate/mart table builds.
 
-The current Account 1 SQL branch is [`work/account-1-sql-foundation`](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/tree/work/account-1-sql-foundation), head `32846ccaa3464ed175a919c706185a091df5d159`. The latest combined SQL validation batch was strengthened after the previously recorded run, including null refund/item-price checks. The current validation batch has not yet been rerun/reviewed, and all five source-profiling queries remain pending. The build proves that the tables were created; it does not prove every data-quality result is PASS. Account 1's `docs/data_quality_report.md` is the authority for this upstream execution status.
+The current Account 1 SQL branch is [`work/account-1-sql-foundation`](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/tree/work/account-1-sql-foundation), head `7aa84855de2c907285861c6754ea32293289b88d`. Account 1 has added `sql/97_profile_all.sql`, a one-run wrapper for the five existing source-profiling queries. The current `sql/97_profile_all.sql` and strengthened `sql/98_validate_all.sql` have not yet been executed/reviewed against the materialised tables. The SQL build has already succeeded, so do not rerun `sql/99_build_all.sql`. The build proves that the tables were created; it does not prove every data-quality result is PASS. Account 1's `docs/data_quality_report.md` is the authority for this upstream execution status.
 
 ## BigQuery access attempted in this execution environment
 
@@ -104,4 +104,4 @@ Keep real exports local and out of Git. Do not overwrite synthetic example repor
 - `reports/weekly_report.md` has not been generated from real mart rows.
 - Actual source-backed figures, six-mart row counts/date coverage and live Python-vs-SQL reconciliation evidence remain outstanding because no authenticated BigQuery read or actual exports are available in this execution environment.
 
-The completion criterion is not met until the six actual mart tables have been read (directly or via real exports), the report CLIs complete successfully, and their generated source-backed outputs are reviewed.
+The completion criterion is not met until Account 1's current `97_profile_all.sql` and `98_validate_all.sql` outputs are reviewed, the six actual mart tables have been read (directly or via real exports), the report CLIs complete successfully, and their generated source-backed outputs are reviewed.
