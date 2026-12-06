@@ -16,7 +16,13 @@ The report does not connect to events_*, raw GA4 records, staging tables or inte
 
 ## Parameters
 
-Open CommerceIQ.pbip in Power BI Desktop. In Transform data → Edit parameters, set:
+Open `CommerceIQ.pbip` in the current 64-bit Power BI Desktop. If Power BI Desktop does not recognize `.pbip`, enable **File → Options and settings → Options → Preview features → Power BI Project (.pbip) save option**, restart Desktop, and reopen the project. Microsoft documents PBIP as a folder-based project whose `.pbip` file opens the report and its referenced semantic model: https://learn.microsoft.com/power-bi/developer/projects/projects-overview.
+
+The repository contains PBIP/PBIR/TMDL source files; it is not yet a generated `.pbix`. After the model loads, all six tables refresh successfully, and the report has been visually checked, use **File → Save As → Power BI Desktop file (.pbix)** to produce the binary handoff. Do not rename the `.pbip` file to `.pbix`.
+
+In Power BI Desktop, select **Get data → Google BigQuery**, authenticate with Google OAuth or an approved service account, and use the billing project that has permission to create BigQuery query jobs. Microsoft's connector documentation covers OAuth/service-account sign-in and the BigQuery connector's Import support: https://learn.microsoft.com/power-query/connectors/googlebigquery.
+
+In Transform data → Edit parameters, set:
 
 | Parameter | Value |
 |---|---|
