@@ -1005,3 +1005,289 @@ SELECT
   'WARN' AS status
 FROM duplicates
 ORDER BY parameter_occurrences DESC, source_table_suffix, parameter_key;
+
+-- sql/90_tests/21_funnel_segment_schema_contract.sql
+-- Verify the additive v1.1 funnel segment mart has its documented 14 columns and types.
+WITH expected AS (
+  SELECT * FROM UNNEST([
+    STRUCT('event_date' AS column_name, 'DATE' AS data_type),
+    STRUCT('product_category', 'STRING'),
+    STRUCT('device_category', 'STRING'),
+    STRUCT('first_user_source', 'STRING'),
+    STRUCT('first_user_medium', 'STRING'),
+    STRUCT('sessions', 'INT64'),
+    STRUCT('product_view_sessions', 'INT64'),
+    STRUCT('add_to_cart_sessions', 'INT64'),
+    STRUCT('checkout_sessions', 'INT64'),
+    STRUCT('purchase_sessions', 'INT64'),
+    STRUCT('view_to_cart_rate', 'NUMERIC'),
+    STRUCT('cart_to_checkout_rate', 'NUMERIC'),
+    STRUCT('checkout_to_purchase_rate', 'NUMERIC'),
+    STRUCT('session_purchase_conversion_rate', 'NUMERIC')
+  ])
+),
+actual AS (
+  SELECT column_name, data_type
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.INFORMATION_SCHEMA.COLUMNS`
+  WHERE table_name = 'mart_funnel_segment_performance'
+),
+issues AS (
+  SELECT 'MISSING_COLUMN' AS issue, expected.column_name, expected.data_type AS expected_type,
+         CAST(NULL AS STRING) AS actual_type
+  FROM expected LEFT JOIN actual USING (column_name)
+  WHERE actual.column_name IS NULL
+  UNION ALL
+  SELECT 'TYPE_MISMATCH', expected.column_name, expected.data_type, actual.data_type
+  FROM expected JOIN actual USING (column_name)
+  WHERE expected.data_type != actual.data_type
+  UNION ALL
+  SELECT 'UNEXPECTED_COLUMN', actual.column_name, CAST(NULL AS STRING), actual.data_type
+  FROM actual LEFT JOIN expected USING (column_name)
+  WHERE expected.column_name IS NULL
+)
+SELECT issue, column_name, expected_type, actual_type, 'FAIL' AS status
+FROM issues
+ORDER BY issue, column_name;
+
+-- sql/90_tests/22_funnel_segment_grain.sql
+-- Exception-only validation for the segment mart logical key and session-category bridge key.
+WITH duplicate_mart_keys AS (
+  SELECT
+    'MART_SEGMENT_KEY' AS key_type,
+    TO_JSON_STRING(STRUCT(
+      event_date, product_category, device_category, first_user_source, first_user_medium
+    )) AS key_value,
+    COUNT(*) AS duplicate_rows
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  GROUP BY event_date, product_category, device_category, first_user_source, first_user_medium
+  HAVING COUNT(*) > 1
+),
+duplicate_session_category_keys AS (
+  SELECT
+    'SESSION_CATEGORY_KEY' AS key_type,
+    TO_JSON_STRING(STRUCT(user_pseudo_id, ga_session_id, product_category)) AS key_value,
+    COUNT(*) AS duplicate_rows
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  GROUP BY user_pseudo_id, ga_session_id, product_category
+  HAVING COUNT(*) > 1
+)
+SELECT key_type, key_value, duplicate_rows, 'FAIL' AS status
+FROM duplicate_mart_keys
+UNION ALL
+SELECT key_type, key_value, duplicate_rows, 'FAIL' AS status
+FROM duplicate_session_category_keys
+ORDER BY key_type, key_value;
+
+-- sql/90_tests/23_funnel_segment_category_nulls.sql
+-- Validate source category attribution and preservation of NULL product-category segments.
+WITH source_categories AS (
+  SELECT DISTINCT item.item_category AS product_category
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events` AS event
+  JOIN `YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events` AS item
+    ON item.event_id = event.event_id
+  WHERE event.event_name IN ('view_item', 'add_to_cart', 'begin_checkout', 'purchase')
+    AND item.item_category IS NOT NULL
+),
+mart_categories AS (
+  SELECT DISTINCT product_category
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  WHERE product_category IS NOT NULL
+),
+invalid_categories AS (
+  SELECT mart.product_category
+  FROM mart_categories AS mart
+  WHERE NOT EXISTS (
+    SELECT 1
+    FROM source_categories AS source
+    WHERE source.product_category = mart.product_category
+  )
+),
+expected_null_segments AS (
+  SELECT
+    TO_JSON_STRING(STRUCT(event_date, device_category, first_user_source, first_user_medium)) AS segment_key,
+    COUNT(*) AS session_category_rows
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  WHERE product_category IS NULL
+  GROUP BY event_date, device_category, first_user_source, first_user_medium
+),
+actual_null_segments AS (
+  SELECT
+    TO_JSON_STRING(STRUCT(event_date, device_category, first_user_source, first_user_medium)) AS segment_key,
+    sessions AS session_category_rows
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  WHERE product_category IS NULL
+),
+null_segment_differences AS (
+  SELECT
+    COALESCE(expected.segment_key, actual.segment_key) AS segment_key,
+    COALESCE(expected.session_category_rows, 0) AS expected_rows,
+    COALESCE(actual.session_category_rows, 0) AS actual_rows
+  FROM expected_null_segments AS expected
+  FULL OUTER JOIN actual_null_segments AS actual USING (segment_key)
+  WHERE COALESCE(expected.session_category_rows, 0)
+        != COALESCE(actual.session_category_rows, 0)
+)
+SELECT
+  'CATEGORY_NOT_FOUND_IN_FUNNEL_SOURCE' AS issue,
+  product_category AS issue_detail,
+  'FAIL' AS status
+FROM invalid_categories
+UNION ALL
+SELECT
+  'NULL_CATEGORY_SEGMENT_NOT_PRESERVED',
+  CONCAT(segment_key, ' expected=', CAST(expected_rows AS STRING),
+         ' actual=', CAST(actual_rows AS STRING)),
+  'FAIL'
+FROM null_segment_differences
+ORDER BY issue, issue_detail;
+
+-- sql/90_tests/24_funnel_segment_metric_checks.sql
+-- Validate segment stage counts/rates and report actual first-user acquisition coverage.
+WITH mart AS (
+  SELECT *
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+),
+metric_issues AS (
+  SELECT 'NEGATIVE_OR_EXCESS_STAGE_COUNT' AS check_name,
+         TO_JSON_STRING(STRUCT(event_date, product_category, device_category,
+                               first_user_source, first_user_medium)) AS segment_key,
+         CONCAT('sessions=', CAST(sessions AS STRING)) AS observed_value,
+         'Non-negative stage counts no greater than sessions' AS expected_value
+  FROM mart
+  WHERE sessions < 0
+     OR product_view_sessions < 0 OR product_view_sessions > sessions
+     OR add_to_cart_sessions < 0 OR add_to_cart_sessions > sessions
+     OR checkout_sessions < 0 OR checkout_sessions > sessions
+     OR purchase_sessions < 0 OR purchase_sessions > sessions
+
+  UNION ALL
+  SELECT 'VIEW_TO_CART_RATE_MISMATCH',
+         TO_JSON_STRING(STRUCT(event_date, product_category, device_category,
+                               first_user_source, first_user_medium)),
+         CAST(view_to_cart_rate AS STRING),
+         CAST(SAFE_DIVIDE(CAST(add_to_cart_sessions AS NUMERIC),
+                          CAST(product_view_sessions AS NUMERIC)) AS STRING)
+  FROM mart
+  WHERE view_to_cart_rate IS DISTINCT FROM
+        SAFE_DIVIDE(CAST(add_to_cart_sessions AS NUMERIC),
+                    CAST(product_view_sessions AS NUMERIC))
+
+  UNION ALL
+  SELECT 'CART_TO_CHECKOUT_RATE_MISMATCH',
+         TO_JSON_STRING(STRUCT(event_date, product_category, device_category,
+                               first_user_source, first_user_medium)),
+         CAST(cart_to_checkout_rate AS STRING),
+         CAST(SAFE_DIVIDE(CAST(checkout_sessions AS NUMERIC),
+                          CAST(add_to_cart_sessions AS NUMERIC)) AS STRING)
+  FROM mart
+  WHERE cart_to_checkout_rate IS DISTINCT FROM
+        SAFE_DIVIDE(CAST(checkout_sessions AS NUMERIC),
+                    CAST(add_to_cart_sessions AS NUMERIC))
+
+  UNION ALL
+  SELECT 'CHECKOUT_TO_PURCHASE_RATE_MISMATCH',
+         TO_JSON_STRING(STRUCT(event_date, product_category, device_category,
+                               first_user_source, first_user_medium)),
+         CAST(checkout_to_purchase_rate AS STRING),
+         CAST(SAFE_DIVIDE(CAST(purchase_sessions AS NUMERIC),
+                          CAST(checkout_sessions AS NUMERIC)) AS STRING)
+  FROM mart
+  WHERE checkout_to_purchase_rate IS DISTINCT FROM
+        SAFE_DIVIDE(CAST(purchase_sessions AS NUMERIC),
+                    CAST(checkout_sessions AS NUMERIC))
+
+  UNION ALL
+  SELECT 'SESSION_PURCHASE_RATE_MISMATCH',
+         TO_JSON_STRING(STRUCT(event_date, product_category, device_category,
+                               first_user_source, first_user_medium)),
+         CAST(session_purchase_conversion_rate AS STRING),
+         CAST(SAFE_DIVIDE(CAST(purchase_sessions AS NUMERIC),
+                          CAST(sessions AS NUMERIC)) AS STRING)
+  FROM mart
+  WHERE session_purchase_conversion_rate IS DISTINCT FROM
+        SAFE_DIVIDE(CAST(purchase_sessions AS NUMERIC),
+                    CAST(sessions AS NUMERIC))
+),
+acquisition_coverage AS (
+  SELECT
+    'first_user_source' AS field_name,
+    COUNT(*) AS sessions,
+    COUNTIF(first_user_source IS NOT NULL) AS populated_sessions
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions`
+  UNION ALL
+  SELECT
+    'first_user_medium',
+    COUNT(*),
+    COUNTIF(first_user_medium IS NOT NULL)
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions`
+)
+SELECT check_name, segment_key, observed_value, expected_value, 'FAIL' AS status
+FROM metric_issues
+UNION ALL
+SELECT
+  CONCAT(field_name, '_COVERAGE'),
+  'Identified sessions',
+  CAST(populated_sessions AS STRING),
+  CAST(sessions AS STRING),
+  CASE
+    WHEN populated_sessions = 0 THEN 'WARN'
+    WHEN populated_sessions < sessions THEN 'REVIEW'
+    ELSE 'PASS'
+  END
+FROM acquisition_coverage
+ORDER BY check_name, segment_key;
+
+-- sql/90_tests/25_funnel_segment_reconciliation.sql
+-- Reconcile all-session and stage reach to the existing general funnel at date/device grain.
+-- Distinct session keys across categories are used because category rows are non-additive.
+WITH segmented AS (
+  SELECT
+    event_date,
+    device_category,
+    COUNT(DISTINCT session_key) AS sessions,
+    COUNT(DISTINCT IF(has_view_item, session_key, NULL)) AS product_view_sessions,
+    COUNT(DISTINCT IF(has_add_to_cart, session_key, NULL)) AS add_to_cart_sessions,
+    COUNT(DISTINCT IF(has_begin_checkout, session_key, NULL)) AS checkout_sessions,
+    COUNT(DISTINCT IF(has_purchase, session_key, NULL)) AS purchase_sessions
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  GROUP BY event_date, device_category
+),
+general AS (
+  SELECT
+    event_date,
+    device_category,
+    SUM(sessions) AS sessions,
+    SUM(product_view_sessions) AS product_view_sessions,
+    SUM(add_to_cart_sessions) AS add_to_cart_sessions,
+    SUM(checkout_sessions) AS checkout_sessions,
+    SUM(purchase_sessions) AS purchase_sessions
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_performance`
+  GROUP BY event_date, device_category
+)
+SELECT
+  COALESCE(segmented.event_date, general.event_date) AS event_date,
+  COALESCE(segmented.device_category, general.device_category) AS device_category,
+  segmented.sessions AS segmented_sessions,
+  general.sessions AS general_sessions,
+  segmented.product_view_sessions AS segmented_product_view_sessions,
+  general.product_view_sessions AS general_product_view_sessions,
+  segmented.add_to_cart_sessions AS segmented_add_to_cart_sessions,
+  general.add_to_cart_sessions AS general_add_to_cart_sessions,
+  segmented.checkout_sessions AS segmented_checkout_sessions,
+  general.checkout_sessions AS general_checkout_sessions,
+  segmented.purchase_sessions AS segmented_purchase_sessions,
+  general.purchase_sessions AS general_purchase_sessions,
+  IF(
+    segmented.sessions = general.sessions
+    AND segmented.product_view_sessions = general.product_view_sessions
+    AND segmented.add_to_cart_sessions = general.add_to_cart_sessions
+    AND segmented.checkout_sessions = general.checkout_sessions
+    AND segmented.purchase_sessions = general.purchase_sessions,
+    'PASS',
+    'FAIL'
+  ) AS status
+FROM segmented
+FULL OUTER JOIN general
+  ON segmented.event_date IS NOT DISTINCT FROM general.event_date
+ AND segmented.device_category IS NOT DISTINCT FROM general.device_category
+ORDER BY event_date, device_category;
