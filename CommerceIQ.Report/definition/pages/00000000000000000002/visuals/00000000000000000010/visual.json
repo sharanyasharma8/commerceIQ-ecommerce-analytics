@@ -23,6 +23,20 @@
                       "Entity": "Product Performance"
                     }
                   },
+                  "Property": "Product ID"
+                }
+              },
+              "queryRef": "Product Performance.Product ID",
+              "nativeQueryRef": "Product ID"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Product Performance"
+                    }
+                  },
                   "Property": "Product Name"
                 }
               },
