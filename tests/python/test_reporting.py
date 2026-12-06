@@ -75,6 +75,15 @@ def test_weekly_mean_metrics_are_suppressed_when_current_week_is_incomplete():
     assert "Mean daily purchasers (SQL metric):** Not available" in report
 
 
+def test_weekly_mean_aov_is_suppressed_when_one_daily_source_value_is_null():
+    daily = load("daily_kpis")
+    daily.loc[daily["event_date"] == "2021-01-30", "average_order_value_usd"] = None
+    report = build_weekly_report(daily, as_of="2021-01-31")
+    assert "Current period dates with source rows:** 7 of 7" in report
+    assert "Mean daily SQL average order value (USD):** Not available" in report
+    assert "Mean daily active users (SQL metric):** Not available" not in report
+
+
 def test_weekly_report_does_not_use_funnel_rows_outside_the_reporting_window():
     funnel = load("funnel_performance")
     historical = funnel.iloc[[0]].copy()
