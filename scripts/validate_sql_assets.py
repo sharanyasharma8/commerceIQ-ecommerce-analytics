@@ -180,6 +180,7 @@ def validate_profiler() -> None:
     for file in PROFILE_FILES:
         module = read_text(file)
         check(Path(file).name in profiler, f"Profiler wrapper is missing {Path(file).name}.")
+        check(module.strip() in profiler, f"Profiler wrapper body differs from {file}.")
         if "events_*" in module:
             check(
                 "_TABLE_SUFFIX BETWEEN '20201101' AND '20210131'" in module,
@@ -206,8 +207,10 @@ def validate_data_quality_batch() -> None:
     )
 
     for file in VALIDATION_FILES:
-        read_text(file)
+        module = read_text(file)
         check(Path(file).name in validation, f"Validation batch is missing {Path(file).name}.")
+        embedded = module.replace("YOUR_GCP_PROJECT", "commerceiq-ecommerce-analytics")
+        check(embedded.strip() in validation, f"Validation batch body differs from {file}.")
 
 
 def validate_duplicate_transaction_severity() -> None:
