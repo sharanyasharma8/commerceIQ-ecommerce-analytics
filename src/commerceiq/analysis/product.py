@@ -11,7 +11,7 @@ from __future__ import annotations
 import pandas as pd
 from scipy.stats import spearmanr
 
-from commerceiq.quality import require_columns, validate_rate
+from commerceiq.quality import require_columns, require_non_null, validate_rate
 
 FUNNEL_RATE_COLUMNS = [
     "view_to_cart_rate",
@@ -42,10 +42,10 @@ def product_engagement_vs_conversion(
     product-level add-to-cart rate; no rate is recomputed here.
     """
     require_columns(products, [product_id, engagement, cart_activity], "mart_product_performance")
+    require_non_null(products, [product_id, engagement, cart_activity], "mart_product_performance")
     data = products.copy()
     data[engagement] = pd.to_numeric(data[engagement], errors="coerce")
     data[cart_activity] = pd.to_numeric(data[cart_activity], errors="coerce")
-    data = data.dropna(subset=[engagement, cart_activity])
     _require_non_negative_numeric(data, [engagement, cart_activity])
     correlation = spearmanr(data[engagement], data[cart_activity]) if len(data) >= 3 else None
     columns = [product_id]
@@ -114,6 +114,8 @@ def category_price_band_comparison(
 ) -> pd.DataFrame:
     """Summarise source counts by category and, only when supplied, price band."""
     require_columns(products, [category, engagement, cart_activity], "mart_product_performance")
+    require_non_null(products, [engagement, cart_activity], "mart_product_performance")
+    _require_non_negative_numeric(products, [engagement, cart_activity])
     group_columns = [category] + ([price_band] if price_band in products.columns else [])
     return (
         products.groupby(group_columns, dropna=False)
@@ -137,7 +139,10 @@ def product_rate_outliers(
     if threshold <= 0:
         raise ValueError("threshold must be positive")
     require_columns(products, [product_id, metric], "mart_product_performance")
+    require_non_null(products, [product_id, metric], "mart_product_performance")
     values = pd.to_numeric(products[metric], errors="coerce")
+    if values.isna().any() or (values < 0).any():
+        raise ValueError(f"{metric} must contain non-negative numeric values")
     median = values.median()
     mad = (values - median).abs().median()
     if pd.isna(mad) or mad == 0:
