@@ -1,11 +1,11 @@
 -- CommerceIQ complete data-quality validation batch
 -- Project: commerceiq-ecommerce-analytics
 -- Run this entire script in BigQuery Studio with GoogleSQL after sql/99_build_all.sql succeeds.
--- It executes the regression fixture and the 20 existing SQL checks in numeric order.
+-- It executes the regression fixture and all 25 SQL checks in numeric order.
 -- Each SELECT produces its own result set in BigQuery's All results panel.
 -- FAIL rows/statuses require investigation; WARN and REVIEW outcomes are diagnostic and must be documented.
--- Empty results from exception-only checks (01, 07, 10, 19) mean no exception rows were found.
--- Checks 04 and 05 compare against the public source and can scan the three-month source window.
+-- Empty results from exception-only checks mean no exception rows were found; check 24 also reports first-user acquisition coverage.
+-- Checks 04, 05, 19, 23 and 25 use source or cross-model comparisons and can scan the sample window or materialized bridge.
 -- No billing upgrade is required. Stop if Sandbox reports a quota/storage limitation.
 
 
