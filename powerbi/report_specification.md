@@ -5,7 +5,7 @@
 
 The report has four 16:9 pages at 1280 × 720 px. A light theme with a restrained teal / slate palette is registered in the report. Visuals use explicit semantic-model measures and columns. Date dimensions filter only marts with matching date grain.
 
-## Page 1 — Executive Overview
+## Page 1: Executive Overview
 
 Cards: Purchase Revenue (USD), Canonical Transactions, Mean Daily AOV (USD), Identified Sessions, Session Purchase Conversion, Purchasing Customers (snapshot). Identified Sessions and Session Purchase Conversion are based on Funnel counts; conversion is recomputed as total purchase sessions / total identified sessions under the selected date context.
 
@@ -13,7 +13,7 @@ Visuals: Between date slicer; purchase-revenue and transaction line charts by ev
 
 Interpretation boundaries: The date slicer filters Daily KPIs and Funnel. Mean Daily AOV is the unweighted mean of daily AOV values, not a weighted selected-period AOV; the daily mart does not expose the required count of non-null-revenue transactions. The conversion card is a weighted ratio of aggregated session counts from Funnel, not an average of daily percentages. Category/product and device marts are full-window aggregates without event-date columns, so those visuals do not respond to the selected date range. Category revenue is item-level revenue and must not be added to executive event-level purchase revenue. Purchasing Customers comes from the customer-level RFM snapshot, not a sum of daily purchaser counts.
 
-## Page 2 — Product Analytics
+## Page 2: Product Analytics
 
 Slicers: Product category and brand.
 
@@ -21,7 +21,7 @@ Visuals: Product-view ranking by product; category item-revenue comparison; prod
 
 Interpretation boundaries: Product performance is an observed-window snapshot; it has no event-date column. The mart contract has no item price or unit-price field, so price-band comparisons are not available. Product conversion is buyer_users / product_view_users for one product_id; the measure returns BLANK at multi-product/category totals because unique pseudonymous users may appear in several product rows.
 
-## Page 3 — Customer Intelligence
+## Page 3: Customer Intelligence
 
 Cards: Purchasing Customers, Repeat Purchasers (observed-window snapshot), Repeat Purchase Rate (observed-window), Mean Observed Monetary Value (USD), Average Transactions per Customer.
 
@@ -31,7 +31,7 @@ Visuals: Monthly purchasing-retention matrix by cohort month and months since fi
 
 Interpretation boundaries: Cohort retention and new/repeat purchaser classification are monthly purchase measures, not weekly retention or general website activity retention. The new/repeat split classifies a customer by whether their first-purchase cohort month equals the current activity month; intra-month repeat orders are not separated. The Repeat Purchasers card is an observed-window RFM snapshot. RFM figures describe the observed transaction window; mean observed monetary value is not lifetime value. The contract contains RFM inputs but no approved segment labels or thresholds, so the report does not assign RFM segments. RFM snapshot cards do not respond to the activity-month slicer.
 
-## Page 4 — Funnel Diagnostics
+## Page 4: Funnel Diagnostics
 
 Slicers: Funnel event date and device category.
 
