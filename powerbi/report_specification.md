@@ -7,19 +7,19 @@ The report has four 16:9 pages at 1280 × 720 px. A light theme with a restraine
 
 ## Page 1 — Executive Overview
 
-Cards: Purchase Revenue (USD), Canonical Transactions, Average Daily AOV (USD), Product-view Sessions, Average Daily Purchase Conversion, Purchasing Customers (snapshot).
+Cards: Purchase Revenue (USD), Canonical Transactions, Mean Daily AOV (USD), Identified Sessions, Session Purchase Conversion, Purchasing Customers (snapshot). Identified Sessions and Session Purchase Conversion are based on Funnel counts; conversion is recomputed as total purchase sessions / total identified sessions under the selected date context.
 
 Visuals: Between date slicer; purchase-revenue and transaction line charts by event date; category item-revenue bar chart; device-performance detail table.
 
-Interpretation boundaries: The date slicer filters Daily KPIs. Category/product and device marts are full-window aggregates without event-date columns, so those visuals do not respond to the selected date range. Category revenue is item-level revenue and must not be added to executive event-level purchase revenue. Purchasing Customers comes from the customer-level RFM snapshot, not a sum of daily purchaser counts.
+Interpretation boundaries: The date slicer filters Daily KPIs and Funnel. Mean Daily AOV is the unweighted mean of daily AOV values, not a weighted selected-period AOV; the daily mart does not expose the required count of non-null-revenue transactions. The conversion card is a weighted ratio of aggregated session counts from Funnel, not an average of daily percentages. Category/product and device marts are full-window aggregates without event-date columns, so those visuals do not respond to the selected date range. Category revenue is item-level revenue and must not be added to executive event-level purchase revenue. Purchasing Customers comes from the customer-level RFM snapshot, not a sum of daily purchaser counts.
 
 ## Page 2 — Product Analytics
 
 Slicers: Product category and brand.
 
-Visuals: Product-view ranking by product; category item-revenue comparison; product detail table with product views, add-to-cart item rows, purchased item rows, product-user conversion, item revenue and units sold.
+Visuals: Product-view ranking by product; category item-revenue comparison; product detail table keyed by Product ID with product views, add-to-cart item rows, purchased item rows, product-user conversion, item revenue and units sold. The conversion ratio is only displayed at the single-Product-ID detail grain.
 
-Interpretation boundaries: Product performance is an observed-window snapshot; it has no event-date column. The mart contract has no item price or unit-price field, so price-band comparisons are not available. Product conversion is buyer_users / product_view_users for each product; unique pseudonymous users may appear in several product rows, so cross-product totals are not unique people.
+Interpretation boundaries: Product performance is an observed-window snapshot; it has no event-date column. The mart contract has no item price or unit-price field, so price-band comparisons are not available. Product conversion is buyer_users / product_view_users for one product_id; the measure returns BLANK at multi-product/category totals because unique pseudonymous users may appear in several product rows.
 
 ## Page 3 — Customer Intelligence
 
