@@ -96,6 +96,16 @@ def test_customer_metrics_repeat_purchase_and_rule_based_segmentation():
     assert {"single", "repeat", "frequent"}.issubset(set(segments["frequency_band"].astype(str)))
 
 
+def test_canonical_product_and_funnel_schema_gaps_fail_explicitly():
+    products = load("product_performance").drop(columns=["buyer_users"])
+    with pytest.raises(ValueError, match="buyer_users"):
+        product_engagement_vs_conversion(products)
+
+    funnel = load("funnel_performance").drop(columns=["cart_to_checkout_rate"])
+    with pytest.raises(ValueError, match="cart_to_checkout_rate"):
+        device_funnel_comparison(funnel)
+
+
 def test_product_counts_reject_null_or_non_numeric_rows_instead_of_dropping_them():
     products = load("product_performance")
     products.loc[0, "product_view_events"] = None
