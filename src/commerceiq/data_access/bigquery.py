@@ -1,4 +1,4 @@
-"""Optional BigQuery reader for curated Account 1 analytical marts."""
+"""Optional BigQuery reader for curated analytical marts."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ _TABLE_RE = re.compile(r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_]+\.[A-Za-z0-9_]+$")
 class BigQueryReader:
     """Read fully-qualified tables/views using Application Default Credentials.
 
-    No service-account key or personal credential is stored by this package.
+    Credential material is not stored by this package. Authentication uses Application Default Credentials.
     """
 
     def __init__(self, client: Any | None = None, project: str | None = None) -> None:
