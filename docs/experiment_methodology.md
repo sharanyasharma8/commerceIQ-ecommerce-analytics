@@ -1,39 +1,72 @@
-# Simulated A/B experiment methodology
+# Simulated recommendation-placement experiment
 
-## Scope
+## Purpose and status
 
-**Hypothesis:** A revised product recommendation placement increases the probability that an assigned user adds at least one product to the cart.
+This is a hypothetical recommendation-placement experiment. No production recommendation placement, random assignment or intervention took place. All generated arm outcomes are synthetic and must remain separate from historical GA4 reporting.
 
-This is a synthetic experiment exercise. It is not connected to GA4 data, historical commercial performance, or the business reporting pipeline. The generated observations are never loaded by the curated SQL analytics functions.
+- **Control:** standard product presentation without recommendation placement.
+- **Treatment:** product presentation with a simulated recommendation placement.
+- **Primary outcome:** session purchase conversion, defined as sessions with a purchase divided by assigned sessions.
+- **Assignment unit:** one eligible session. Each generated session is assigned once.
+- **Randomization:** independent Bernoulli assignment with configurable allocation, 50% treatment by default.
+- **Reproducibility:** NumPy `default_rng`, fixed seed 42 by default.
 
-## Design and generation
+## Baseline and simulation assumptions
 
-- Randomisation unit: user. Each generated `user_id` occurs once and is assigned to exactly one variant.
-- Allocation: configurable Bernoulli allocation probability; default 50% treatment.
-- Reproducibility: NumPy `default_rng` and a fixed seed (default 42).
-- Primary outcome: binary `add_to_cart` indicator at user level.
-- Baseline: configurable control conversion rate (default 10%).
-- Treatment response: control baseline plus the configured absolute MDE (default +1.5 percentage points).
-- Guardrails: binary purchase conversion and revenue per assigned user.
-- The simulator intentionally generates purchase conversion independently of the treatment assignment. It does not assume a cart uplift necessarily causes sales uplift.
+When no explicit baseline is supplied, the command reads `mart_daily_kpis` through the existing BigQuery reader or local mart loader. It calculates the observed sample session purchase rate by weighting each daily SQL `purchase_conversion_rate` by that date's `sessions`:
 
-## Sample size and power
+`SUM(purchase_conversion_rate * sessions) / SUM(sessions)`
 
-Per-arm sample size uses `statsmodels.stats.power.NormalIndPower` and Cohen's h for two independent proportions, with a two-sided alpha of 5% and target power of 80% by default. Achieved power is also computed at the smaller observed arm size for the configured baseline/MDE. This calculation assumes independent user outcomes and a fixed sample size; it does not model clustering, repeated exposures, sequential peeking or attrition.
+This is consistent with the daily SQL rate definition, which is purchase sessions divided by identified sessions. The report records source rows, date coverage and the session denominator. This observed historical rate is only a planning baseline. It does not provide randomized experiment observations.
 
-## Evaluation
+The treatment uplift or minimum detectable effect (MDE) is an explicit simulation assumption. The default absolute MDE is 0.5 percentage points. It is not estimated from the GA4 sample. The target treatment rate is baseline plus MDE. The default simulated sample size is 50,000 sessions.
 
-- Sample-ratio mismatch: chi-square goodness-of-fit against the configured allocation split.
-- Primary outcome: two-sided two-proportion z-test; the effect is treatment minus control.
-- Confidence interval: Newcombe interval for the difference between independent proportions.
-- Effect size: absolute percentage-point difference, relative difference where defined, and Cohen's h.
-- Revenue guardrail: Welch two-sample t-test and Welch-Satterthwaite confidence interval for revenue per assigned user.
-- Purchase guardrail: two-proportion z-test and Newcombe confidence interval.
-- Statistical significance: p-value below configured alpha.
-- Practical significance: absolute primary effect reaches the configured practical threshold (defaults to the MDE). Both conditions are reported separately.
+Add-to-cart is generated as a secondary diagnostic at a configurable rate. Revenue per assigned session is generated from a lognormal purchase amount and is zero for sessions without a purchase. The mean purchase amount and lognormal spread are simulation assumptions, not estimates of GA4 revenue.
 
-## Interpretation and caveats
+When no warehouse baseline is available, a baseline can be provided explicitly with `--baseline`. The report labels it as a user-supplied simulation assumption, not a measured GA4 value.
 
-A non-significant guardrail result is not evidence of equivalence or non-inferiority. Revenue is zero-inflated in the generator, so the Welch mean test is a simple illustrative guardrail, not a complete model of revenue distributions. A real experiment should pre-register the analysis window, eligibility rules, exposure logging, sample size, primary metric, guardrail thresholds and stopping rules. Consider robust/randomisation-based inference for highly skewed revenue.
+## Power and statistical evaluation
 
-Do not transfer synthetic p-values, conversion rates or revenue metrics into the weekly commercial report. The `is_simulated` flag is required by the evaluator as an additional separation check.
+- Two-sided significance level: 5% by default.
+- Target power: 80% by default.
+- Required sample size: per-arm calculation for two independent proportions using Cohen's h and `NormalIndPower`.
+- Achieved power: recalculated using the smaller observed arm and configured MDE.
+- Primary test: two-sided two-proportion z-test for purchase conversion.
+- Absolute effect: treatment purchase rate minus control purchase rate.
+- Relative lift: absolute difference divided by the control rate, when defined.
+- Confidence interval: 95% Newcombe interval for the difference in independent proportions.
+- Effect size: Cohen's h.
+- Randomization check: chi-square sample-ratio-mismatch test against the configured allocation.
+- Revenue guardrail: Welch two-sample test and Welch-Satterthwaite confidence interval for revenue per assigned session.
+- Add-to-cart: secondary two-proportion diagnostic, not the primary outcome.
+
+Purchase conversion is the primary outcome, so it is not duplicated as a separate purchase guardrail. Add-to-cart provides a secondary funnel diagnostic and revenue is the commercial guardrail. A non-significant result does not establish equivalence or non-inferiority.
+
+## Interpretation limits
+
+The simulation assumes independent session assignments. It does not model multiple sessions from one user, cross-session interference, incomplete exposures, attribution failures, sequential peeking or attrition. A real experiment must pre-register eligibility, exposure logging, attribution windows, randomization, the primary metric, sample size, guardrails and stopping rules. The Welch mean test is an illustrative revenue guardrail for a zero-inflated distribution, not a complete model of skewed ecommerce revenue.
+
+Do not copy simulated outcomes, p-values, confidence intervals or revenue values into the historical GA4 investigations or weekly report.
+
+## Reproduction
+
+Read the historical baseline from the six-mart export folder or the existing BigQuery table reader:
+
+```powershell
+$env:BIGQUERY_PROJECT = "commerceiq-ecommerce-analytics"
+python -m commerceiq.experimentation.evaluation --source bigquery --contract config\metric_contract.example.json --sessions 50000 --mde 0.005 --alpha 0.05 --power 0.80 --allocation 0.50 --seed 42 --output reports\examples\simulated_experiment.json --report reports\examples\simulated_experiment_readout.md
+```
+
+For genuine local exports, use:
+
+```powershell
+python -m commerceiq.experimentation.evaluation --source local --input-dir data\curated --contract config\metric_contract.example.json --sessions 50000 --mde 0.005 --seed 42 --output reports\examples\simulated_experiment.json --report reports\examples\simulated_experiment_readout.md
+```
+
+For a smoke test or a deliberately assumed baseline, pass it explicitly:
+
+```powershell
+python -m commerceiq.experimentation.evaluation --baseline 0.025 --baseline-label "Illustrative assumption only, not GA4 source data" --sessions 30000 --mde 0.005 --seed 42 --output reports\examples\simulated_experiment.json --report reports\examples\simulated_experiment_readout.md
+```
+
+The JSON and Markdown outputs are labelled simulated. The Python command never adds them to historical business reporting.
