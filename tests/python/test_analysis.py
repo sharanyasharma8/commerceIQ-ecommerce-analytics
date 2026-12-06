@@ -44,12 +44,8 @@ def test_product_activity_uses_published_counts_and_diagnostic_shortlist():
 
 
 
-def test_final_account1_item_row_columns_normalise_into_product_investigation():
-    contract = MetricContract.from_file(ROOT / "config/metric_contract.example.json")
+def test_final_account1_item_row_columns_feed_product_investigation_directly():
     source = load_raw("product_performance")
-    assert {
-        "product_view_item_rows", "add_to_cart_item_rows", "purchase_item_rows"
-    }.issubset(source.columns)
     assert {
         "product_view_item_rows", "add_to_cart_item_rows", "purchase_item_rows"
     }.issubset(source.columns)
@@ -64,8 +60,8 @@ def test_final_account1_item_row_columns_normalise_into_product_investigation():
 def test_category_summary_uses_purchase_fields_and_does_not_invent_price_band():
     summary = category_price_band_comparison(load("product_performance"))
     assert {
-        "category", "product_count", "median_add_to_cart_events",
-        "median_purchase_events", "median_buyer_users",
+        "category", "product_count", "median_add_to_cart_item_rows",
+        "median_purchase_item_rows", "median_buyer_users",
     }.issubset(summary.columns)
     assert "price_band" not in summary.columns
     outliers = product_rate_outliers(load("product_performance"))
@@ -132,12 +128,12 @@ def test_canonical_product_and_funnel_schema_gaps_fail_explicitly():
 
 def test_product_counts_reject_null_or_non_numeric_rows_instead_of_dropping_them():
     products = load("product_performance")
-    products.loc[0, "product_view_events"] = None
+    products.loc[0, "product_view_item_rows"] = None
     with pytest.raises(ValueError, match="null values"):
         product_engagement_vs_conversion(products)
     products = load("product_performance")
-    products["add_to_cart_events"] = products["add_to_cart_events"].astype(object)
-    products.loc[0, "add_to_cart_events"] = "not-a-count"
+    products["add_to_cart_item_rows"] = products["add_to_cart_item_rows"].astype(object)
+    products.loc[0, "add_to_cart_item_rows"] = "not-a-count"
     with pytest.raises(ValueError, match="numeric"):
         product_engagement_vs_conversion(products)
 
@@ -162,22 +158,3 @@ def test_device_performance_preserves_source_metrics_and_grain():
 
 
 
-def test_product_field_aliases_are_scoped_to_product_mart_only():
-    contract = MetricContract.from_file(ROOT / "config/metric_contract.example.json")
-    product = load_raw("product_performance")
-    daily = pd.DataFrame(
-        {
-            "event_date": ["2021-01-31"],
-            "product_view_events": [20],
-            "add_to_cart_events": [5],
-            "purchase_events": [2],
-        }
-    )
-    result = _normalise(
-        {"product_performance": product, "daily_kpis": daily}, contract
-    )
-    assert "product_view_events" in result["product_performance"].columns
-    assert "product_view_item_rows" not in result["daily_kpis"].columns
-    assert result["daily_kpis"].loc[0, "product_view_events"] == 20
-    assert result["daily_kpis"].loc[0, "add_to_cart_events"] == 5
-    assert result["daily_kpis"].loc[0, "purchase_events"] == 2
