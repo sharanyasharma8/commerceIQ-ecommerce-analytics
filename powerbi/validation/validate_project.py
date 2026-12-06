@@ -55,9 +55,9 @@ def contract_columns(source_name: str, ordinal: int) -> set[str]:
         errors.append("docs/data_contract.md is missing; merge Account 1's contract first.")
         return set()
     source = CONTRACT.read_text(encoding="utf-8")
-    quoted = re.escape(TICK + source_name + TICK)
+    # Accept both backtick-wrapped and plain-text frozen contract headings.
     heading = re.search(
-        rf"^##\s+{ordinal}\.\s+{quoted}\s*$",
+        rf"^##\s+{ordinal}\.\s+`?{re.escape(source_name)}`?\s*$",
         source,
         flags=re.MULTILINE,
     )
