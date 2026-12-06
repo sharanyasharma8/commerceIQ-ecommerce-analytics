@@ -42,25 +42,25 @@ def product_engagement_vs_conversion(
     products: pd.DataFrame,
     product_id: str = "product_id",
     product_name: str = "product_name",
-    engagement: str = "product_view_events",
-    cart_activity: str = "add_to_cart_events",
+    engagement: str = "product_view_item_rows",
+    cart_activity: str = "add_to_cart_item_rows",
 ) -> dict[str, object]:
     """Compare published product activity counts and identify a review shortlist.
 
     Spearman correlation is between source item-row counts, not conversion rates.
-    The optional shortlist marks products at/above median product-view events and
+    The optional shortlist marks products at/above median product-view item rows and
     at/below median buyer users. It is a descriptive screening rule, not a KPI.
     """
     required = [
         product_id, product_name, "category", engagement, cart_activity,
-        "product_view_users", "buyer_users", "purchase_events", "units_sold",
+        "product_view_users", "buyer_users", "purchase_item_rows", "units_sold",
         "item_revenue_usd",
     ]
     require_nonempty(products, "mart_product_performance")
     require_columns(products, required, "mart_product_performance")
     require_non_null(
         products,
-        [product_id, engagement, cart_activity, "product_view_users", "buyer_users", "purchase_events", "units_sold"],
+        [product_id, engagement, cart_activity, "product_view_users", "buyer_users", "purchase_item_rows", "units_sold"],
         "mart_product_performance",
     )
     require_unique(products, [product_id], "mart_product_performance")
@@ -68,7 +68,7 @@ def product_engagement_vs_conversion(
 
     data = products.copy()
     optional_counts = [
-        "product_view_users", "buyer_users", "purchase_events", "units_sold",
+        "product_view_users", "buyer_users", "purchase_item_rows", "units_sold",
         "item_revenue_usd",
     ]
     for column in optional_counts:
@@ -89,7 +89,7 @@ def product_engagement_vs_conversion(
     if product_name in data.columns:
         columns.append(product_name)
     for column in [
-        "category", "product_view_users", "buyer_users", "purchase_events",
+        "category", "product_view_users", "buyer_users", "purchase_item_rows",
         "units_sold", "item_revenue_usd", engagement, cart_activity,
     ]:
         if column in data.columns and column not in columns:
@@ -223,15 +223,15 @@ def category_price_band_comparison(
     products: pd.DataFrame,
     category: str = "category",
     price_band: str = "price_band",
-    engagement: str = "product_view_events",
-    cart_activity: str = "add_to_cart_events",
+    engagement: str = "product_view_item_rows",
+    cart_activity: str = "add_to_cart_item_rows",
 ) -> pd.DataFrame:
     """Summarise source product counts by category and only supplied price bands."""
     require_nonempty(products, "mart_product_performance")
     require_columns(products, [category, engagement, cart_activity], "mart_product_performance")
     require_non_null(products, [engagement, cart_activity], "mart_product_performance")
     require_non_negative(products, [engagement, cart_activity], "mart_product_performance")
-    for source in ["purchase_events", "buyer_users", "units_sold"]:
+    for source in ["purchase_item_rows", "buyer_users", "units_sold"]:
         if source in products.columns:
             require_non_negative(products, [source], "mart_product_performance")
     if "item_revenue_usd" in products.columns:
@@ -241,11 +241,11 @@ def category_price_band_comparison(
     group_columns = [category] + ([price_band] if price_band in products.columns else [])
     aggregations: dict[str, tuple[str, str]] = {
         "product_count": (cart_activity, "size"),
-        "median_product_view_events": (engagement, "median"),
-        "median_add_to_cart_events": (cart_activity, "median"),
+        "median_product_view_item_rows": (engagement, "median"),
+        "median_add_to_cart_item_rows": (cart_activity, "median"),
     }
     optional = {
-        "median_purchase_events": "purchase_events",
+        "median_purchase_item_rows": "purchase_item_rows",
         "median_buyer_users": "buyer_users",
         "median_units_sold": "units_sold",
         "median_item_revenue_usd": "item_revenue_usd",
@@ -263,11 +263,11 @@ def category_price_band_comparison(
 
 def product_rate_outliers(
     products: pd.DataFrame,
-    metric: str = "add_to_cart_events",
+    metric: str = "add_to_cart_item_rows",
     product_id: str = "product_id",
     threshold: float = 3.5,
 ) -> pd.DataFrame:
-    """Flag robust MAD outliers in a source product count, not a conversion rate."""
+    """Flag robust MAD outliers in a source product item-row count, not a conversion rate."""
     if threshold <= 0:
         raise ValueError("threshold must be positive")
     require_nonempty(products, "mart_product_performance")
