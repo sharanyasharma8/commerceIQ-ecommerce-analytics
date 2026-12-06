@@ -83,18 +83,26 @@ def welch_mean_difference_ci(
     if not np.isfinite(confidence_level) or not 0 < confidence_level < 1:
         raise ValueError("confidence_level must be between 0 and 1")
 
-    n_t, n_c = len(treatment), len(control)
-    var_t, var_c = np.var(treatment, ddof=1), np.var(control, ddof=1)
-    se2 = var_t / n_t + var_c / n_c
-    difference = float(np.mean(treatment) - np.mean(control))
-    if se2 == 0:
-        # Both arms are constant. A confidence interval collapses to the
-        # observed deterministic difference; the t-test p-value is undefined.
-        return difference, difference
-    df = se2**2 / (
-        (var_t / n_t) ** 2 / (n_t - 1)
-        + (var_c / n_c) ** 2 / (n_c - 1)
+    treatment_count = len(treatment)
+    control_count = len(control)
+    treatment_variance = np.var(treatment, ddof=1)
+    control_variance = np.var(control, ddof=1)
+    standard_error_squared = (
+        treatment_variance / treatment_count
+        + control_variance / control_count
     )
-    critical = stats.t.ppf(1 - (1 - confidence_level) / 2, df)
-    margin = float(critical * np.sqrt(se2))
+    difference = float(np.mean(treatment) - np.mean(control))
+    if standard_error_squared == 0:
+        # Both arms are constant. The interval is the observed difference.
+        return difference, difference
+
+    degrees_freedom = standard_error_squared**2 / (
+        (treatment_variance / treatment_count) ** 2 / (treatment_count - 1)
+        + (control_variance / control_count) ** 2 / (control_count - 1)
+    )
+    critical = stats.t.ppf(
+        1 - (1 - confidence_level) / 2,
+        degrees_freedom,
+    )
+    margin = float(critical * np.sqrt(standard_error_squared))
     return difference - margin, difference + margin
