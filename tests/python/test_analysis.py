@@ -168,3 +168,25 @@ def test_device_performance_preserves_source_metrics_and_grain():
     duplicate = pd.concat([load("device_performance")] * 2, ignore_index=True)
     with pytest.raises(ValueError, match="duplicate"):
         device_performance_summary(duplicate)
+
+
+
+def test_product_field_aliases_are_scoped_to_product_mart_only():
+    contract = MetricContract.from_file(ROOT / "config/metric_contract.example.json")
+    product = load_raw("product_performance")
+    daily = pd.DataFrame(
+        {
+            "event_date": ["2021-01-31"],
+            "product_view_events": [20],
+            "add_to_cart_events": [5],
+            "purchase_events": [2],
+        }
+    )
+    result = _normalise(
+        {"product_performance": product, "daily_kpis": daily}, contract
+    )
+    assert "product_view_events" in result["product_performance"].columns
+    assert "product_view_item_rows" not in result["daily_kpis"].columns
+    assert result["daily_kpis"].loc[0, "product_view_events"] == 20
+    assert result["daily_kpis"].loc[0, "add_to_cart_events"] == 5
+    assert result["daily_kpis"].loc[0, "purchase_events"] == 2
