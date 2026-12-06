@@ -7,7 +7,6 @@ This is a static repository check. It does not connect to BigQuery or execute SQ
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,7 +87,7 @@ def read_text(relative_path: str) -> str:
 
 def wrapper_paths(content: str) -> list[str]:
     return re.findall(
-        r"^--\\s+(sql/[^\\s]+\\.sql)\\s*$",
+        r"^--\s+(sql/[^\s]+\.sql)\s*$",
         content,
         flags=re.MULTILINE,
     )
@@ -104,7 +103,7 @@ def validate_build() -> None:
     )
 
     targets = re.findall(
-        r"CREATE\\s+OR\\s+REPLACE\\s+TABLE\\s+"
+        r"CREATE\s+OR\s+REPLACE\s+TABLE\s+"
         + re.escape(TICK)
         + r"([^"
         + re.escape(TICK)
@@ -131,7 +130,7 @@ def validate_build() -> None:
     )
 
     schemas = re.findall(
-        r"CREATE\\s+SCHEMA\\s+IF\\s+NOT\\s+EXISTS\\s+"
+        r"CREATE\s+SCHEMA\s+IF\s+NOT\s+EXISTS\s+"
         + re.escape(TICK)
         + r"([^"
         + re.escape(TICK)
@@ -157,7 +156,7 @@ def validate_build() -> None:
             f"Build wrapper is missing model name {Path(file).stem}.",
         )
         check(
-            bool(re.search(r"CREATE\\s+OR\\s+REPLACE\\s+TABLE", module, re.IGNORECASE)),
+            bool(re.search(r"CREATE\s+OR\s+REPLACE\s+TABLE", module, re.IGNORECASE)),
             f"Modular model has no CREATE OR REPLACE TABLE statement: {file}.",
         )
 
@@ -189,7 +188,7 @@ def validate_data_quality_batch() -> None:
     )
 
     markers = re.findall(
-        r"^--\\s+sql/90_tests/(\\d{2})_[^\\s]+\\.sql\\s*$",
+        r"^--\s+sql/90_tests/(\d{2})_[^\s]+\.sql\s*$",
         validation,
         re.MULTILINE,
     )
@@ -207,7 +206,7 @@ def validate_contract() -> None:
     contract = read_text("docs/data_contract.md")
     sections = list(
         re.finditer(
-            r"^##\\s+([1-6])\\.\\s+(mart_[a-z0-9_]+)\\s*$",
+            r"^##\s+([1-6])\.\s+(mart_[a-z0-9_]+)\s*$",
             contract,
             flags=re.MULTILINE,
         )
@@ -230,7 +229,7 @@ def validate_contract() -> None:
         section_end = sections[index + 1].start() if index + 1 < len(sections) else len(contract)
         section = contract[match.start():section_end]
         columns = re.findall(
-            r"^\\|\\s*([a-z][a-z0-9_]*)\\s*\\|\\s*([A-Z0-9]+)\\s*\\|",
+            r"^\|\s*([a-z][a-z0-9_]*)\s*\|\s*([A-Z0-9]+)\s*\|",
             section,
             flags=re.MULTILINE,
         )
