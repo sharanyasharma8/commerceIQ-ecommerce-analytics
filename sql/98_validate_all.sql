@@ -1126,6 +1126,49 @@ null_segment_differences AS (
   FULL OUTER JOIN actual_null_segments AS actual USING (segment_key)
   WHERE COALESCE(expected.session_category_rows, 0)
         != COALESCE(actual.session_category_rows, 0)
+),
+expected_null_dimensions AS (
+  SELECT 'product_category' AS dimension_name, COUNT(*) AS expected_rows
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  WHERE product_category IS NULL
+  UNION ALL
+  SELECT 'device_category', COUNT(*)
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  WHERE device_category IS NULL
+  UNION ALL
+  SELECT 'first_user_source', COUNT(*)
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  WHERE first_user_source IS NULL
+  UNION ALL
+  SELECT 'first_user_medium', COUNT(*)
+  FROM `YOUR_GCP_PROJECT.commerceiq_intermediate.int_session_funnel_segments`
+  WHERE first_user_medium IS NULL
+),
+actual_null_dimensions AS (
+  SELECT 'product_category' AS dimension_name, COALESCE(SUM(sessions), 0) AS actual_rows
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  WHERE product_category IS NULL
+  UNION ALL
+  SELECT 'device_category', COALESCE(SUM(sessions), 0)
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  WHERE device_category IS NULL
+  UNION ALL
+  SELECT 'first_user_source', COALESCE(SUM(sessions), 0)
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  WHERE first_user_source IS NULL
+  UNION ALL
+  SELECT 'first_user_medium', COALESCE(SUM(sessions), 0)
+  FROM `YOUR_GCP_PROJECT.commerceiq_marts.mart_funnel_segment_performance`
+  WHERE first_user_medium IS NULL
+),
+null_dimension_differences AS (
+  SELECT
+    expected.dimension_name,
+    expected.expected_rows,
+    actual.actual_rows
+  FROM expected_null_dimensions AS expected
+  JOIN actual_null_dimensions AS actual USING (dimension_name)
+  WHERE expected.expected_rows != actual.actual_rows
 )
 SELECT
   'CATEGORY_NOT_FOUND_IN_FUNNEL_SOURCE' AS issue,
