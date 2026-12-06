@@ -12,7 +12,7 @@ The project includes the complete SQL transformation layer, six analytical marts
 - **Warehouse:** BigQuery Standard SQL
 - **Curated dataset:** `commerceiq_marts`
 
-The source is a public, obfuscated sample. It contains placeholder values and may have incomplete identifiers or internal inconsistencies. Findings describe this sample and must not be presented as current store performance.
+The source is a public, obfuscated sample with possible placeholder values, incomplete identifiers, and internal inconsistencies. Findings describe this historical sample and must not be presented as current store performance.
 
 ## What the project delivers
 
@@ -124,7 +124,7 @@ The exact names, types, grains and semantics of all six marts are defined in [th
 
 ### 1. Profile the source
 
-Run [`sql/97_profile_all.sql`](sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records. Review query estimates before execution and preserve the returned result sets.
+Run [`sql/97_profile_all.sql`](sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records. Review query estimates before execution and preserve all five result sets. This step reads the public source and does not build or modify the curated tables.
 
 ### 2. Build the BigQuery tables
 
@@ -136,7 +136,7 @@ The warehouse build completed successfully in BigQuery Sandbox on 6 December 202
 
 ### 3. Validate the warehouse
 
-Run [`sql/98_validate_all.sql`](sql/98_validate_all.sql) after the build. It contains the event/item regression fixture and all 20 data-quality checks.
+Run [`sql/98_validate_all.sql`](sql/98_validate_all.sql) after the initial build or after an intentional model change. It contains the event/item regression fixture and all 20 data-quality checks. For an existing warehouse, run this validation batch without rebuilding the tables.
 
 Review every result set. A green SQL execution status confirms that a statement ran; it does not mean every returned data-quality status is PASS. Record actual job IDs, counts, reconciliation values and PASS, FAIL, WARN or REVIEW outcomes in [the data-quality report](docs/data_quality_report.md).
 
@@ -156,7 +156,7 @@ For BigQuery access, install the optional connector dependencies:
 python -m pip install -e ".[bigquery]"
 ```
 
-Authenticate with Google Application Default Credentials, then set the project:
+Authenticate with Google Application Default Credentials, then set the project. On Windows PowerShell, use `$env:BIGQUERY_PROJECT = "commerceiq-ecommerce-analytics"`; on macOS or Linux, use `export BIGQUERY_PROJECT="commerceiq-ecommerce-analytics"`.
 
 ```bash
 gcloud auth application-default login
