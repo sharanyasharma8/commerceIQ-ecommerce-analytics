@@ -33,7 +33,7 @@ jobs:
       - name: Check out the reviewed Account 1 contract
         uses: actions/checkout@v7
         with:
-          ref: bbddba5a01449b64038e00a7980f3b494a972d5b
+          ref: d8a67739b0fc6f2aabc482cf51aa04dfddde6020
           path: upstream-contract
           sparse-checkout: |
             docs/data_contract.md
