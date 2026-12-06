@@ -8,17 +8,17 @@ table 'Product Performance'
 
 	/// Item rows on view_item events.
 	measure 'Product Views' =
-		SUM ( 'Product Performance'[Product View Events] )
+		SUM ( 'Product Performance'[Product View Item Rows] )
 		formatString: #,##0
 
 	/// Item rows on add_to_cart events.
 	measure 'Product Add to Cart Activity' =
-		SUM ( 'Product Performance'[Add to Cart Events] )
+		SUM ( 'Product Performance'[Add to Cart Item Rows] )
 		formatString: #,##0
 
 	/// Purchased item rows, not transaction count.
 	measure 'Product Purchase Item Events' =
-		SUM ( 'Product Performance'[Purchase Item Events] )
+		SUM ( 'Product Performance'[Purchase Item Rows] )
 		formatString: #,##0
 
 	/// Non-null item quantity on canonical transaction purchases.
@@ -61,20 +61,20 @@ table 'Product Performance'
 		summarizeBy: none
 		sourceColumn: category
 
-	column 'Product View Events'
+	column 'Product View Item Rows'
 		dataType: int64
 		summarizeBy: sum
-		sourceColumn: product_view_events
+		sourceColumn: product_view_item_rows
 
-	column 'Add to Cart Events'
+	column 'Add to Cart Item Rows'
 		dataType: int64
 		summarizeBy: sum
-		sourceColumn: add_to_cart_events
+		sourceColumn: add_to_cart_item_rows
 
-	column 'Purchase Item Events'
+	column 'Purchase Item Rows'
 		dataType: int64
 		summarizeBy: sum
-		sourceColumn: purchase_events
+		sourceColumn: purchase_item_rows
 
 	column 'Units Sold'
 		dataType: int64

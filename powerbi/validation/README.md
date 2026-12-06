@@ -3,18 +3,18 @@
 
 ## Prepared checks
 
-The independent BigQuery queries are in reconciliation.sql; set the BigQuery editor's default project to the project containing commerceiq_marts before running them. Corresponding semantic-model results are in reconciliation.dax.
+The independent BigQuery queries are in reconciliation.sql; set the BigQuery editor's default project to the project containing commerceiq_marts before running them. Corresponding semantic-model results are in reconciliation.dax. Account 1's SQL branch now contains all six mart definitions and a 66-column schema test, but BigQuery execution remains pending because the authenticated BigQuery integration is unavailable.
 
 | Check | Expected comparison grain | Current execution status |
 |---|---|---|
-| Purchase revenue | Daily and selected period | Not run: curated mart tables are not yet provisioned |
-| Transactions | Daily and selected period | Not run: curated mart tables are not yet provisioned |
-| Average Daily AOV | Daily AOV values, then unweighted average | Not run: curated mart tables are not yet provisioned |
-| Product conversion | One row per product_id | Not run: curated mart tables are not yet provisioned |
-| Cohort retention | cohort_month × months_since_first_purchase | Not run: curated mart tables are not yet provisioned |
+| Purchase revenue | Daily and selected period | Not run: BigQuery tables/runtime evidence not supplied |
+| Transactions | Daily and selected period | Not run: BigQuery tables/runtime evidence not supplied |
+| Average Daily AOV | Daily AOV values, then unweighted average | Not run: BigQuery tables/runtime evidence not supplied |
+| Product conversion | One row per product_id | Not run: BigQuery tables/runtime evidence not supplied |
+| Cohort retention | cohort_month × months_since_first_purchase | Not run: BigQuery tables/runtime evidence not supplied |
 | Filter behavior | Date to Daily KPIs/Funnel/Cohort Activity; Cohort Date to Cohort Month | Structural relationships authored; Desktop verification pending |
 | Aggregation grain | Table grains and one-to-many date dimensions | Defined in TMDL; engine load validation pending |
-| Refresh and connector | Six BigQuery curated marts | Not run: source tables and Desktop are not available here |
+| Refresh and connector | Six BigQuery curated marts | Not run: BigQuery access and Desktop are not available here |
 
 ## Evidence rule
 

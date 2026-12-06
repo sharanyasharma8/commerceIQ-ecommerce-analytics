@@ -44,7 +44,7 @@ The semantic model uses Import mode. Refresh imports the curated marts. Product,
 
 ## Expected blocker before upstream integration
 
-At the time this implementation was committed, the repository had the contract and source-profiling SQL but no curated mart definitions or materialized table evidence. A refresh cannot be verified until Account 1 provisions the six tables in the target GCP project. Do not point the model at raw GA4 tables as a workaround.
+The Account 1 SQL foundation branch now contains all six curated mart SQL definitions and an exact mart-schema test (PR #2). However, Account 1's PR records that authenticated BigQuery execution is unavailable, so the physical tables, SQL compilation, source reconciliation and DQ results have not been verified in BigQuery. A refresh cannot be verified until the SQL pipeline has been executed and the six tables are materialized in the target GCP project. Do not point the model at raw GA4 tables as a workaround.
 
 ## Desktop-specific finalization
 

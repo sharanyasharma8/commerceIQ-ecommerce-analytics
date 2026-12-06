@@ -77,15 +77,15 @@ The contract defines session-stage reach, not ordered event paths. A session may
 | Measure | DAX | Meaning |
 |---|---|---|
 | Product Item Revenue | SUM ( 'Product Performance'[Item Revenue USD] ) | Sum of source item-level revenue, separate from event-level order revenue. |
-| Product Views | SUM ( 'Product Performance'[Product View Events] ) | Item rows on view_item events. |
-| Product Add to Cart Activity | SUM ( 'Product Performance'[Add to Cart Events] ) | Item rows on add_to_cart events. |
-| Product Purchase Item Events | SUM ( 'Product Performance'[Purchase Item Events] ) | Item rows on canonical purchase events, not transaction count. |
+| Product Views | SUM ( 'Product Performance'[Product View Item Rows] ) | Item rows on view_item events. |
+| Product Add to Cart Activity | SUM ( 'Product Performance'[Add to Cart Item Rows] ) | Item rows on add_to_cart events. |
+| Product Purchase Item Events | SUM ( 'Product Performance'[Purchase Item Rows] ) | Item rows on canonical purchase events, not transaction count. |
 | Units Sold | SUM ( 'Product Performance'[Units Sold] ) | Non-null item quantity on canonical transaction purchases. |
 | Product User Conversion Rate | DIVIDE ( SUM ( 'Product Performance'[Buyer Users] ), SUM ( 'Product Performance'[Product View Users] ) ) | Per-product buyer users / product-view users. Use at product detail grain; users may repeat across product rows. |
 | Category Revenue Contribution | DIVIDE ( [Product Item Revenue], CALCULATE ( [Product Item Revenue], REMOVEFILTERS ( 'Product Performance'[Category] ) ) ) | Category share of item-level product revenue under current non-category filters. |
 | Product Scope Note | "No unit-price field exists in the approved contract, so price bands are unavailable. Conversion is a per-product user ratio." | Static scope annotation, not a KPI. |
 
-The product-user conversion ratio is not purchase-event conversion. The contract has distinct pseudonymous users per product; adding these distinct counts across products can count the same person more than once. There is no unit price or price-band field.
+The product-user conversion ratio is not purchase-event conversion. The current contract names these item-count columns product_view_item_rows, add_to_cart_item_rows and purchase_item_rows. It has distinct pseudonymous users per product; adding these distinct counts across products can count the same person more than once. There is no unit price or price-band field.
 
 ### Customer Cohorts
 
