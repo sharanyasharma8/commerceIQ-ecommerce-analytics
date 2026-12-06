@@ -1,6 +1,16 @@
 
 # Metric reconciliation evidence
 
+## Reproducible source validation
+
+Run from the repository root:
+
+```bash
+python powerbi/validation/validate_project.py
+```
+
+The script checks all 66 curated-mart column bindings against docs/data_contract.md, DAX column and measure references, report page/visual bindings, theme registration, and required date relationships. It uses only the Python standard library. It does not replace Desktop or BigQuery runtime validation.
+
 ## Prepared checks
 
 The independent BigQuery queries are in reconciliation.sql; set the BigQuery editor's default project to the project containing commerceiq_marts before running them. Corresponding semantic-model results are in reconciliation.dax. Account 1's SQL branch now contains all six mart definitions and a 66-column schema test, but BigQuery execution remains pending because the authenticated BigQuery integration is unavailable.

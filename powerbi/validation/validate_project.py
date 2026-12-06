@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Static source validation for the CommerceIQ PBIP/PBIR/TMDL project.
+
+This does not replace Power BI Desktop loading, BigQuery refresh, DAX execution,
+numerical reconciliation, or rendered screenshot review.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+REPORT = ROOT / "CommerceIQ.Report"
+MODEL = ROOT / "CommerceIQ.SemanticModel"
+CONTRACT = ROOT / "docs" / "data_contract.md"
+TICK = chr(96)
+
+MARTS = [
+    ("Daily KPIs", "mart_daily_kpis"),
+    ("Funnel", "mart_funnel_performance"),
+    ("Product Performance", "mart_product_performance"),
+    ("Customer Cohorts", "mart_customer_cohorts"),
+    ("Customer RFM", "mart_customer_rfm"),
+    ("Device Performance", "mart_device_performance"),
+]
+EXPECTED_PAGES = [
+    "Executive Overview",
+    "Product Analytics",
+    "Customer Intelligence",
+    "Funnel Diagnostics",
+]
+errors: list[str] = []
+checks = 0
+
+
+def check(condition: bool, message: str) -> None:
+    global checks
+    checks += 1
+    if not condition:
+        errors.append(message)
+
+
+def read_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        errors.append(f"{path.relative_to(ROOT)}: invalid or missing JSON ({exc})")
+        return {}
+
+
+def contract_columns(source_name: str, ordinal: int) -> set[str]:
+    if not CONTRACT.exists():
+        errors.append("docs/data_contract.md is missing; merge Account 1's contract first.")
+        return set()
+    source = CONTRACT.read_text(encoding="utf-8")
+    quoted = re.escape(TICK + source_name + TICK)
+    heading = re.search(
+        rf"^##\s+{ordinal}\.\s+{quoted}\s*$",
+        source,
+        flags=re.MULTILINE,
+    )
+    if not heading:
+        errors.append(f"Contract section not found: {source_name}")
+        return set()
+    next_heading = re.search(r"^##\s+", source[heading.end():], flags=re.MULTILINE)
+    end = heading.end() + next_heading.start() if next_heading else len(source)
+    section = source[heading.start():end]
+    column_pattern = r"^\|\s*" + re.escape(TICK) + r"([^" + TICK + r"]+)" + re.escape(TICK) + r"\s*\|\s*[A-Z0-9]+\s*\|"
+    return set(re.findall(column_pattern, section, flags=re.MULTILINE))
+
+
+def parse_tmdl(path: Path) -> dict:
+    if not path.exists():
+        errors.append(f"Missing TMDL table: {path.relative_to(ROOT)}")
+        return {"columns": set(), "measures": set(), "source_columns": set(), "text": ""}
+    text = path.read_text(encoding="utf-8")
+    return {
+        "columns": set(re.findall(r"^\s*column '([^']+)'", text, flags=re.MULTILINE)),
+        "measures": set(re.findall(r"^\s*measure '([^']+)'", text, flags=re.MULTILINE)),
+        "source_columns": set(re.findall(r"^\s*sourceColumn:\s*([a-zA-Z0-9_]+)", text, flags=re.MULTILINE)),
+        "text": text,
+    }
+
+
+def main() -> int:
+    pbip = read_json(ROOT / "CommerceIQ.pbip")
+    check(
+        any(item.get("report", {}).get("path") == "CommerceIQ.Report"
+            for item in pbip.get("artifacts", [])),
+        "CommerceIQ.pbip does not point to CommerceIQ.Report.",
+    )
+    binding = read_json(REPORT / "definition.pbir")
+    check(
+        binding.get("datasetReference", {}).get("byPath", {}).get("path")
+        == "../CommerceIQ.SemanticModel",
+        "Report binding does not point to ../CommerceIQ.SemanticModel.",
+    )
+
+    report_json = read_json(REPORT / "definition" / "report.json")
+    theme_name = report_json.get("themeCollection", {}).get("customTheme", {}).get("name")
+    theme_items = [
+        item
+        for package in report_json.get("resourcePackages", [])
+        for item in package.get("items", [])
+        if item.get("type") == "CustomTheme"
+    ]
+    check(bool(theme_name), "Custom report theme is not registered.")
+    check(
+        any(item.get("name") == theme_name and item.get("path") == theme_name
+            for item in theme_items),
+        "Custom theme registration does not match its resource path.",
+    )
+    check(
+        (REPORT / "StaticResources" / "RegisteredResources" / str(theme_name)).exists(),
+        "Registered report theme file is missing.",
+    )
+
+    pages_manifest = read_json(REPORT / "definition" / "pages" / "pages.json")
+    page_order = pages_manifest.get("pageOrder", [])
+    check(len(page_order) == 4, f"Expected 4 report pages; found {len(page_order)}.")
+    display_names = []
+    for page_id in page_order:
+        page_json = read_json(REPORT / "definition" / "pages" / page_id / "page.json")
+        display_names.append(page_json.get("displayName", ""))
+    check(display_names == EXPECTED_PAGES, f"Unexpected page order/names: {display_names!r}.")
+    check(pages_manifest.get("activePageName") in page_order,
+          "Active report page is not in pageOrder.")
+
+    inventory: dict[str, dict] = {}
+    total_measures = 0
+    for ordinal, (model_name, source_name) in enumerate(MARTS, start=1):
+        item = parse_tmdl(MODEL / "definition" / "tables" / f"{model_name}.tmdl")
+        inventory[model_name] = item
+        expected = contract_columns(source_name, ordinal)
+        check(bool(expected), f"No contract columns parsed for {source_name}.")
+        check(
+            item["source_columns"] == expected,
+            f"{model_name} source columns mismatch; "
+            f"missing={sorted(expected - item['source_columns'])}, "
+            f"extra={sorted(item['source_columns'] - expected)}.",
+        )
+        total_measures += len(item["measures"])
+
+    for date_name in ("Date", "Cohort Date"):
+        item = parse_tmdl(MODEL / "definition" / "tables" / f"{date_name}.tmdl")
+        inventory[date_name] = item
+        check("Date" in item["columns"] and "Year Month" in item["columns"],
+              f"{date_name} is missing Date or Year Month.")
+
+    model_json = read_json(MODEL / "definition.pbism")
+    check(model_json.get("version") == "4.2", "Unexpected semantic model definition version.")
+    model_text = (MODEL / "definition" / "model.tmdl").read_text(encoding="utf-8")
+    for name in ["Date", "Cohort Date"] + [entry[0] for entry in MARTS]:
+        reference = f"ref table '{name}'" if " " in name else f"ref table {name}"
+        check(reference in model_text, f"Model ref table missing: {name}.")
+
+    relationships = (MODEL / "definition" / "relationships.tmdl").read_text(encoding="utf-8")
+    for relation in [
+        "Daily KPIs to Date",
+        "Funnel to Date",
+        "Customer Cohorts Activity to Date",
+        "Customer Cohorts Cohort to Cohort Date",
+    ]:
+        check(f"relationship '{relation}'" in relationships,
+              f"Required date relationship missing: {relation}.")
+
+    all_measures = {measure for item in inventory.values() for measure in item["measures"]}
+    for table_name, item in inventory.items():
+        for referenced_table, referenced_column in re.findall(
+            r"'([^']+)'\[([^\]]+)\]", item["text"]
+        ):
+            exists = (
+                referenced_table in inventory
+                and referenced_column in inventory.get(referenced_table, {}).get("columns", set())
+            )
+            check(exists, f"{table_name}: DAX references missing column {referenced_table}[{referenced_column}].")
+        for measure_match in re.finditer(
+            r"^\s*measure '([^']+)' =\s*$", item["text"], flags=re.MULTILINE
+        ):
+            start = measure_match.end()
+            following = re.search(
+                r"^\s*(?:measure|column|partition)\s",
+                item["text"][start:],
+                flags=re.MULTILINE,
+            )
+            expression = item["text"][start:start + following.start()] if following else item["text"][start:]
+            expression = re.sub(r"'[^']+'\[[^\]]+\]", "", expression)
+            for reference in re.findall(r"\[([^\]]+)\]", expression):
+                check(reference in all_measures,
+                      f"{table_name}.{measure_match.group(1)} references missing measure [{reference}].")
+
+    visuals = list((REPORT / "definition" / "pages").rglob("visual.json"))
+    check(len(visuals) == 35, f"Expected 35 authored visuals; found {len(visuals)}.")
+    for path in visuals:
+        visual_json = read_json(path)
+        query_state = visual_json.get("visual", {}).get("query", {}).get("queryState", {})
+        for role, role_state in query_state.items():
+            for projection in role_state.get("projections", []):
+                field = projection.get("field", {})
+                field_type = next(iter(field), None)
+                definition = field.get(field_type, {}) if field_type else {}
+                entity = definition.get("Expression", {}).get("SourceRef", {}).get("Entity")
+                prop = definition.get("Property")
+                check(entity in inventory and bool(prop),
+                      f"{path.relative_to(ROOT)} [{role}]: unresolved table/property binding.")
+                if entity in inventory and prop:
+                    available = (
+                        inventory[entity]["measures"] if field_type == "Measure"
+                        else inventory[entity]["columns"] if field_type == "Column"
+                        else []
+                    )
+                    check(prop in available,
+                          f"{path.relative_to(ROOT)} [{role}]: missing {field_type} {entity}[{prop}].")
+
+    expressions = (MODEL / "definition" / "expressions.tmdl").read_text(encoding="utf-8")
+    table_sources = "\n".join(item["text"] for item in inventory.values())
+    check("GoogleBigQuery.Database" in table_sources,
+          "Curated mart Power Query sources do not use the BigQuery connector.")
+    check("events_*" not in table_sources and "bigquery-public-data" not in table_sources,
+          "A semantic table appears to connect directly to the raw GA4 event source.")
+    check("commerceiq_marts" in expressions,
+          "BigQuery dataset parameter is not set to commerceiq_marts.")
+
+    if errors:
+        print(f"FAIL: {len(errors)} issue(s) across {checks} checks.")
+        for error in errors:
+            print(f"- {error}")
+        return 1
+    print(
+        f"PASS: {checks} source-level checks; 6 mart schemas, 2 date dimensions, "
+        f"4 relationships, {total_measures} explicit measures, 4 pages and {len(visuals)} visuals."
+    )
+    print("Static validation only: Desktop load, BigQuery refresh, DAX execution, "
+          "numeric reconciliation and rendered screenshot review remain separate gates.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
