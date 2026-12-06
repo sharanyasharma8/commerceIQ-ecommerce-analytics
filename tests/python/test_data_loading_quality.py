@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -17,6 +18,7 @@ from commerceiq.quality import (
     require_unique,
     validate_date_column,
     validate_rate,
+    validate_rate_matches_counts,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -77,6 +79,23 @@ def test_quality_validators_reject_bad_values_and_keep_sql_null_semantics():
         validate_rate(pd.DataFrame({"rate": [0.25, "not-a-rate"]}), "rate")
     with pytest.raises(ValueError, match="finite rates"):
         validate_rate(pd.DataFrame({"rate": [0.25, None]}), "rate", allow_null=False)
+
+
+def test_sql_rate_count_reconciliation_allows_stage_reach_ratio_above_one():
+    frame = pd.DataFrame(
+        {"cart_sessions": [11], "view_sessions": [10], "view_to_cart_rate": [1.1]}
+    )
+    validate_rate_matches_counts(
+        frame, "cart_sessions", "view_sessions", "view_to_cart_rate"
+    )
+    with pytest.raises(ValueError, match="does not reconcile"):
+        validate_rate_matches_counts(
+            frame,
+            "cart_sessions",
+            "view_sessions",
+            "view_to_cart_rate",
+            max_rate=1.0,
+        )
 
 
 def test_finite_numeric_validation_does_not_assume_financial_values_are_positive():
