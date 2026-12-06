@@ -3,7 +3,7 @@
 
 ## Prepared checks
 
-The independent BigQuery queries are in reconciliation.sql; corresponding semantic-model results are in reconciliation.dax.
+The independent BigQuery queries are in reconciliation.sql; set the BigQuery editor's default project to the project containing commerceiq_marts before running them. Corresponding semantic-model results are in reconciliation.dax.
 
 | Check | Expected comparison grain | Current execution status |
 |---|---|---|

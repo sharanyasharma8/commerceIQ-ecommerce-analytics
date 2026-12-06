@@ -1,7 +1,8 @@
 
 -- CommerceIQ mart reconciliation references (BigQuery Standard SQL)
 -- Run only after Account 1 provisions all six v1.0 curated marts.
--- Replace your_data_project_id; do not query raw GA4 events here.
+-- Set the BigQuery query's default project to pDataProjectId before running.
+-- Do not query raw GA4 events here.
 
 DECLARE start_date DATE DEFAULT DATE '2020-11-01';
 DECLARE end_date DATE DEFAULT DATE '2021-01-31';
@@ -15,7 +16,7 @@ SELECT
   AVG(average_order_value_usd) AS average_daily_aov_usd,
   AVG(purchase_conversion_rate) AS average_daily_purchase_conversion_rate,
   SUM(product_view_sessions) AS product_view_sessions
-FROM your_data_project_id.commerceiq_marts.mart_daily_kpis
+FROM commerceiq_marts.mart_daily_kpis
 WHERE event_date BETWEEN start_date AND end_date;
 
 -- 2. Product conversion and item-level revenue at the contract product grain.
@@ -33,7 +34,7 @@ SELECT
   buyer_users,
   product_view_users,
   SAFE_DIVIDE(buyer_users, product_view_users) AS product_user_conversion_rate
-FROM your_data_project_id.commerceiq_marts.mart_product_performance
+FROM commerceiq_marts.mart_product_performance
 ORDER BY product_id;
 
 -- 3. Cohort retention at its exact cohort_month x activity_month grain.
@@ -44,7 +45,7 @@ SELECT
   cohort_customers,
   retained_customers,
   retention_rate
-FROM your_data_project_id.commerceiq_marts.mart_customer_cohorts
+FROM commerceiq_marts.mart_customer_cohorts
 WHERE activity_month BETWEEN DATE_TRUNC(start_date, MONTH) AND DATE_TRUNC(end_date, MONTH)
 ORDER BY cohort_month, months_since_first_purchase;
 
@@ -64,7 +65,7 @@ SELECT
   cart_to_checkout_rate,
   checkout_to_purchase_rate,
   session_purchase_conversion_rate
-FROM your_data_project_id.commerceiq_marts.mart_funnel_performance
+FROM commerceiq_marts.mart_funnel_performance
 WHERE event_date BETWEEN start_date AND end_date
 ORDER BY event_date, device_category, operating_system, browser;
 
@@ -80,7 +81,7 @@ SELECT
   gross_revenue_usd,
   average_order_value_usd,
   purchase_conversion_rate
-FROM your_data_project_id.commerceiq_marts.mart_device_performance
+FROM commerceiq_marts.mart_device_performance
 ORDER BY device_category, operating_system, browser;
 
 -- 6. Customer snapshot reference; customer_id is not displayed in report visuals.
@@ -92,4 +93,4 @@ SELECT
   AVG(frequency_transactions) AS average_transactions_per_customer,
   AVG(recency_days) AS average_recency_days,
   AVG(monetary_value_usd) AS mean_observed_monetary_value_usd
-FROM your_data_project_id.commerceiq_marts.mart_customer_rfm;
+FROM commerceiq_marts.mart_customer_rfm;
