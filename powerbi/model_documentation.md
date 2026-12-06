@@ -7,6 +7,10 @@ The semantic model is a reporting layer over the approved BigQuery mart contract
 
 The Power BI model uses Import mode. Source fields are mapped to readable display names. Explicit measures are used for report KPIs, and implicit measures are discouraged.
 
+## Source types and numeric precision
+
+The six BigQuery marts publish `NUMERIC` measures. Their Power Query steps use `type number`, and the semantic model uses TMDL `double` (Power BI Decimal Number) for those columns. This keeps the model type aligned with the Power Query output and avoids the four-decimal-place limit of Power BI Fixed Decimal. Currency format strings control display only; they do not round the stored values. Power BI Decimal Number uses 64-bit floating-point storage with up to 15 significant digits, so Desktop reconciliation must compare actual values at the source precision and investigate every non-zero difference. The v1.0 contract does not define a reconciliation tolerance.
+
 ## Tables and grain
 
 | Model table | BigQuery source | Grain / key | Date behavior |
@@ -133,8 +137,8 @@ The device mart is a full-window aggregate with no event date. Date slicers do n
 - Rates: 0.0%.
 - Date: yyyy-mm-dd.
 - The upstream contract preserves NULL. DAX SUM, AVERAGE and DIVIDE retain blank semantics; no missing financial values are recoded to zero.
-- BigQuery NUMERIC is mapped through Power Query numeric values into Power BI decimal model columns. Reconciliation should compare at the displayed business precision and inspect source precision for large or scale-sensitive totals.
+- BigQuery NUMERIC fields use Power Query `type number` and TMDL `double` (Decimal Number). This retains the scale beyond four decimal places that Fixed Decimal cannot represent; it still has a 15-significant-digit limit, so compare actual imported values with source precision during Desktop reconciliation.
 
 ## Refresh and validation expectations
 
-See data_source_and_refresh.md for credentials, parameters and refresh. See validation/reconciliation.sql and validation/reconciliation.dax for the independent comparison set. No data-backed DAX measure has been executed in this environment because the curated marts are not yet in the repository and Power BI Desktop is unavailable.
+See data_source_and_refresh.md for credentials, parameters and refresh. See validation/reconciliation.sql and validation/reconciliation.dax for the independent comparison set. The six curated marts are materialised in BigQuery. Power BI Desktop refresh and DAX query execution have not yet been recorded, so numerical reconciliation remains an open runtime check.
