@@ -6,7 +6,7 @@
 
 The latest Account 1 SQL branch is
 [`work/account-1-sql-foundation`](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/tree/work/account-1-sql-foundation)
-(head `1b9757e7743a23b9fecd8b0b67b52b4d91d8abf0`).
+(head `32846ccaa3464ed175a919c706185a091df5d159`).
 
 - The successful build evidence is recorded at commit `44f963104c38dcca6a5796699664c59c522a5a11`: `sql/99_build_all.sql` completed with 16 statements (three dataset declarations and 13 staging/intermediate/mart table builds). The latest Account 1 branch has no subsequent edits to `sql/99_build_all.sql`, the staging/intermediate model definitions, or the six mart model files. Thus the materialised six-mart schema/model build corresponds to the current downstream contract.
 - The user also ran an earlier `sql/98_validate_all.sql` version to statement completion. However, Account 1 subsequently strengthened the validation suite (exact session/transaction key-set checks, cohort/RFM cutoff and denominator checks, item parent/offset integrity, and expanded required-source schema fields) and rebuilt the combined batch.
