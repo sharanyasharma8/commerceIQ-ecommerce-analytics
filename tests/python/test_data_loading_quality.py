@@ -66,3 +66,12 @@ def test_bigquery_reader_uses_injected_client_without_credentials():
 
     result = BigQueryReader(client=Client()).read_table("project.dataset.view")
     pd.testing.assert_frame_equal(result, expected)
+
+
+def test_rate_validator_preserves_source_null_but_rejects_malformed_values():
+    # SAFE_DIVIDE can produce NULL when a source denominator is unavailable.
+    validate_rate(pd.DataFrame({"rate": [0.25, None, 1.0]}), "rate")
+    with pytest.raises(ValueError, match="finite rates"):
+        validate_rate(pd.DataFrame({"rate": [0.25, "not-a-rate"]}), "rate")
+    with pytest.raises(ValueError, match="finite rates"):
+        validate_rate(pd.DataFrame({"rate": [0.25, None]}), "rate", allow_null=False)
