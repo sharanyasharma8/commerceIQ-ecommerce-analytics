@@ -11,7 +11,9 @@ from __future__ import annotations
 import pandas as pd
 from scipy.stats import spearmanr
 
-from commerceiq.quality import require_columns, require_non_null, validate_rate
+from commerceiq.quality import (
+    require_columns, require_non_null, require_non_negative, require_unique, validate_rate,
+)
 
 FUNNEL_RATE_COLUMNS = [
     "view_to_cart_rate",
@@ -104,6 +106,27 @@ def device_funnel_comparison(
         .sort_values("device_category", kind="stable")
     )
 
+
+
+def device_performance_summary(device_performance: pd.DataFrame) -> pd.DataFrame:
+    """Return Account 1's device/OS/browser metrics without re-aggregating KPIs."""
+    dimensions = ["device_category", "operating_system", "browser"]
+    count_columns = ["sessions", "active_users", "purchase_sessions", "transactions", "purchasers"]
+    revenue_column = "gross_revenue_usd" if "gross_revenue_usd" in device_performance else "revenue"
+    aov_column = (
+        "average_order_value_usd" if "average_order_value_usd" in device_performance else "aov"
+    )
+    financial_columns = [revenue_column, aov_column]
+    required = dimensions + count_columns + financial_columns + ["purchase_conversion_rate"]
+    require_columns(device_performance, required, "mart_device_performance")
+    require_non_null(device_performance, count_columns, "mart_device_performance")
+    require_unique(device_performance, dimensions, "mart_device_performance")
+    require_non_negative(device_performance, count_columns, "mart_device_performance")
+    require_non_negative(
+        device_performance, financial_columns, "mart_device_performance", allow_null=True
+    )
+    validate_rate(device_performance, "purchase_conversion_rate", "mart_device_performance")
+    return device_performance[required].sort_values(dimensions, kind="stable", na_position="last")
 
 def category_price_band_comparison(
     products: pd.DataFrame,
