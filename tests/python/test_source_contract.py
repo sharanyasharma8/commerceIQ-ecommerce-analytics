@@ -55,7 +55,7 @@ def test_all_six_fixture_headers_match_the_frozen_account1_mart_contract():
         assert actual == expected, f"{mart} fixture does not match Account 1 SQL output"
 
 
-def test_contract_aliases_are_scoped_to_the_product_mart_only():
+def test_product_item_row_names_remain_source_native_and_daily_events_stay_separate():
     contract = MetricContract.from_file(ROOT / "config" / "metric_contract.example.json")
     frames = {
         mart: pd.read_csv(FIXTURES / f"{mart}.csv")
@@ -63,13 +63,14 @@ def test_contract_aliases_are_scoped_to_the_product_mart_only():
     }
     normalised = _normalise(frames, contract)
 
-    # Product-grain action fields are item-row counts, not daily event counts.
+    # Product mart action columns stay in source-native item-row names.
     product = normalised["product_performance"]
     assert {
-        "product_view_events", "add_to_cart_events", "purchase_events"
+        "product_view_item_rows", "add_to_cart_item_rows", "purchase_item_rows"
     }.issubset(product.columns)
-    assert "product_view_item_rows" not in product.columns
-    assert "purchase_item_rows" not in product.columns
+    assert "product_view_events" not in product.columns
+    assert "add_to_cart_events" not in product.columns
+    assert "purchase_events" not in product.columns
 
     # These daily fields must keep their event-grain meaning and source names.
     daily = normalised["daily_kpis"]
