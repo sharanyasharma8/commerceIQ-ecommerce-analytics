@@ -252,7 +252,11 @@ def validate_contract() -> None:
 
     total_columns = 0
     for index, match in enumerate(sections):
-        section_end = sections[index + 1].start() if index + 1 < len(sections) else len(contract)
+        if index + 1 < len(sections):
+            section_end = sections[index + 1].start()
+        else:
+            extension_start = contract.find("## Extension 1. mart_funnel_segment_performance", match.start())
+            section_end = extension_start if extension_start >= 0 else len(contract)
         section = contract[match.start():section_end]
         columns = re.findall(
             r"^\|\s*([a-z][a-z0-9_]*)\s*\|\s*([A-Z0-9]+)\s*\|",
