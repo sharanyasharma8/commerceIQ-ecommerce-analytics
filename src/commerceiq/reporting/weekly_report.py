@@ -197,13 +197,14 @@ def build_weekly_report(
         # The product mart is a full-window snapshot and its action fields are
         # item rows. Consume the exact Account 1 source names; do not alias them
         # to daily event-count names.
+        category_column = _field(metric_contract, "category")
         product_table = category_price_band_comparison(product_performance)
         if not product_table.empty:
             strongest = product_table.sort_values(
                 "median_add_to_cart_item_rows", ascending=False
             ).iloc[0]
             product_observation = (
-                f"Across the full observation window in the product mart, {strongest[_field(metric_contract, "category")]} "
+                f"Across the full observation window in the product mart, {strongest[category_column]} "
                 f"has the highest category median add-to-cart item-row count "
                 f"({strongest['median_add_to_cart_item_rows']:.1f} per product; "
                 f"{int(strongest['product_count'])} products). This is not a weekly rate."
