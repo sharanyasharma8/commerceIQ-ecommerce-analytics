@@ -9,6 +9,7 @@ import pandas as pd
 
 from commerceiq.analysis.customer import (
     cohort_retention_summary,
+    customer_metrics,
     customer_segment_comparison,
     repeat_purchase_summary,
 )
@@ -282,6 +283,7 @@ def build_customer_investigation(
     cohorts: pd.DataFrame,
     data_label: str = "Curated SQL output",
 ) -> str:
+    customer_metrics(customers)
     repeat = repeat_purchase_summary(customers)
     segments = customer_segment_comparison(customers)
     retention = cohort_retention_summary(cohorts)
@@ -292,6 +294,8 @@ def build_customer_investigation(
         pd.to_datetime(customers["snapshot_date"], errors="coerce").dropna()
         if "snapshot_date" in customers.columns else pd.Series(dtype="datetime64[ns]")
     )
+    if len(snapshot_dates.unique()) > 1:
+        raise ValueError("mart_customer_rfm contains multiple snapshot dates")
     snapshot = snapshot_dates.max().date().isoformat() if not snapshot_dates.empty else "not available"
     return f"""# Investigation C — Observed customer retention and repeat purchasing
 
