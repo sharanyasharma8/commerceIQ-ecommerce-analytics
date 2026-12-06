@@ -13,6 +13,7 @@ on:
       - ".github/workflows/powerbi-source-validation.yml"
   push:
     branches:
+      - main
       - feature/power-bi-report
 
 permissions:
