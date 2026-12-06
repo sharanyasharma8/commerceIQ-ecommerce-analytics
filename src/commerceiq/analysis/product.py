@@ -231,6 +231,13 @@ def category_price_band_comparison(
     require_columns(products, [category, engagement, cart_activity], "mart_product_performance")
     require_non_null(products, [engagement, cart_activity], "mart_product_performance")
     require_non_negative(products, [engagement, cart_activity], "mart_product_performance")
+    for source in ["purchase_events", "buyer_users", "units_sold"]:
+        if source in products.columns:
+            require_non_negative(products, [source], "mart_product_performance")
+    if "item_revenue_usd" in products.columns:
+        require_finite_numeric(
+            products, ["item_revenue_usd"], "mart_product_performance", allow_null=True
+        )
     group_columns = [category] + ([price_band] if price_band in products.columns else [])
     aggregations: dict[str, tuple[str, str]] = {
         "product_count": (cart_activity, "size"),
