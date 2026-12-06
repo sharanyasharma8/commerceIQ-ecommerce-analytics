@@ -188,8 +188,14 @@ def device_performance_summary(device_performance: pd.DataFrame) -> pd.DataFrame
     require_nonempty(device_performance, "mart_device_performance")
     dimensions = ["device_category", "operating_system", "browser"]
     count_columns = ["sessions", "active_users", "purchase_sessions", "transactions", "purchasers"]
-    revenue_column = "gross_revenue_usd"
-    aov_column = "average_order_value_usd"
+    revenue_column = (
+        "gross_revenue_usd" if "gross_revenue_usd" in device_performance.columns else "revenue"
+    )
+    aov_column = (
+        "average_order_value_usd"
+        if "average_order_value_usd" in device_performance.columns
+        else "aov"
+    )
     required = dimensions + count_columns + [revenue_column, aov_column, "purchase_conversion_rate"]
     require_columns(device_performance, required, "mart_device_performance")
     require_non_null(device_performance, count_columns, "mart_device_performance")
