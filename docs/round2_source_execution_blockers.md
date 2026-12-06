@@ -1,80 +1,83 @@
 # Round 2 — real-data execution blocker
 
-**Status: blocked on source access and mart materialisation, not on Python analysis code.**
+**Status: the Python integration is implemented and aligned to Account 1's frozen contract; live source execution is blocked on authenticated BigQuery access and target-project setup.**
 
 ## What was verified
 
-The main branch contains Account 1's v1.0 schema contract (docs/data_contract.md), source audit (docs/source_audit.md) and three profiling queries under sql/00_profiling/. It does **not** contain the transformation/build SQL or dbt/Dataform definitions that materialise the six published marts.
+Account 1's SQL foundation exists on branch
+[`work/account-1-sql-foundation`](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/tree/work/account-1-sql-foundation)
+(at branch head `d8a67739b0fc6f2aabc482cf51aa04dfddde6020`). It contains the build path, not just profiling queries:
 
-The example Python contract still has YOUR_GCP_PROJECT in all six table identifiers. The Round 2 execution environment also has:
+- `sql/00_setup.sql` creates the staging, intermediate and marts datasets;
+- `sql/10_staging/` builds event-grain and event-item staging tables;
+- `sql/20_intermediate/` builds sessions, transactions, customer purchases, transaction items and products;
+- `sql/30_marts/` contains all six contracted mart models;
+- `sql/90_tests/` contains the SQL data-quality and contract suite.
 
-- no BIGQUERY_PROJECT environment variable;
-- no GOOGLE_APPLICATION_CREDENTIALS configuration or available Application Default Credentials identity;
-- no authenticated BigQuery session;
-- no supplied CSV or Parquet extracts from the six curated marts.
+The Account 1 branch's `docs/sql_execution.md` documents the build order and the public source:
+`bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`, with the documented sample window 2020-11-01 through 2021-01-31. The sample source is public, but BigQuery still requires a query project with the BigQuery API enabled; the SQL also materialises destination tables in that project. The Account 1 branch's `docs/data_quality_report.md` explicitly states that its live profiling/build checks have not yet been executed.
 
-Consequently no query against the actual marts could be started, and no real-data finding can be truthfully reported. The reports in reports/investigations/ therefore remain explicitly pending source execution. Fixture outputs are only testing and report-format evidence.
+The Account 1 model branch is separate from `main` and is not merged by this Account 2 PR. Its six mart definitions can be executed from that branch in BigQuery; the Python PR does not change Account 1-owned SQL.
 
-## Exact inputs required to unblock execution
+The final Account 1 product mart names its action columns `product_view_item_rows`, `add_to_cart_item_rows`, and `purchase_item_rows`. The Python contract adapter maps those exact source fields into the existing Python logical names. Investigation A now labels and displays them as item-row counts, not total event counts. This compatibility is covered by a regression test.
 
-1. Provide the GCP project ID hosting the commerceiq_marts dataset and ensure the six tables/views are materialised from Account 1's v1.0 SQL models.
-2. Authenticate the execution environment through Google Application Default Credentials.
-3. Grant the identity permission to run BigQuery jobs and read the six marts (roles/bigquery.jobUser on the query project and roles/bigquery.dataViewer on the mart dataset, or equivalent least-privilege permissions).
-4. Alternatively, provide six local extracts named after the logical view keys in the Python contract: daily_kpis, funnel_performance, product_performance, customer_cohorts, customer_rfm, and device_performance.
+## What is still unavailable in this execution environment
 
-## Reproducible execution
+- `BIGQUERY_PROJECT` is not set.
+- No Google Application Default Credentials identity is available.
+- The `gcloud` CLI is not installed here.
+- The BigQuery connector is disabled by the account administrator, so no provider-native BigQuery query tool is available in this chat.
+- No six-mart CSV/Parquet extracts have been supplied.
 
-Install optional BigQuery dependencies:
+Therefore no BigQuery job can be launched from this execution environment, and no source-backed GA4 metrics can be produced or reconciled here. The three investigation files remain explicitly marked as awaiting source execution. The local fixtures are synthetic test data only.
 
-\`\`\`bash
+## Exact steps required to finish live execution
+
+1. Use a GCP project with the BigQuery API enabled. The source dataset is public; no copy of the raw GA4 source is required. Set `BIGQUERY_PROJECT` to this project ID because it owns the destination datasets/tables.
+2. Authenticate in an environment that has ADC, for example with `gcloud auth application-default login`. To build the marts, the identity needs BigQuery Job User on the project and permission to create/replace tables in `commerceiq_staging`, `commerceiq_intermediate`, and `commerceiq_marts` (for example, BigQuery Data Editor on those destination datasets). To run the Python reader later, it needs BigQuery Job User and Data Viewer access to `commerceiq_marts`.
+3. Execute Account 1's SQL in the order in `work/account-1-sql-foundation/docs/sql_execution.md`: setup; profiling/schema gate; staging; intermediate models; six files in `sql/30_marts/`; then the SQL quality/reconciliation suite in `sql/90_tests/`. Keep the source date filter and do not skip the schema gate.
+4. In the same authenticated environment, install the Python extras and run the investigations and weekly report.
+
+```bash
 pip install -e ".[bigquery]"
-\`\`\`
-
-Set the project ID (the example contract resolves YOUR_GCP_PROJECT from this variable):
-
-\`\`\`bash
-# macOS/Linux
 export BIGQUERY_PROJECT="your-gcp-project"
-
-# Windows PowerShell
-$env:BIGQUERY_PROJECT = "your-gcp-project"
-\`\`\`
-
-Authenticate with ADC in the environment where the commands will run:
-
-\`\`\`bash
 gcloud auth application-default login
-\`\`\`
 
-Run the three investigations from the materialised SQL marts:
-
-\`\`\`bash
-python scripts/run_investigations.py \\
-  --source bigquery \\
-  --contract config/metric_contract.example.json \\
+python scripts/run_investigations.py \
+  --source bigquery \
+  --contract config/metric_contract.example.json \
   --output-dir reports/investigations
-\`\`\`
 
-Run the weekly report (choose an end date inside the source data window):
-
-\`\`\`bash
-python -m commerceiq.reporting.weekly_report \\
-  --source bigquery \\
-  --contract config/metric_contract.example.json \\
-  --as-of 2021-01-31 \\
+python -m commerceiq.reporting.weekly_report \
+  --source bigquery \
+  --contract config/metric_contract.example.json \
+  --as-of 2021-01-31 \
   --output reports/weekly_report.md
-\`\`\`
+```
 
-For local extracts, place the six CSV/Parquet files under data/curated/ and run the same commands with --source local --input-dir data/curated.
+On Windows PowerShell, set the project with
+`$env:BIGQUERY_PROJECT = "your-gcp-project"`.
 
-The scripts reject missing/empty mart inputs and report the failed logical view instead of creating placeholder numerical findings.
+### Local-extract alternative
 
-## Contract limits that remain explicit in reports
+Instead of authorising this Python process to query BigQuery, export the six actual materialised marts as CSV or Parquet with these exact file names under `data/curated/`:
 
-- Product conversion by price band cannot be analysed from v1.0: the product mart has no product-level add-to-cart rate, denominator-aligned product conversion field, product price or price band. The reports compare only the available item-row event counts and distinct view/buyer counts.
-- Device funnel rates are consumed from SQL as supplied. Python shows source-row medians and count context; it does not redefine the aggregate rates or infer significance from aggregated mart rows.
-- Cohort retention rows are sparse by design: only cohort/activity months with at least one retained purchaser appear. Later absent rows indicate no observed retained purchase; cohorts must be compared at equal observed age.
-- Weekly AOV is the mean of daily SQL AOV values because the daily mart does not expose the count of non-null-revenue transactions needed for a valid seven-day weighted AOV. Comparisons are suppressed if either seven-day daily window is incomplete or any value for that metric is missing.
-- Device identifier coverage percentages are not columns in the six marts. Use Account 1's profiling outputs to quantify excluded/unknown sessions before treating device comparisons as population-representative.
+- `daily_kpis.csv`
+- `funnel_performance.csv`
+- `product_performance.csv`
+- `customer_cohorts.csv`
+- `customer_rfm.csv`
+- `device_performance.csv`
+
+Then run the same scripts with `--source local --input-dir data/curated`. These must be real outputs from Account 1's SQL models; the synthetic test fixtures are not substitutes.
+
+## Contract and interpretation limits retained
+
+- Product v1.0 has item-row action counts and distinct view/buyer users, but no denominator-aligned product add-to-cart rate, product price or price band. No such fields are inferred.
+- Funnel rates are consumed from SQL without Python recomputation. Stage reach measures are not strict ordered transition probabilities.
+- Cohort rows are sparse by design; compare only equal months-since-first-purchase. Recent cohorts are right-censored at the sample cutoff.
+- RFM measures are observed-window values, not lifetime or predictive value.
+- Weekly AOV is the mean of daily SQL AOV values because the marts do not publish the non-null-revenue transaction denominator needed for a valid seven-day weighted AOV. Period comparisons are suppressed unless both full seven-day windows have complete metric coverage.
+- Device identifier-coverage percentages are not fields in the six marts. Use Account 1's profiling outputs to quantify excluded/unknown sessions before treating device comparisons as population-representative.
 
 No synthetic observations or simulated-experiment outputs should be added to the historical weekly report.
