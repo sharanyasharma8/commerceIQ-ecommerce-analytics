@@ -101,4 +101,11 @@ SELECT
          ' actual=', CAST(actual_rows AS STRING)),
   'FAIL'
 FROM null_segment_differences
+UNION ALL
+SELECT
+  'NULL_DIMENSION_ROW_COUNT_MISMATCH',
+  CONCAT(dimension_name, ' expected=', CAST(expected_rows AS STRING),
+         ' actual=', CAST(actual_rows AS STRING)),
+  'FAIL'
+FROM null_dimension_differences
 ORDER BY issue, issue_detail;
