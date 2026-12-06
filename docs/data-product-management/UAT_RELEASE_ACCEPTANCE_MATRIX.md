@@ -1,7 +1,7 @@
 # CommerceIQ UAT and Release Acceptance Matrix
 
 **Baseline under review:** six published v1.0 marts on main  
-**Main snapshot:** eae033ed850697683cdd2ae3608182f41577c46d  
+**Main snapshot:** 9e81f0dae5e298da9b8865392915c3c2741c84cd  
 **Source observation window:** 2020-11-01 through 2021-01-31  
 **Acceptance owner:** PROPOSED ROLE — UNASSIGNED: Ecommerce Analytics Product Owner  
 **Technical evidence owner:** PROPOSED ROLE — UNASSIGNED: Analytics Engineering / Warehouse Owner  
@@ -19,7 +19,7 @@ The six published products are:
 - mart_customer_rfm
 - mart_device_performance
 
-The new funnel-segmentation proposal is tracked separately in section 5. It is not part of the main v1.0 acceptance baseline.
+The additive funnel-segmentation v1.1 implementation is now on main and is tracked separately in section 5. It is not part of the frozen six-mart v1.0 baseline and remains unaccepted until live runtime validation.
 
 ### 1.1 Status definitions
 
@@ -43,7 +43,7 @@ A row status applies to the full requirement as stated, not just one sub-step. A
 5. **Visual review:** actual rendered pages, slicer/filter behaviour, blank states, titles and screenshots from Power BI Desktop.
 6. **Genuine UAT:** a business consumer role performs named use cases, confirms interpretation and records acceptance or defects.
 
-The repository records an earlier successful materialization of 13 models on 6 December 2026, but the current data-quality report says the latest profiler outputs and strengthened SQL validation results have not been executed/reviewed. The main branch records static checks, not the missing runtime layers.
+The repository records successful materialization of the original 13 models on 6 December 2026. The additive v1.1 bridge and mart are now implemented on main, but the focused extension build has not been executed. The current data-quality report records six profiler modules (seven result sets) and the 25-check validation batch as unavailable. Main records static CI checks, not the missing runtime layers.
 
 ### 1.3 Global metric and grain controls
 
@@ -62,7 +62,7 @@ The repository records an earlier successful materialization of 13 models on 6 D
 
 | Requirement ID | Business requirement | Data product | Validation method | Script/test reference | Expected result | Observed result | Difference | Defect ID | Remediation | Evidence reference | Acceptance status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| UAT-GEN-001 | Confirm the source schema, required fields, source date window and value coverage before trusting the six products. | All six | Live BigQuery profiling; review schema and field coverage. | sql/97_profile_all.sql; sql/00_profiling/00_schema_inventory.sql; 01_event_inventory.sql; 02_identifier_coverage.sql; 03_nested_parameter_item_coverage.sql; 04_source_duplicate_rows.sql | Record actual source field availability, event names, dates, event/item rows, identifier coverage and duplicate diagnostics for 2020-11-01–2021-01-31. | The latest data-quality report records all five current profiling result sets as not executed / unavailable. No source counts or coverage percentages are stated. | Not measurable: no result set or job ID retained. | Not assigned; do not assert a defect without a measured exception. | docs/data_quality_report.md; docs/source_audit.md | UNAVAILABLE |
+| UAT-GEN-001 | Confirm the source schema, required fields, source date window and value coverage before trusting the six products. | All six | Live BigQuery profiling; review schema and field coverage. | sql/97_profile_all.sql; sql/00_profiling/00_schema_inventory.sql; 01_event_inventory.sql; 02_identifier_coverage.sql; 03_nested_parameter_item_coverage.sql; 04_source_duplicate_rows.sql | Record actual source field availability, event names, dates, event/item rows, identifier coverage and duplicate diagnostics for 2020-11-01–2021-01-31. | The latest data-quality report records all seven result sets from six profiler modules as not executed / unavailable. No source counts or coverage percentages are stated. | Not measurable: no result set or job ID retained. | Not assigned; do not assert a defect without a measured exception. | docs/data_quality_report.md; docs/source_audit.md | UNAVAILABLE |
 | UAT-GEN-002 | Confirm all six published schemas match the frozen interface. | All six | Live SQL schema test plus static contract validator. | sql/90_tests/10_mart_schema_contract.sql; docs/data_contract.md; powerbi/validation/validate_project.py | Exactly 66 expected field/type tuples across six marts; no missing or additional columns. | Data-quality report records static PASS for 66 expected contract tuples; live BigQuery schema result is unavailable. | No live schema difference can be calculated. | Not assigned. | Run the SQL schema test against the current tables and retain the zero-row result plus job ID. | docs/data_quality_report.md; powerbi/validation/README.md; SQL static run: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544949 | UNAVAILABLE |
 | UAT-GEN-003 | Prove that each mart contains exactly one row per documented logical key. | All six | Live duplicate-key SQL query and Python uniqueness validation. | sql/90_tests/09_mart_grain_checks.sql; src/commerceiq/quality.py require_unique; tests/python/test_analysis.py | Duplicate key groups = 0 for event_date; event_date × device × OS × browser; product_id; cohort_month × activity_month; customer_id; device × OS × browser. | Python uniqueness behaviour is covered by tests; current live SQL results are not recorded. | No live duplicate count available. | Not assigned. | Run the grain query; investigate duplicate groups at their source key before allowing consumption. | docs/data_quality_report.md; tests/python/test_analysis.py | UNAVAILABLE |
 | UAT-GEN-004 | Quantify missing user, session and transaction keys and prove the modeled identified-key sets. | Daily KPIs, Funnel, Product, Cohorts, RFM, Device | Live source coverage and exact set reconciliation. | sql/90_tests/02_missing_identifiers.sql; 11_session_key_coverage.sql; 14_transaction_identifier_coverage.sql; src/commerceiq/quality.py | Missing identifiers quantified; int_sessions equals exact distinct non-NULL (user_pseudo_id, ga_session_id) source pairs; canonical transaction model equals exact distinct non-empty purchase transaction_id values. Missing source identifiers are reported as WARN, not fabricated. | Current set-difference values and missing-key counts are unavailable. | Not measurable. | Not assigned. | Execute checks 02, 11 and 14; retain result values and investigate any set mismatch before acceptance. | docs/data_quality_report.md; sql/90_tests/11_session_key_coverage.sql; sql/90_tests/14_transaction_identifier_coverage.sql | UNAVAILABLE |
@@ -110,38 +110,40 @@ This index identifies the current authored measure mapping. It is not evidence t
 ### 4.1 Static/CI evidence recorded on main
 
 The README and data-quality report reference these main-snapshot workflow runs:
-- SQL source validation: 125 static checks passed for SQL model/build targets, profiler sources, the fixture, 20 test scripts and 66 schema contract columns: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544949
-- Python CI: 62 tests passed on each of Python 3.10, 3.11 and 3.12, including fixture-backed tests and report smoke tests: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544907
-- Power BI source validation: 671 static source checks passed across schema, mapping, measures, model relationships, pages and visuals: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544844
+- SQL source validation: 185 static checks passed for 15 model builds, six profiler modules, the fixture, 25 data-quality tests, 66 v1.0 contract columns and 14 v1.1 extension columns: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709414586
+- Python CI: 62 tests passed on each of Python 3.10, 3.11 and 3.12, including fixture-backed tests and report smoke tests: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709414569
+- Power BI source validation on main: 671 static source checks passed across the six v1.0 mart schemas, 43 existing measures, four relationships, four pages and 36 visuals: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709414501
 
 These runs are static/source/fixture evidence. They do not establish live BigQuery validation results, SQL-to-Python numerical agreement, SQL-to-DAX equality, Power BI Desktop refresh/rendering or genuine consumer UAT.
 
 ### 4.2 Live evidence currently unavailable
 
 The current docs/data_quality_report.md records:
-- The six marts were previously reported materialized on 6 December 2026 (three dataset declarations plus 13 model table builds); the job ID is not retained in the repository.
-- The latest five source-profiler result sets are unavailable/not executed.
-- The current strengthened 20-check SQL validation result sets are unavailable/not reviewed.
+- The six v1.0 marts were previously reported materialized on 6 December 2026 (three dataset declarations plus 13 model table builds); the job ID is not retained in the repository.
+- The v1.1 int_session_funnel_segments bridge and mart_funnel_segment_performance require the focused build script; that runtime build has not been recorded.
+- The latest six profiler modules / seven result sets are unavailable/not executed.
+- The current 25-check SQL validation result sets are unavailable/not reviewed.
 - Actual source counts, identifier coverage, row uniqueness, transaction revenue totals, item/order differences, cohort values and runtime statuses are not claimed.
 - Power BI Desktop refresh, DAX execution, numerical reconciliation, rendered screenshots and PBIX export remain runtime checks.
 
 ### 4.3 Release gate order
 
-1. Execute current source profiling and review the outputs.
-2. Execute sql/98_validate_all.sql against the existing materialized six marts. Record each result set and BigQuery job ID; resolve FAIL and document WARN/REVIEW.
-3. Run source-backed Python reports and the seven-day report from the same snapshot; capture row counts, dates, outputs and rate checks.
-4. Refresh all six Power BI tables in Desktop.
-5. Execute matching queries in powerbi/validation/reconciliation.sql and reconciliation.dax; compare unrounded results under identical source/date/filter context.
-6. Inspect all four report pages and retain screenshots; test slicers, cross-filtering, NULL states and documented snapshot/date behaviour.
-7. Complete genuine UAT and obtain acceptance from the proposed business owner role.
+1. Execute sql/97_profile_all.sql and review all seven result sets from the six profiler modules.
+2. Run sql/99_build_funnel_segment_performance.sql to create only the two new extension tables; do not rebuild the original 13 model tables.
+3. Execute sql/98_validate_all.sql and review all four fixture assertions plus 25 numbered SQL checks. Record each result set and BigQuery job ID; resolve FAIL and document WARN/REVIEW.
+4. Run the currently supported six-mart Python reports and seven-day report from the same source snapshot; capture row counts, dates, outputs and rate checks. The v1.1 funnel extension is not yet wired into the main Python consumer.
+5. Refresh the six v1.0 Power BI tables in Desktop. The seventh table and segment visuals are proposed in PR #9 and are not on main.
+6. Execute matching queries in powerbi/validation/reconciliation.sql and reconciliation.dax; compare unrounded results under identical source/date/filter context.
+7. Inspect all four main report pages and retain screenshots; test slicers, cross-filtering, NULL states and documented snapshot/date behaviour. Complete the segment-page refresh and review only after PR #9 is merged.
+8. Complete genuine UAT and obtain acceptance from the proposed business owner role.
 
 No product receives full release acceptance until the required layer(s) in this sequence have actual evidence. A successful source build or CI workflow does not bypass later gates.
 
-## 5. Proposed funnel segmentation extension
+## 5. Funnel segmentation extension — implemented on main, acceptance pending
 
 | Requirement ID | Business requirement | Data product | Validation method | Script/test reference | Expected result | Observed result | Difference | Defect ID | Remediation | Evidence reference | Acceptance status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| UAT-EXT-001 | Compare funnel session-stage reach by product category, device category, first-user source/medium and event/session date. | Proposed mart_funnel_segment_performance | Implementation review, live build, schema/grain/coverage checks and cross-mart reconciliation. | PR #8: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/8; PR #9: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/9 | New mart is separately versioned; category non-additivity and first-user attribution semantics are explicit; original six-mart v1.0 contract is unchanged; live checks and consumer reconciliation pass before release. | PR #8 remains open/unmerged on a branch from main. PR #9 remains open and is based on PR #8's branch. No merged main implementation or runtime validation result is confirmed by the current repository state. | No actual result/difference available. | Not assigned. | Merge and build the extension, execute its focused validation suite, verify source/acquisition/category coverage and reconciliation, then complete Python/Power BI consumer acceptance. | PR #8 and PR #9; current main baseline | PENDING |
+| UAT-EXT-001 | Compare funnel session-stage reach by product category, device category, first-user source/medium and event date. | Implemented v1.1 mart_funnel_segment_performance (not runtime-accepted) | Live focused build, schema/grain/coverage checks, NULL/category attribution checks and distinct-session reconciliation to the general funnel. | sql/99_build_funnel_segment_performance.sql; sql/90_tests/21_funnel_segment_schema_contract.sql through 25_funnel_segment_reconciliation.sql; PR #8: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/8; PR #9: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/9 | Exact 14-column v1.1 schema; unique five-dimension mart grain and session-category bridge key; category NULLs preserved; stage counts/rates valid; distinct session/stage totals reconcile to original funnel by event_date × device_category; first-user semantics explicit; original v1.0 66 columns unchanged. | PR #8 merged to main in commit 9e81f0dae5e298da9b8865392915c3c2741c84cd. SQL implementation exists. Focused BigQuery build and live validation are UNAVAILABLE. PR #9 remains open/unmerged against main; it proposes the Power BI consumer extension. | No live result/difference available. | Not assigned. | Run six-module profiling, the focused build and all 25 SQL checks; retain query job IDs/results; then merge PR #9 only after matching SQL/DAX and Desktop visual acceptance. | docs/data_quality_report.md; main SQL static run: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47709414586 | UNAVAILABLE |
 
 ## 6. Defect and remediation handling
 
