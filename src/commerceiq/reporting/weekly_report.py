@@ -94,7 +94,7 @@ def _aggregate_period(
         "transactions": int(transaction_values.sum()) if transaction_complete else None,
         "mean_daily_aov": float(aov_values.mean()) if aov_complete else None,
         "mean_daily_active_users": float(active_values.mean()) if active_complete else None,
-        "mean_daily_purchasers": float(purchaser_values.mean()) if purchasers_complete else None,
+        "mean_daily_purchasers": float(purchaser_values.mean()) if purchaser_complete else None,
         "days_with_data": int(len(observed_dates)),
         "full_dates": full_dates,
         "revenue_complete": revenue_complete,
