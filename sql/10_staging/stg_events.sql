@@ -1,11 +1,14 @@
--- One row per source GA4 event row, including exact duplicates.
--- event_id is a generated surrogate, not a source-provided primary key.
-CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
-OPTIONS(description = 'One row per GA4 event; item arrays remain nested and event revenue remains at event grain.') AS
+-- Grain: one row per source GA4 event row, including exact duplicates.
+-- event_id is a deterministic analytical surrogate, not a GA4 source primary key.
+CREATE OR REPLACE TABLE \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
+OPTIONS(description = 'One row per source GA4 event; raw items retained as an array and event revenue retained at event grain.') AS
 WITH source_rows AS (
-  SELECT _TABLE_SUFFIX AS source_table_suffix, t AS source_record
-  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS t
-  WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
+  SELECT _TABLE_SUFFIX AS source_table_suffix, source_record
+  FROM (
+    SELECT _TABLE_SUFFIX, t AS source_record
+    FROM \`bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*\` AS t
+    WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
+  )
 ),
 serialized AS (
   SELECT source_table_suffix, source_record, TO_JSON_STRING(source_record) AS source_record_json
@@ -26,7 +29,7 @@ SELECT
   event_fingerprint,
   duplicate_ordinal,
   source_table_suffix,
-  PARSE_DATE('%Y%m%d', source_record.event_date) AS event_date,
+  SAFE.PARSE_DATE('%Y%m%d', source_record.event_date) AS event_date,
   source_record.event_timestamp AS event_timestamp_micros,
   TIMESTAMP_MICROS(source_record.event_timestamp) AS event_timestamp,
   source_record.event_name,

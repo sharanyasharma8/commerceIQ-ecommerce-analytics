@@ -2,50 +2,71 @@
 
 ## Prerequisites
 
-- A Google Cloud project with BigQuery enabled.
-- Permission to create datasets/tables in that project and query the public source dataset.
-- BigQuery Standard SQL.
-- Output datasets created in the same BigQuery location as the source dataset.
+- A Google Cloud project with BigQuery enabled and permission to create datasets/tables.
+- Permission to query the public BigQuery sample dataset.
+- BigQuery Standard SQL enabled in the query editor.
+- Output datasets created in the same BigQuery location as the public source dataset.
 
-The source is public and is not copied into this repository. Do not commit credentials, downloaded source tables, or local service-account files.
+The raw source is public and is not copied into this repository. Do not commit service-account JSON files, access tokens, local credentials, or downloaded raw data.
 
 ## Configure the target project
 
-All warehouse SQL uses the valid identifier placeholder `YOUR_GCP_PROJECT`. Replace that exact token in every `.sql` file with the GCP project ID that will own the output datasets. Keep the public source reference unchanged.
+All destination table references use the identifier placeholder YOUR_GCP_PROJECT. Replace that exact token in every SQL file with the GCP project ID that will own the output datasets. Do not change the public source reference or source date suffix range unless the source audit, contract, and all reconciliation tests are updated together.
 
-Create the output datasets by running `sql/00_setup.sql`.
+Run sql/00_setup.sql to create commerceiq_staging, commerceiq_intermediate, and commerceiq_marts.
 
-## Execution order
+## Cost controls
 
-Run the scripts in this order. Each model is a `CREATE OR REPLACE TABLE` build and can be rerun.
+1. Run the metadata-only schema inventory and required-source-field check first; they read INFORMATION_SCHEMA, not event payload rows.
+2. Profiling and model SQL filters _TABLE_SUFFIX between 20201101 and 20210131. Keep this predicate in every raw source query.
+3. Use BigQuery's query validator or dry-run/bytes-processed estimate before executing full profiling, staging, or reconciliation queries.
+4. Run each profile once and save result exports for the source audit. Avoid repeatedly scanning the wildcard source for single-field questions; combine field coverage into the provided profiling queries.
+5. The exact duplicate and parameter duplicate diagnostics serialize source rows and may process more bytes than simple counts. Run them only when needed and review the estimate first.
 
-1. **Profile the source:** run all scripts in `sql/00_profiling/` in numeric order. Review the live column-field inventory before building the models. Profiling queries scan source rows except the metadata-only schema inventory; check BigQuery bytes-processed estimates.
-2. **Stage source events:** run `sql/10_staging/stg_events.sql`.
-3. **Flatten items:** run `sql/10_staging/stg_item_events.sql`.
-4. **Build intermediate models:** run `int_sessions.sql`, `int_transactions.sql`, `int_transaction_items.sql`, `int_customer_purchases.sql`, and `dim_products.sql` in `sql/20_intermediate/`. The transaction-item model depends on both transactions and staged items.
-5. **Build marts:** run all six SQL files in `sql/30_marts/`.
-6. **Run tests:** execute `sql/95_fixtures/fixture_event_item_grain.sql`, then every query in `sql/90_tests/`. Investigate all FAIL rows and document WARN results in `docs/data_quality_report.md`.
+## Build order
 
-## Source window
+Run with Standard SQL in the following order:
 
-The source SQL filters table suffixes from `20201101` through `20210131`, consistent with the published dataset window. Keep the suffix predicate aligned in source reconciliation tests if you deliberately change the date range. If changed, update the source audit, snapshot semantics, and downstream comparison window too.
+1. **Source profiling:** execute sql/00_profiling/00_schema_inventory.sql, then 01_event_inventory.sql, 02_identifier_coverage.sql, 03_nested_parameter_item_coverage.sql, and 04_source_duplicate_rows.sql. Execute sql/90_tests/19_required_source_field_schema.sql as a schema gate. Do not build if a referenced source field is absent; reconcile the SQL to the live schema first.
+2. **Event staging:** execute sql/10_staging/stg_events.sql.
+3. **Item staging:** execute sql/10_staging/stg_item_events.sql.
+4. **Intermediate entities:** execute int_sessions.sql and int_transactions.sql. Then execute int_transaction_items.sql, int_customer_purchases.sql, and dim_products.sql. The transaction-item model depends on transactions and item staging; the customer rollup depends on transactions; the product dimension depends on item staging.
+5. **Six analytical marts:** execute all six files in sql/30_marts/. Each is a CREATE OR REPLACE TABLE build and may be rerun.
+6. **Synthetic regression fixture:** execute sql/95_fixtures/fixture_event_item_grain.sql. This fixture tests the event/item revenue-grain hazard and is not a source-data validation.
+7. **Data-quality suite:** execute each query in sql/90_tests/ in numeric order. Investigate all FAIL rows and document WARN/REVIEW results. Execute the independent source-to-transaction-to-daily revenue reconciliation after the marts exist.
 
-## Output tables
+## Model dependencies
 
-- `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
-- `YOUR_GCP_PROJECT.commerceiq_staging.stg_item_events`
-- `YOUR_GCP_PROJECT.commerceiq_intermediate.int_sessions`
-- `YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions`
-- `YOUR_GCP_PROJECT.commerceiq_intermediate.int_transaction_items`
-- `YOUR_GCP_PROJECT.commerceiq_intermediate.int_customer_purchases`
-- `YOUR_GCP_PROJECT.commerceiq_intermediate.dim_products`
-- Six tables in `YOUR_GCP_PROJECT.commerceiq_marts`, as specified by [the data contract](data_contract.md).
+- stg_events: raw source only.
+- stg_item_events: stg_events.
+- int_sessions: stg_events.
+- int_transactions: stg_events.
+- int_transaction_items: int_transactions + stg_item_events.
+- int_customer_purchases: int_transactions.
+- dim_products: stg_item_events.
+- mart_daily_kpis: stg_events + int_sessions + int_transactions.
+- mart_funnel_performance: int_sessions.
+- mart_product_performance: dim_products + stg_item_events + int_transaction_items.
+- mart_customer_cohorts: int_customer_purchases + int_transactions.
+- mart_customer_rfm: int_customer_purchases + stg_events.
+- mart_device_performance: int_sessions + int_transactions.
 
-## Execution notes
+## Output datasets and consumers
 
-- The live schema inventory is authoritative. If a source field referenced by staging is absent, update staging and the data contract before proceeding; do not substitute an assumed GA4 field.
-- The source window is historical. RFM `snapshot_date` is the maximum observed source event date, not today's date.
-- The item table is intentionally one row per item position. Do not sum event-level revenue after joining it to events.
-- The transaction model keeps one earliest purchase event per transaction ID. Duplicate IDs are surfaced by the DQ suite.
-- The `traffic_source` fields used here represent first-user acquisition dimensions, not session-attributed source/medium/campaign.
-- The sample is obfuscated. It may contain placeholder dimensions and incomplete fields, and its metrics must not be compared directly with a live analytics property.
+All six consumer-facing mart names, types, grains, and metric definitions are frozen in docs/data_contract.md v1.0. Python and Power BI implementations should consume those exact columns. Upstream model fields are described in docs/data_dictionary.md.
+
+## Execution and limitations
+
+- Date fields preserve the GA4 property's event_date calendar; event_timestamp is a UTC received timestamp.
+- Session identity is the pair user_pseudo_id and ga_session_id. Missing identifiers do not create sessions.
+- Transaction ID duplication is diagnosed; the earliest received purchase event is canonical for aggregation.
+- Gross purchase revenue is not net of refunds. Refund values are retained for QA but not subtracted from the revenue mart.
+- Item-level and order-level revenue are reported separately. A mismatch is a diagnostic unless a specific business reconciliation rule is agreed.
+- Funnel rates are session reach ratios, not sequential transition probabilities. Equal event timestamps are ambiguous in this sample.
+- Cohort membership is based on first purchase observed within the three-month sample. January cohorts have limited future observation.
+- RFM is raw historical sample-window R/F/M; no score bands are included.
+- The source is obfuscated and may contain placeholder dimensions and incomplete fields. Do not compare its values directly with a live Analytics property.
+
+## Runtime sign-off
+
+After execution, populate docs/data_quality_report.md with the actual job date, row counts, key coverage, reconciliation deltas, and test outcomes. Link to or preserve BigQuery query job IDs. Never mark a check PASS merely because its SQL file exists.

@@ -1,144 +1,145 @@
 # Analytical data contract
 
-**Status:** Initial contract — published before the transformation models.  
+**Status:** Frozen consumer contract for the six analytical marts  
 **Contract version:** 1.0  
 **Warehouse dialect:** BigQuery Standard SQL  
-**Dataset names:** `commerceiq_staging`, `commerceiq_intermediate`, `commerceiq_marts` in the consumer's GCP project.
+**Target datasets:** commerceiq_staging, commerceiq_intermediate, and commerceiq_marts in the consumer's GCP project.
 
-The six tables below are the shared interface for downstream analysis. Consumers should read these marts rather than parse raw GA4 nested records. Date columns are derived from the source `event_date` field and retain the GA4 property's event-date calendar; they are not converted to UTC. Event timestamp columns are timestamps derived from the GA4 microsecond timestamp. Currency-suffixed fields are USD unless explicitly marked otherwise. Null dimension values are retained as null.
+Downstream consumers should read these six mart tables rather than parse the nested GA4 source export. The exact column names, BigQuery data types, grains, and definitions below are the interface. Do not rename, repurpose, or silently change a field. Date columns preserve GA4's source event_date calendar (the Analytics property's registered timezone), not UTC. Timestamp columns are UTC timestamps converted from GA4's integer microsecond timestamp. Currency-suffixed fields are USD unless marked local. Null dimension values remain NULL.
 
-## Global semantics
+## Global identity, grain, and financial rules
 
-- **Event:** one source row in `events_*`. The staging `event_id` is a generated surrogate and is not a GA4 source identifier.
-- **Session:** one distinct pair `(user_pseudo_id, ga_session_id)`; a record missing either member is not an identified session.
-- **User/customer:** `user_id` when non-empty, otherwise `user_pseudo_id`. `customer_id` is prefixed with `user_id:` or `user_pseudo_id:` to prevent cross-type key collisions. This fallback is not cross-device identity stitching.
-- **Transaction:** one non-empty `ecommerce.transaction_id` on a purchase event. Duplicate transaction IDs are diagnosed; a canonical earliest purchase event is retained for financial aggregation.
-- **Product view:** an item row on a `view_item` event is distinct from a `view_item` event or a session containing such an event.
-- **Add-to-cart:** item rows on `add_to_cart` events for product-level counts; sessions containing at least one `add_to_cart` event for funnel session metrics.
-- **Revenue:** event-level `ecommerce.purchase_revenue_in_usd` for orders and daily KPIs; item-level `items.item_revenue_in_usd` for product KPIs. Never add event-level revenue after joining to flattened `items`.
-- **Rates:** numerator divided by denominator with `SAFE_DIVIDE`; no qualifying denominator yields NULL, not zero.
-- **Financial values:** stored as BigQuery `NUMERIC` after safe conversion. Missing source values remain NULL.
+- **Event:** one row in the source events_YYYYMMDD export. event_id is a deterministic analytical surrogate generated from a row fingerprint and duplicate occurrence ordinal; it is not a GA4 event identifier.
+- **Event-item:** one position in an event's repeated items array. The key is (event_id, item_offset).
+- **Session:** one pair (user_pseudo_id, ga_session_id). Both components are mandatory; no session is invented when either is missing. The JSON session_key is a convenience representation; the pair columns remain the authoritative key.
+- **User:** distinct non-empty user_pseudo_id for activity metrics.
+- **Customer:** non-empty user_id where available, otherwise non-empty user_pseudo_id. customer_id is prefixed with user_id: or user_pseudo_id: and customer_key_type is retained. This fallback is not cross-device identity stitching. A person may have separate anonymous and authenticated keys.
+- **Transaction:** one non-empty ecommerce.transaction_id observed on a purchase event. Multiple purchase events with the same ID are diagnosed; the earliest received event is selected as the canonical financial record. Duplicate transaction identifiers remain a data-quality warning because they may represent reused IDs, not duplicate delivery.
+- **Revenue:** gross purchase revenue is the canonical transaction-level ecommerce.purchase_revenue_in_usd. Item revenue is items.item_revenue_in_usd and is used only for product performance. Never sum event-level revenue after joining or unnesting items.
+- **Refunds:** refund-value fields are retained in staging and validated, but refunds are not deducted from gross purchase revenue and are not represented as a net-revenue mart KPI. Do not label gross purchase revenue as net revenue.
+- **Rates:** count ratios are NUMERIC and calculated with SAFE_DIVIDE; undefined denominators produce NULL, not zero.
+- **Missing values:** missing source identifiers or financial values remain NULL and are excluded only from the corresponding identified-grain metric. They are never synthesized as users, sessions, products, transactions, or zero revenue.
 
-## 1. `mart_daily_kpis`
+## 1. mart_daily_kpis
 
-**Grain / key:** one row per `event_date` (DATE). Primary logical key: `event_date`.
-
-| Column | BigQuery type | Definition |
-|---|---|---|
-| `event_date` | DATE | GA4 source event date, unaltered from the source calendar. |
-| `event_count` | INT64 | Count of staged source event rows on the date. |
-| `active_users` | INT64 | Distinct non-null `user_pseudo_id` with at least one event that date. |
-| `sessions` | INT64 | Distinct identified sessions with at least one event, assigned to the first observed event date. |
-| `product_view_events` | INT64 | Count of `view_item` event rows. |
-| `product_view_sessions` | INT64 | Identified sessions containing one or more `view_item` events. |
-| `add_to_cart_events` | INT64 | Count of `add_to_cart` event rows. |
-| `add_to_cart_sessions` | INT64 | Identified sessions containing one or more `add_to_cart` events. |
-| `checkout_events` | INT64 | Count of `begin_checkout` event rows. |
-| `checkout_sessions` | INT64 | Identified sessions containing one or more `begin_checkout` events. |
-| `purchase_events` | INT64 | Count of purchase event rows, including events without a usable transaction ID. |
-| `distinct_transactions` | INT64 | Count of canonical non-null transaction IDs attributed to purchase date. |
-| `purchasers` | INT64 | Distinct identified customer keys with a canonical transaction on the date. |
-| `gross_revenue_usd` | NUMERIC | Sum of canonical transaction USD revenue; NULL if all included revenue values are NULL. |
-| `average_order_value_usd` | NUMERIC | Gross USD revenue divided by transactions having non-null USD revenue. |
-| `purchase_conversion_rate` | NUMERIC | Identified purchase sessions divided by identified sessions assigned to that date. |
-
-**Inclusions/exclusions:** all staged events contribute to event counts; users require non-null pseudonymous ID; sessions require both session-key components; purchase events without transaction IDs are retained in purchase-event count but excluded from transaction count and revenue. AOV denominator is transactions with non-null revenue.
-
-## 2. `mart_funnel_performance`
-
-**Grain / key:** one row per `event_date, device_category, operating_system, browser`. Dimension nulls are retained.
+**Grain / logical key:** one row per GA4 source event_date (DATE). Event metrics are assigned by event date. Session metrics are assigned by the session's first observed event date. Transactions and revenue are assigned by canonical purchase date; these bases intentionally differ for sessions spanning date boundaries.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
-| `event_date` | DATE | First observed source event date for the session. |
-| `device_category` | STRING | GA4 device category captured for the session. |
-| `operating_system` | STRING | GA4 device operating system. |
-| `browser` | STRING | GA4 browser. |
-| `sessions` | INT64 | Identified sessions in the segment. |
-| `product_view_sessions` | INT64 | Sessions with at least one `view_item`. |
-| `add_to_cart_sessions` | INT64 | Sessions with at least one `add_to_cart`. |
-| `checkout_sessions` | INT64 | Sessions with at least one `begin_checkout`. |
-| `purchase_sessions` | INT64 | Sessions with at least one purchase event. |
-| `view_to_cart_rate` | NUMERIC | Add-to-cart sessions / product-view sessions. |
-| `cart_to_checkout_rate` | NUMERIC | Checkout sessions / add-to-cart sessions. |
-| `checkout_to_purchase_rate` | NUMERIC | Purchase sessions / checkout sessions. |
-| `session_purchase_conversion_rate` | NUMERIC | Purchase sessions / sessions. |
+| event_date | DATE | GA4 source event date in the property's registered timezone. |
+| event_count | INT64 | Count of staged source event rows, including exact duplicate source rows. |
+| active_users | INT64 | Distinct non-null user_pseudo_id with an event on the date. |
+| sessions | INT64 | Identified sessions assigned to their first observed event date. |
+| product_view_events | INT64 | Count of source view_item event rows, independent of item count. |
+| product_view_sessions | INT64 | Identified sessions containing at least one view_item event. |
+| add_to_cart_events | INT64 | Count of source add_to_cart event rows. |
+| add_to_cart_sessions | INT64 | Identified sessions containing at least one add_to_cart event. |
+| checkout_events | INT64 | Count of source begin_checkout event rows. |
+| checkout_sessions | INT64 | Identified sessions containing at least one begin_checkout event. |
+| purchase_events | INT64 | Count of source purchase event rows, including rows without a usable transaction ID. |
+| distinct_transactions | INT64 | Count of canonical non-empty transaction IDs attributed to purchase date. |
+| purchasers | INT64 | Distinct identified customer keys with a canonical transaction on the date. |
+| gross_revenue_usd | NUMERIC | Sum of canonical transaction-level USD purchase revenue; refunds are not deducted. NULL if all included transaction revenues are NULL. |
+| average_order_value_usd | NUMERIC | Gross USD revenue / canonical transactions with non-null USD revenue. |
+| purchase_conversion_rate | NUMERIC | Identified purchase sessions / identified sessions, both assigned to session first-observed date. A purchase event counts even if transaction ID is missing. |
 
-**Inclusions/exclusions:** session-based, not event-based. A session may qualify for multiple stages; these are stage reach rates, not mutually exclusive counts. Missing session IDs are excluded.
+**Inclusions/exclusions:** users require non-null pseudonymous ID; sessions require both session key components; transaction revenue requires non-empty transaction ID; AOV denominator excludes null-revenue transactions. A date with no matched session has zero session count and NULL conversion rate. A date with no transaction join has zero transactions/purchasers and NULL revenue/AOV.
 
-## 3. `mart_product_performance`
+## 2. mart_funnel_performance
 
-**Grain / key:** one row per non-null `product_id`.
-
-| Column | BigQuery type | Definition |
-|---|---|---|
-| `product_id` | STRING | GA4 item identifier. |
-| `product_name` | STRING | Best available non-empty item name from observed item records. |
-| `brand` | STRING | Best available item brand. |
-| `category` | STRING | Best available primary item category. |
-| `product_view_item_rows` | INT64 | Number of item rows on `view_item` events. |
-| `add_to_cart_item_rows` | INT64 | Number of item rows on `add_to_cart` events. |
-| `purchase_item_rows` | INT64 | Number of item rows attached to canonical transaction purchase events. |
-| `units_sold` | INT64 | Sum of non-null item quantities on canonical transaction purchase events; zero when no non-null quantity is available. |
-| `item_revenue_usd` | NUMERIC | Sum of non-null source item revenue in USD; not inferred from event revenue. |
-| `product_view_users` | INT64 | Distinct non-null pseudonymous users with a product view. |
-| `buyer_users` | INT64 | Distinct non-null pseudonymous users with a purchased product item. |
-
-**Inclusions/exclusions:** item-level actions only; rows missing product ID are excluded from this mart and counted by DQ checks. Product revenue remains NULL when no item-revenue value is available. Null quantities do not contribute to units sold; a product with no non-null purchase quantities exposes zero units, while null quantity rows remain visible in DQ checks.
-
-## 4. `mart_customer_cohorts`
-
-**Grain / key:** one row per `cohort_month, activity_month` where at least one cohort customer purchased in that activity month.
+**Grain / logical key:** one row per event_date, device_category, operating_system, browser. Device dimensions come from the session's deterministic first-event attribute record; NULL dimensions are retained.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
-| `cohort_month` | DATE | First-purchase calendar month, normalized to month start. |
-| `activity_month` | DATE | Calendar month containing a customer's canonical purchase. |
-| `months_since_first_purchase` | INT64 | Month difference from cohort month; must be non-negative. |
-| `cohort_customers` | INT64 | Number of identified customers in the cohort. |
-| `retained_customers` | INT64 | Distinct cohort customers with at least one purchase in the activity month. |
-| `retention_rate` | NUMERIC | Retained customers / cohort customers. |
+| event_date | DATE | First observed source event date for the session. |
+| device_category | STRING | GA4 device category. |
+| operating_system | STRING | GA4 operating system. |
+| browser | STRING | GA4 browser. |
+| sessions | INT64 | Count of identified sessions in the segment. |
+| product_view_sessions | INT64 | Sessions containing one or more view_item events. |
+| add_to_cart_sessions | INT64 | Sessions containing one or more add_to_cart events. |
+| checkout_sessions | INT64 | Sessions containing one or more begin_checkout events. |
+| purchase_sessions | INT64 | Sessions containing one or more purchase events. |
+| view_to_cart_rate | NUMERIC | Add-to-cart session reach / product-view session reach. |
+| cart_to_checkout_rate | NUMERIC | Checkout session reach / add-to-cart session reach. |
+| checkout_to_purchase_rate | NUMERIC | Purchase session reach / checkout session reach. |
+| session_purchase_conversion_rate | NUMERIC | Purchase session reach / identified sessions. |
 
-**Inclusions/exclusions:** customers need a valid customer key and canonical transaction. This is purchase retention, not active-user retention. A customer with no later purchase contributes no row for that later month.
+**Inclusions/exclusions:** identified sessions only. A session may appear in multiple stage counts. These ratios are stage-reach ratios, not ordered transition probabilities or sequential drop-off rates. Timestamp order diagnostics are in the SQL test suite and do not redefine these rates.
 
-## 5. `mart_customer_rfm`
+## 3. mart_product_performance
 
-**Grain / key:** one row per identified customer key.
-
-| Column | BigQuery type | Definition |
-|---|---|---|
-| `customer_id` | STRING | Selected customer identifier prefixed with its source type. |
-| `customer_key_type` | STRING | `user_id` or `user_pseudo_id`, identifying the selected key source. |
-| `snapshot_date` | DATE | Maximum observed source event date in the export window. |
-| `first_purchase_date` | DATE | First canonical transaction date. |
-| `last_purchase_date` | DATE | Last canonical transaction date. |
-| `recency_days` | INT64 | Snapshot date minus last purchase date in days. |
-| `frequency_transactions` | INT64 | Count of canonical transactions. |
-| `monetary_value_usd` | NUMERIC | Sum of non-null canonical transaction revenue in USD. |
-| `average_order_value_usd` | NUMERIC | Monetary value / number of transactions with non-null USD revenue. |
-
-**Inclusions/exclusions:** customers require an identifier and at least one transaction. Monetary value is NULL when all transaction USD revenue values are NULL. RFM values are descriptive of this sample window, not a forward-looking customer value estimate.
-
-## 6. `mart_device_performance`
-
-**Grain / key:** one row per `device_category, operating_system, browser`. Null dimensions are retained.
+**Grain / logical key:** one row per non-null trimmed product_id, across the full sample window. This is a snapshot mart, not date-sliceable.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
-| `device_category` | STRING | GA4 device category. |
-| `operating_system` | STRING | GA4 operating system. |
-| `browser` | STRING | GA4 browser. |
-| `sessions` | INT64 | Count of identified sessions. |
-| `active_users` | INT64 | Distinct pseudonymous users in those sessions. |
-| `purchase_sessions` | INT64 | Sessions containing at least one purchase event. |
-| `transactions` | INT64 | Canonical transaction count attributed through the session key. |
-| `purchasers` | INT64 | Distinct identified customers with a canonical transaction attributed through the session key. |
-| `gross_revenue_usd` | NUMERIC | Sum of canonical transaction USD revenue attributed through the session key. |
-| `average_order_value_usd` | NUMERIC | Gross USD revenue / transactions having non-null USD revenue. |
-| `purchase_conversion_rate` | NUMERIC | Purchase sessions / sessions. |
+| product_id | STRING | Non-empty trimmed GA4 item ID. |
+| product_name | STRING | Latest non-null observed item_name for the ID, with deterministic tie-break. |
+| brand | STRING | Latest non-null observed item_brand. |
+| category | STRING | Latest non-null primary item_category; category levels 2–5 are not part of this contract. |
+| product_view_item_rows | INT64 | Number of event-item rows on view_item events. Not the number of view events. |
+| add_to_cart_item_rows | INT64 | Number of event-item rows on add_to_cart events. Not the number of add-to-cart events. |
+| purchase_item_rows | INT64 | Number of item rows attached to canonical purchase events. Not the number of transactions or purchase events. |
+| units_sold | INT64 | Sum of non-null item quantity on canonical transaction purchase items; zero when none contribute. |
+| item_revenue_usd | NUMERIC | Sum of non-null item-level USD revenue on canonical transaction items; not inferred from event revenue. |
+| product_view_users | INT64 | Distinct non-null pseudonymous users with a product item row on view_item. |
+| buyer_users | INT64 | Distinct non-null pseudonymous users with a canonical purchase item row for the product. |
 
-**Inclusions/exclusions:** device attributes are taken from the first observed event for the session. Purchases without a complete session key remain eligible for daily/customer metrics where otherwise identified, but are not attributed to a device segment.
+**Inclusions/exclusions:** items missing product ID are omitted from this mart and reported by DQ. Name/brand/category conflicts are profiled; the dimension selects the latest non-null value. Product view/buyer user counts are separately distinct within product. Their ratio is not a guaranteed probability because the sets are not proven nested; this contract does not publish a product conversion KPI or a unit-price band.
 
-## Change control
+## 4. mart_customer_cohorts
 
-Downstream work should treat this schema as version 1.0. A change to a column name, type, semantic definition, null rule, or row grain requires a documented contract version update and a heads-up to downstream consumers before the SQL change is merged. Additive columns are also announced because consumer SELECT lists and semantic models may use explicit schemas.
+**Grain / logical key:** one row per cohort_month, activity_month with at least one identified customer purchase in the activity month.
+
+| Column | BigQuery type | Definition |
+|---|---|---|
+| cohort_month | DATE | Month start of the customer's first canonical purchase observed within the fixed sample window. |
+| activity_month | DATE | Month start of the canonical purchase activity. |
+| months_since_first_purchase | INT64 | Calendar-month difference between activity and cohort month. |
+| cohort_customers | INT64 | Count of identified customers whose first observed sample-window purchase is in cohort month. |
+| retained_customers | INT64 | Distinct cohort customers with at least one canonical purchase in activity month. |
+| retention_rate | NUMERIC | Retained customers / cohort customers. |
+
+**Inclusions/exclusions:** purchase retention only; customer requires a key and canonical transaction. Month zero should equal 100%. The sample ends on 2021-01-31; recent cohorts are immature for later periods. A missing cohort/activity-month row means no observed purchase row for that period, not zero active users and not proof of churn.
+
+## 5. mart_customer_rfm
+
+**Grain / logical key:** one row per identified customer key with at least one canonical transaction in the fixed sample window.
+
+| Column | BigQuery type | Definition |
+|---|---|---|
+| customer_id | STRING | Type-prefixed customer key (user_id: or user_pseudo_id:). |
+| customer_key_type | STRING | Source of customer key: user_id or user_pseudo_id. |
+| snapshot_date | DATE | Maximum valid event date in the sample window, shared by all rows. |
+| first_purchase_date | DATE | First canonical purchase observed inside the sample window. |
+| last_purchase_date | DATE | Last canonical purchase observed inside the sample window. |
+| recency_days | INT64 | Calendar-day difference from snapshot date to last observed purchase date. |
+| frequency_transactions | INT64 | Count of canonical non-empty transaction IDs for the customer. |
+| monetary_value_usd | NUMERIC | Sum of known canonical transaction USD purchase revenue; NULL if all are missing. |
+| average_order_value_usd | NUMERIC | Monetary value / customer transactions with non-null USD revenue. |
+
+**Inclusions/exclusions:** customers with no identifier are excluded. The snapshot is the sample end date, not today's date. This mart provides raw R, F, and M values only. It does not set scoring bands, percentiles, quantiles, or customer segment labels; no arbitrary scoring thresholds are implied by the contract.
+
+## 6. mart_device_performance
+
+**Grain / logical key:** one row per device_category, operating_system, browser over the full sample window. NULL dimensions are retained. This is a snapshot mart, not date-sliceable.
+
+| Column | BigQuery type | Definition |
+|---|---|---|
+| device_category | STRING | GA4 device category from session first-event attributes. |
+| operating_system | STRING | GA4 operating system from session first-event attributes. |
+| browser | STRING | GA4 browser from session first-event attributes. |
+| sessions | INT64 | Count of identified sessions in the device group. |
+| active_users | INT64 | Distinct pseudonymous users in the device group's sessions. |
+| purchase_sessions | INT64 | Sessions containing at least one purchase event. |
+| transactions | INT64 | Canonical transaction IDs attributed through a complete session key. |
+| purchasers | INT64 | Distinct identified customer keys for attributed transactions. |
+| gross_revenue_usd | NUMERIC | Sum of attributed canonical transaction purchase revenue in USD, before refunds. |
+| average_order_value_usd | NUMERIC | Attributed gross USD revenue / attributed transactions with non-null USD revenue. |
+| purchase_conversion_rate | NUMERIC | Purchase sessions / identified sessions in the same device group. |
+
+**Inclusions/exclusions:** transaction attribution requires complete user_pseudo_id, ga_session_id. Purchases without session keys remain eligible for daily/customer measures but cannot be assigned to a device segment.
+
+## Contract change control
+
+This is the frozen v1.0 consumer contract. Downstream PRs #1 and #3 are expected to consume these exact names and semantics. Any required alteration must be agreed with both consumers, described in the PR before implementation, and accompanied by a versioned contract update and schema test change. No contract column has been renamed in this round.

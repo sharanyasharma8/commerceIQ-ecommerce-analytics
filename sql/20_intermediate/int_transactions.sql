@@ -1,10 +1,12 @@
 -- Grain: one row per non-empty ecommerce.transaction_id.
--- If an ID appears on multiple purchase events, keep the earliest event and retain the count.
-CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions`
-OPTIONS(description = 'One canonical purchase row per non-empty GA4 transaction identifier.') AS
+-- Repeated purchase events sharing an ID are diagnosed; the earliest received event is canonical.
+-- event_timestamp is a GA4 received timestamp. Ties are deterministically broken by event_id,
+-- not treated as evidence of true device-side ordering.
+CREATE OR REPLACE TABLE \`YOUR_GCP_PROJECT.commerceiq_intermediate.int_transactions\`
+OPTIONS(description = 'One canonical purchase row per non-empty transaction identifier.') AS
 WITH purchase_events AS (
   SELECT *
-  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
+  FROM \`YOUR_GCP_PROJECT.commerceiq_staging.stg_events\`
   WHERE event_name = 'purchase'
     AND transaction_id IS NOT NULL
 ),
@@ -38,8 +40,14 @@ SELECT
     ELSE NULL
   END AS customer_key_type,
   ga_session_id,
-  IF(user_pseudo_id IS NULL OR ga_session_id IS NULL, NULL,
-     CONCAT(user_pseudo_id, ':', CAST(ga_session_id AS STRING))) AS session_key,
+  IF(
+    user_pseudo_id IS NULL OR ga_session_id IS NULL,
+    NULL,
+    TO_JSON_STRING(STRUCT(
+      user_pseudo_id AS user_pseudo_id,
+      ga_session_id AS ga_session_id
+    ))
+  ) AS session_key,
   currency,
   purchase_revenue_usd AS transaction_revenue_usd,
   purchase_revenue_local AS transaction_revenue_local,
