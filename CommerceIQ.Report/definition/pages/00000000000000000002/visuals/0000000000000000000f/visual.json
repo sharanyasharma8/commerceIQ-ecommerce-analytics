@@ -48,6 +48,52 @@
               "nativeQueryRef": "Product Item Revenue"
             }
           ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Product Performance"
+                    }
+                  },
+                  "Property": "Product Views"
+                }
+              },
+              "queryRef": "Product Performance.Product Views",
+              "nativeQueryRef": "Product Views"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Product Performance"
+                    }
+                  },
+                  "Property": "Product Add to Cart Activity"
+                }
+              },
+              "queryRef": "Product Performance.Product Add to Cart Activity",
+              "nativeQueryRef": "Product Add to Cart Activity"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Product Performance"
+                    }
+                  },
+                  "Property": "Product User Conversion Rate"
+                }
+              },
+              "queryRef": "Product Performance.Product User Conversion Rate",
+              "nativeQueryRef": "Product User Conversion Rate"
+            }
+          ]
         }
       },
       "sortDefinition": {
@@ -126,6 +172,19 @@
             "expr": {
               "Literal": {
                 "Value": "8D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "visualTooltip": [
+      {
+        "properties": {
+          "show": {
+            "expr": {
+              "Literal": {
+                "Value": "true"
               }
             }
           }

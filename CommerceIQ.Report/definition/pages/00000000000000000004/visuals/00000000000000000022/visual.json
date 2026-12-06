@@ -48,6 +48,38 @@
               "nativeQueryRef": "Session Purchase Conversion Rate"
             }
           ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Funnel"
+                    }
+                  },
+                  "Property": "Funnel Sessions"
+                }
+              },
+              "queryRef": "Funnel.Funnel Sessions",
+              "nativeQueryRef": "Funnel Sessions"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Funnel"
+                    }
+                  },
+                  "Property": "Funnel Purchase Sessions"
+                }
+              },
+              "queryRef": "Funnel.Funnel Purchase Sessions",
+              "nativeQueryRef": "Funnel Purchase Sessions"
+            }
+          ]
         }
       }
     }
@@ -108,6 +140,19 @@
             "expr": {
               "Literal": {
                 "Value": "8D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "visualTooltip": [
+      {
+        "properties": {
+          "show": {
+            "expr": {
+              "Literal": {
+                "Value": "true"
               }
             }
           }

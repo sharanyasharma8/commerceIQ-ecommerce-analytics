@@ -130,6 +130,28 @@
           ]
         }
       }
+    },
+    "objects": {
+      "columnHeaders": [
+        {
+          "properties": {
+            "columnAdjustment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'growToFit'"
+                }
+              }
+            },
+            "autoSizeColumnWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "visualContainerObjects": {
@@ -139,7 +161,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Engagement and purchase diagnostics by product'"
+                "Value": "'Engagement and buyer/viewer diagnostics by product — no price-band field'"
               }
             }
           },

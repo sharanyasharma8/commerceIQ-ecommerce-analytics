@@ -90,6 +90,66 @@
               "nativeQueryRef": "Funnel Purchase Sessions"
             }
           ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Funnel"
+                    }
+                  },
+                  "Property": "Session Purchase Conversion Rate"
+                }
+              },
+              "queryRef": "Funnel.Session Purchase Conversion Rate",
+              "nativeQueryRef": "Session Purchase Conversion Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Funnel"
+                    }
+                  },
+                  "Property": "View to Cart Reach Rate"
+                }
+              },
+              "queryRef": "Funnel.View to Cart Reach Rate",
+              "nativeQueryRef": "View to Cart Reach Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Funnel"
+                    }
+                  },
+                  "Property": "Cart to Checkout Reach Rate"
+                }
+              },
+              "queryRef": "Funnel.Cart to Checkout Reach Rate",
+              "nativeQueryRef": "Cart to Checkout Reach Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Funnel"
+                    }
+                  },
+                  "Property": "Checkout to Purchase Reach Rate"
+                }
+              },
+              "queryRef": "Funnel.Checkout to Purchase Reach Rate",
+              "nativeQueryRef": "Checkout to Purchase Reach Rate"
+            }
+          ]
         }
       }
     }
@@ -101,7 +161,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Session reach by event date'"
+                "Value": "'Session reach by event date — stage order not established'"
               }
             }
           },
@@ -150,6 +210,19 @@
             "expr": {
               "Literal": {
                 "Value": "8D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "visualTooltip": [
+      {
+        "properties": {
+          "show": {
+            "expr": {
+              "Literal": {
+                "Value": "true"
               }
             }
           }

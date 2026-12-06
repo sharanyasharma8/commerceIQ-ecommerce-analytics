@@ -48,6 +48,52 @@
               "nativeQueryRef": "Product Views"
             }
           ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Product Performance"
+                    }
+                  },
+                  "Property": "Brand"
+                }
+              },
+              "queryRef": "Product Performance.Brand",
+              "nativeQueryRef": "Brand"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Product Performance"
+                    }
+                  },
+                  "Property": "Product User Conversion Rate"
+                }
+              },
+              "queryRef": "Product Performance.Product User Conversion Rate",
+              "nativeQueryRef": "Product User Conversion Rate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Product Performance"
+                    }
+                  },
+                  "Property": "Product Item Revenue"
+                }
+              },
+              "queryRef": "Product Performance.Product Item Revenue",
+              "nativeQueryRef": "Product Item Revenue"
+            }
+          ]
         }
       },
       "sortDefinition": {
@@ -126,6 +172,19 @@
             "expr": {
               "Literal": {
                 "Value": "8D"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "visualTooltip": [
+      {
+        "properties": {
+          "show": {
+            "expr": {
+              "Literal": {
+                "Value": "true"
               }
             }
           }
