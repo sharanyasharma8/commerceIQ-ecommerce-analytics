@@ -1,4 +1,4 @@
-"""Generate a repeatable seven-day Markdown report from curated SQL outputs."""
+"""Generate a seven-day Markdown report from Account 1's canonical SQL marts."""
 
 from __future__ import annotations
 
@@ -11,7 +11,31 @@ import pandas as pd
 
 from commerceiq.contracts import MetricContract
 from commerceiq.data_loading import load_views
-from commerceiq.quality import require_columns, require_non_negative, validate_date_column, validate_rate
+from commerceiq.quality import require_columns, require_non_negative, require_non_null, require_unique, validate_date_column, validate_rate
+
+DEFAULT_COLUMNS = {
+    "event_date": "event_date",
+    "revenue": "gross_revenue_usd",
+    "transactions": "distinct_transactions",
+    "aov": "average_order_value_usd",
+    "active_users": "active_users",
+    "purchasers": "purchasers",
+    "category": "category",
+    "product_view_events": "product_view_events",
+    "add_to_cart_events": "add_to_cart_events",
+    "device_category": "device_category",
+    "view_to_cart_rate": "view_to_cart_rate",
+    "cart_to_checkout_rate": "cart_to_checkout_rate",
+    "checkout_to_purchase_rate": "checkout_to_purchase_rate",
+    "session_purchase_conversion_rate": "session_purchase_conversion_rate",
+    "frequency_transactions": "frequency_transactions",
+    "recency_days": "recency_days",
+    "monetary_value_usd": "monetary_value_usd",
+}
+
+
+def _field(contract: MetricContract, key: str) -> str:
+    return contract.columns.get(key, DEFAULT_COLUMNS.get(key, key))
 
 
 def _safe_change(current: float | None, previous: float | None) -> float | None:
@@ -27,28 +51,36 @@ def _fmt_number(value: Any, digits: int = 2) -> str:
 
 
 def _aggregate_period(
-    frame: pd.DataFrame, date_col: str, start: pd.Timestamp, end: pd.Timestamp,
-    revenue_col: str, transactions_col: str, aov_col: str, active_customers_col: str,
+    frame: pd.DataFrame,
+    date_col: str,
+    start: pd.Timestamp,
+    end: pd.Timestamp,
+    revenue_col: str,
+    transactions_col: str,
+    aov_col: str,
+    active_users_col: str,
+    purchasers_col: str,
 ) -> dict[str, float | int | None]:
     period = frame.loc[frame[date_col].between(start, end, inclusive="both")].copy()
     if period.empty:
         return {
-            "revenue": None, "transactions": None, "aov": None,
-            "active_customers": None, "days_with_data": 0,
+            "revenue": None, "transactions": None, "mean_daily_aov": None,
+            "mean_daily_active_users": None, "mean_daily_purchasers": None, "days_with_data": 0,
         }
-    revenue = float(pd.to_numeric(period[revenue_col], errors="coerce").sum(min_count=1))
+    revenue_values = pd.to_numeric(period[revenue_col], errors="coerce")
+    revenue = revenue_values.sum(min_count=1)
     transactions = int(pd.to_numeric(period[transactions_col], errors="coerce").sum())
+    # The canonical mart does not expose the count of revenue-qualified transactions.
+    # Therefore a period-level AOV is not reconstructed; only the mean daily SQL AOV is shown.
     aov_values = pd.to_numeric(period[aov_col], errors="coerce")
-    weights = pd.to_numeric(period[transactions_col], errors="coerce").fillna(0)
-    valid = aov_values.notna() & (weights > 0)
-    aov = float(np.average(aov_values[valid], weights=weights[valid])) if valid.any() else None
-    active = pd.to_numeric(period[active_customers_col], errors="coerce")
-    active_mean = float(active.mean()) if active.notna().any() else None
+    active = pd.to_numeric(period[active_users_col], errors="coerce")
+    purchasers = pd.to_numeric(period[purchasers_col], errors="coerce")
     return {
-        "revenue": revenue if pd.notna(revenue) else None,
+        "revenue": float(revenue) if pd.notna(revenue) else None,
         "transactions": transactions,
-        "aov": aov,
-        "active_customers": active_mean,
+        "mean_daily_aov": float(aov_values.mean()) if aov_values.notna().any() else None,
+        "mean_daily_active_users": float(active.mean()) if active.notna().any() else None,
+        "mean_daily_purchasers": float(purchasers.mean()) if purchasers.notna().any() else None,
         "days_with_data": int(period[date_col].nunique()),
     }
 
@@ -59,119 +91,124 @@ def _period_change_line(name: str, current: float | None, previous: float | None
 
 
 def build_weekly_report(
-    weekly_kpis: pd.DataFrame,
+    daily_kpis: pd.DataFrame,
     product_performance: pd.DataFrame | None = None,
-    device_funnel: pd.DataFrame | None = None,
-    customer_summary: pd.DataFrame | None = None,
+    funnel_performance: pd.DataFrame | None = None,
+    customer_rfm: pd.DataFrame | None = None,
     *,
-    as_of: str | date | None = None,
+    as_of: str | None = None,
     window_days: int = 7,
     contract: MetricContract | None = None,
     data_label: str = "Source data",
 ) -> str:
-    """Build a Markdown report for an inclusive seven-day analytical window.
+    """Build a fixed seven-calendar-day report using source SQL metric fields.
 
-    Revenue/transaction/AOV and customer activity values are consumed from the
-    daily SQL KPI output. AOV is aggregated as a transaction-weighted average of
-    SQL-supplied daily AOV values; its underlying KPI definition remains in SQL.
+    Revenue and transaction counts are period sums of the supplied daily mart
+    fields. AOV is reported as the mean available daily SQL AOV, not recalculated
+    for the whole week because v1.0 does not expose the non-null-revenue
+    transaction denominator required for a valid period-level weighted AOV.
     """
     if window_days != 7:
         raise ValueError("The reporting window is fixed at seven calendar days")
-    c = contract or MetricContract(
-        views={},
-        columns={
-            "event_date": "event_date", "revenue": "revenue", "transactions": "transactions",
-            "aov": "aov", "active_customers": "active_customers", "category": "category",
-            "add_to_cart_rate": "add_to_cart_rate", "device_category": "device_category",
-            "stage": "stage", "stage_conversion_rate": "stage_conversion_rate",
-            "customer_segment": "customer_segment", "purchase_frequency": "purchase_frequency",
-            "purchase_recency_days": "purchase_recency_days",
-        },
-    )
-    cols = c.columns
-    date_col = cols["event_date"]
-    required = [date_col, cols["revenue"], cols["transactions"], cols["aov"], cols["active_customers"]]
-    require_columns(weekly_kpis, required, "weekly_kpis")
-    validate_date_column(weekly_kpis, date_col, "weekly_kpis")
+    c = contract or MetricContract(views={}, columns=DEFAULT_COLUMNS)
+    col = lambda key: _field(c, key)
+    date_col = col("event_date")
+    revenue_col = col("revenue")
+    transactions_col = col("transactions")
+    aov_col = col("aov")
+    active_col = col("active_users")
+    purchasers_col = col("purchasers")
+
+    required = [date_col, revenue_col, transactions_col, aov_col, active_col, purchasers_col]
+    require_columns(daily_kpis, required, "mart_daily_kpis")
+    validate_date_column(daily_kpis, date_col, "mart_daily_kpis")
+    require_unique(daily_kpis, [date_col], "mart_daily_kpis")
+    require_non_null(daily_kpis, [transactions_col, active_col, purchasers_col], "mart_daily_kpis")
     require_non_negative(
-        weekly_kpis, [cols["revenue"], cols["transactions"], cols["aov"], cols["active_customers"]],
-        "weekly_kpis",
+        daily_kpis, [revenue_col, aov_col], "mart_daily_kpis", allow_null=True
     )
-    daily = weekly_kpis.copy()
+    require_non_negative(
+        daily_kpis, [transactions_col, active_col, purchasers_col], "mart_daily_kpis"
+    )
+    daily = daily_kpis.copy()
     daily[date_col] = pd.to_datetime(daily[date_col]).dt.normalize()
-    if daily[date_col].duplicated().any():
-        raise ValueError("weekly_kpis must have at most one row per reporting date")
-    if as_of is None:
-        end = daily[date_col].max()
-    else:
-        end = pd.Timestamp(as_of).normalize()
+    end = daily[date_col].max() if as_of is None else pd.Timestamp(as_of).normalize()
     start = end - pd.Timedelta(days=6)
     previous_end = start - pd.Timedelta(days=1)
     previous_start = previous_end - pd.Timedelta(days=6)
 
     current = _aggregate_period(
-        daily, date_col, start, end, cols["revenue"], cols["transactions"], cols["aov"], cols["active_customers"]
+        daily, date_col, start, end, revenue_col, transactions_col, aov_col, active_col, purchasers_col
     )
     previous = _aggregate_period(
-        daily, date_col, previous_start, previous_end, cols["revenue"], cols["transactions"], cols["aov"], cols["active_customers"]
+        daily, date_col, previous_start, previous_end, revenue_col, transactions_col,
+        aov_col, active_col, purchasers_col
     )
 
-    product_table = "No product output supplied."
+    product_section = "No product output supplied."
     product_observation = "Product observations are unavailable for this run."
     if product_performance is not None and not product_performance.empty:
-        require_columns(product_performance, [cols["category"], cols["add_to_cart_rate"]], "product_performance")
-        validate_rate(product_performance, cols["add_to_cart_rate"], "product_performance")
+        category_col = col("category")
+        view_col = col("product_view_events")
+        cart_col = col("add_to_cart_events")
+        require_columns(product_performance, [category_col, view_col, cart_col], "mart_product_performance")
         grouped = (
-            product_performance.groupby(cols["category"], dropna=False)[cols["add_to_cart_rate"]]
-            .agg(["count", "median"]).reset_index()
-            .sort_values("median", ascending=False)
-            .head(5)
+            product_performance.groupby(category_col, dropna=False)
+            .agg(
+                products=(cart_col, "size"),
+                median_product_view_events=(view_col, "median"),
+                median_add_to_cart_events=(cart_col, "median"),
+            )
+            .reset_index()
+            .sort_values("median_add_to_cart_events", ascending=False)
         )
-        product_table = grouped.to_markdown(index=False, floatfmt=".3f")
-        best = grouped.iloc[0]
-        product_observation = (
-            f"The highest median SQL add-to-cart rate among categories shown is "
-            f"{best[cols['category']]} ({best['median']:.1%}; {int(best['count'])} products)."
-        )
-
-    funnel_table = "No device funnel output supplied."
-    funnel_observation = "Device funnel observations are unavailable for this run."
-    if device_funnel is not None and not device_funnel.empty:
-        require_columns(
-            device_funnel,
-            [cols["device_category"], cols["stage"], cols["stage_conversion_rate"]],
-            "device_funnel",
-        )
-        validate_rate(device_funnel, cols["stage_conversion_rate"], "device_funnel")
-        funnel_table = device_funnel[
-            [cols["device_category"], cols["stage"], cols["stage_conversion_rate"]]
-        ].to_markdown(index=False, floatfmt=".3f")
-        device_rates = device_funnel.groupby(cols["device_category"])[cols["stage_conversion_rate"]].mean()
-        if len(device_rates) >= 2:
-            high, low = device_rates.idxmax(), device_rates.idxmin()
-            funnel_observation = (
-                f"The highest mean across supplied device-stage rates is {high} "
-                f"({device_rates.max():.1%}); the lowest is {low} ({device_rates.min():.1%}). "
-                "This is descriptive across the supplied stages, not a stage-adjusted device effect."
+        product_section = grouped.to_markdown(index=False, floatfmt=".2f")
+        if not grouped.empty:
+            best = grouped.iloc[0]
+            product_observation = (
+                f"{best[category_col]} has the highest median product-level add-to-cart event count "
+                f"({best['median_add_to_cart_events']:.1f} across {int(best['products'])} products)."
             )
 
-    customer_line = "Customer-level summary was not supplied."
-    if customer_summary is not None and not customer_summary.empty:
-        required_customer = [cols["purchase_frequency"], cols["purchase_recency_days"]]
-        require_columns(customer_summary, required_customer, "customer_summary")
-        require_non_negative(customer_summary, required_customer, "customer_summary")
-        freq = pd.to_numeric(customer_summary[cols["purchase_frequency"]], errors="coerce")
-        recency = pd.to_numeric(customer_summary[cols["purchase_recency_days"]], errors="coerce")
+    funnel_section = "No funnel output supplied."
+    funnel_observation = "Funnel observations are unavailable for this run."
+    if funnel_performance is not None and not funnel_performance.empty:
+        device_col = col("device_category")
+        rate_cols = [col(key) for key in [
+            "view_to_cart_rate", "cart_to_checkout_rate", "checkout_to_purchase_rate",
+            "session_purchase_conversion_rate",
+        ]]
+        require_columns(funnel_performance, [device_col] + rate_cols, "mart_funnel_performance")
+        for rate in rate_cols:
+            validate_rate(funnel_performance, rate, "mart_funnel_performance")
+        grouped = funnel_performance.groupby(device_col, dropna=False)[rate_cols].median().reset_index()
+        funnel_section = grouped.to_markdown(index=False, floatfmt=".3f")
+        if len(grouped) >= 2:
+            first_rate = rate_cols[0]
+            high = grouped.loc[grouped[first_rate].idxmax()]
+            low = grouped.loc[grouped[first_rate].idxmin()]
+            funnel_observation = (
+                f"For the median daily view-to-cart SQL rate, {high[device_col]} is highest "
+                f"({high[first_rate]:.1%}) and {low[device_col]} is lowest ({low[first_rate]:.1%})."
+            )
+
+    customer_line = "Customer RFM snapshot was not supplied."
+    if customer_rfm is not None and not customer_rfm.empty:
+        frequency_col, recency_col, monetary_col = col("frequency_transactions"), col("recency_days"), col("monetary_value_usd")
+        require_columns(customer_rfm, [frequency_col, recency_col, monetary_col], "mart_customer_rfm")
+        require_non_negative(customer_rfm, [frequency_col, recency_col], "mart_customer_rfm")
+        frequency = pd.to_numeric(customer_rfm[frequency_col], errors="coerce")
+        recency = pd.to_numeric(customer_rfm[recency_col], errors="coerce")
+        monetary = pd.to_numeric(customer_rfm[monetary_col], errors="coerce")
+        repeat_count = int((frequency > 1).sum())
         customer_line = (
-            f"The supplied customer snapshot contains {len(customer_summary):,} rows; "
-            f"median SQL purchase frequency is {_fmt_number(freq.median())} and "
-            f"median SQL recency is {_fmt_number(recency.median(), 0)} days. "
-            "These are snapshot summaries, not necessarily customers active only in this week."
+            f"The supplied RFM snapshot contains {len(customer_rfm):,} customers; "
+            f"{repeat_count:,} have more than one observed transaction. Median observed frequency is "
+            f"{_fmt_number(frequency.median())}, median recency is {_fmt_number(recency.median(), 0)} days, "
+            f"and median observed monetary value is USD {_fmt_number(monetary.median())}. "
+            "These are sample-window RFM values, not lifetime or weekly-active customer counts."
         )
 
-    revenue = current["revenue"]
-    transactions = current["transactions"]
-    aov = current["aov"]
     report = f"""# Weekly commerce performance report
 
 **Data label:** {data_label}  
@@ -181,29 +218,34 @@ def build_weekly_report(
 
 ## Executive summary
 
-- **Revenue:** {_fmt_number(revenue, 2)}
-- **Transactions:** {_fmt_number(transactions, 0)}
-- **Average order value (SQL daily AOV, transaction-weighted):** {_fmt_number(aov, 2)}
-- **Average daily active customers (SQL metric):** {_fmt_number(current['active_customers'], 1)}
+- **Gross revenue (USD):** {_fmt_number(current['revenue'], 2)}
+- **Distinct transactions:** {_fmt_number(current['transactions'], 0)}
+- **Mean daily SQL average order value (USD):** {_fmt_number(current['mean_daily_aov'], 2)}
+- **Mean daily active users (SQL metric):** {_fmt_number(current['mean_daily_active_users'], 1)}
+- **Mean daily purchasers (SQL metric):** {_fmt_number(current['mean_daily_purchasers'], 1)}
 
 ## Period-over-period performance
 
-{_period_change_line('Revenue', current['revenue'], previous['revenue'])}
-{_period_change_line('Transactions', current['transactions'], previous['transactions'])}
-{_period_change_line('AOV', current['aov'], previous['aov'])}
-{_period_change_line('Average daily active customers', current['active_customers'], previous['active_customers'])}
+{_period_change_line('Gross revenue', current['revenue'], previous['revenue'])}
+{_period_change_line('Distinct transactions', current['transactions'], previous['transactions'])}
+{_period_change_line('Mean daily SQL AOV', current['mean_daily_aov'], previous['mean_daily_aov'])}
+{_period_change_line('Mean daily active users', current['mean_daily_active_users'], previous['mean_daily_active_users'])}
 
 ## Product and category observations
 
 {product_observation}
 
-{product_table}
+{product_section}
+
+The v1.0 product mart publishes item-row event counts and distinct user counts, but no product-level add-to-cart rate or price band. Absolute add-to-cart event counts are not a conversion probability; no product conversion rate or price band is inferred in Python.
 
 ## Funnel and device performance
 
 {funnel_observation}
 
-{funnel_table}
+{funnel_section}
+
+Rates above are median daily values from the SQL mart; they are not a re-aggregation of the weekly denominator counts.
 
 ## Customer activity
 
@@ -211,18 +253,18 @@ def build_weekly_report(
 
 ## Important findings and recommendations
 
-1. Review category-level differences alongside product exposure volume; a high rate on low engagement may not represent the largest commercial opportunity.
-2. Inspect stage-level device rates before changing the mobile or desktop journey. The descriptive device average above is not a causal estimate.
-3. Use cohort retention and repeat-customer outputs to distinguish acquisition volume from sustained customer activity; do not infer lifetime value from observed-period spend.
+1. Use product event volumes alongside exposure and stock context; absolute add-to-cart event counts are not conversion probabilities.
+2. Locate device-stage differences using the SQL-provided funnel transition rates, then inspect the affected journey and denominator coverage.
+3. Compare cohort retention at equivalent cohort ages and use RFM recency/frequency as observed-window descriptors, not lifetime value or predicted propensity.
 
 ## Data limitations
 
-- This report is only as current as the supplied static analytical outputs. It does not trigger a scheduled refresh or fetch new transactions.
-- Product, funnel and customer sections are omitted or limited when their corresponding curated outputs are not supplied.
-- AOV is an aggregation of the SQL-provided daily AOV values weighted by daily SQL transaction counts; the canonical KPI formula remains owned by the SQL data contract.
-- The prior-period comparison is shown only when matching source observations exist. Missing dates are not imputed.
-- Customer rows may represent a historical snapshot; the report does not claim that every listed customer purchased in this reporting week.
-- Replace the example field mappings with Account 1's authoritative SQL contract before interpreting business results.
+- This report uses supplied static analytical outputs; it does not trigger a scheduled refresh or fetch new transactions.
+- Account 1's v1.0 contract defines the six marts and their grains in `docs/data_contract.md`. All source rates are passed through from SQL.
+- Period AOV is not recalculated: the daily mart does not publish the count of transactions with non-null revenue needed to construct a valid weekly weighted AOV. The mean daily SQL AOV is shown instead.
+- NULL revenue/AOV values are preserved and may reduce the number of days included in averages.
+- Customer RFM metrics are limited to the source observation window and should not be interpreted as lifetime behaviour.
+- Any comparison is only valid when the required source dates and dimensions are present; missing dates are not imputed.
 """
     return report
 
@@ -240,13 +282,13 @@ def main() -> None:
         args.source,
         contract,
         input_dir=args.input_dir,
-        required=["weekly_kpis", "product_performance", "device_funnel", "customer_summary"],
+        required=["daily_kpis", "product_performance", "funnel_performance", "customer_rfm"],
     )
     report = build_weekly_report(
-        weekly_kpis=frames["weekly_kpis"],
+        daily_kpis=frames["daily_kpis"],
         product_performance=frames["product_performance"],
-        device_funnel=frames["device_funnel"],
-        customer_summary=frames["customer_summary"],
+        funnel_performance=frames["funnel_performance"],
+        customer_rfm=frames["customer_rfm"],
         as_of=args.as_of,
         contract=contract,
     )
