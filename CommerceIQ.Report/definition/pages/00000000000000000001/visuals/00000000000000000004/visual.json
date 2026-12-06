@@ -23,11 +23,11 @@
                       "Entity": "Daily KPIs"
                     }
                   },
-                  "Property": "Product View Sessions"
+                  "Property": "Daily Product View Sessions"
                 }
               },
-              "queryRef": "Daily KPIs.Product View Sessions",
-              "nativeQueryRef": "Product View Sessions"
+              "queryRef": "Daily KPIs.Daily Product View Sessions",
+              "nativeQueryRef": "Daily Product View Sessions"
             }
           ]
         }

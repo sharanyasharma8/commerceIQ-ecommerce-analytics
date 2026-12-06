@@ -10,7 +10,7 @@ SUMMARIZECOLUMNS(
     "Transactions", [Transactions],
     "Average Daily AOV USD", [Average Daily AOV],
     "Average Daily Purchase Conversion", [Average Daily Purchase Conversion Rate],
-    "Product View Sessions", [Product View Sessions]
+    "Product View Sessions", [Daily Product View Sessions]
 )
 ORDER BY 'Date'[Date]
 
@@ -24,7 +24,7 @@ SUMMARIZECOLUMNS(
     "Add to Cart Activity", [Product Add to Cart Activity],
     "Buyer/View User Ratio", [Product User Conversion Rate],
     "Product Item Revenue USD", [Product Item Revenue],
-    "Units Sold", [Units Sold]
+    "Units Sold", [Total Units Sold]
 )
 ORDER BY 'Product Performance'[Product ID]
 
@@ -46,7 +46,7 @@ SUMMARIZECOLUMNS(
     "Add to Cart Sessions", [Funnel Add to Cart Sessions],
     "Checkout Sessions", [Funnel Checkout Sessions],
     "Purchase Sessions", [Funnel Purchase Sessions],
-    "Session Purchase Conversion", [Session Purchase Conversion Rate]
+    "Session Purchase Conversion", [Funnel Session Purchase Conversion Rate]
 )
 ORDER BY 'Date'[Date], Funnel[Device Category]
 

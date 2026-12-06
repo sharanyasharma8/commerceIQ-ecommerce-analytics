@@ -41,11 +41,11 @@
                       "Entity": "Funnel"
                     }
                   },
-                  "Property": "Session Purchase Conversion Rate"
+                  "Property": "Funnel Session Purchase Conversion Rate"
                 }
               },
-              "queryRef": "Funnel.Session Purchase Conversion Rate",
-              "nativeQueryRef": "Session Purchase Conversion Rate"
+              "queryRef": "Funnel.Funnel Session Purchase Conversion Rate",
+              "nativeQueryRef": "Funnel Session Purchase Conversion Rate"
             }
           ]
         },

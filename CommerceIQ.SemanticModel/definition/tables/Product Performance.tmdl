@@ -22,7 +22,7 @@ table 'Product Performance'
 		formatString: #,##0
 
 	/// Non-null item quantity on canonical transaction purchases.
-	measure 'Units Sold' =
+	measure 'Total Units Sold' =
 		SUM ( 'Product Performance'[Units Sold] )
 		formatString: #,##0
 

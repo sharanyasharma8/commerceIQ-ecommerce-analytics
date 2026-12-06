@@ -44,7 +44,7 @@ DAX expressions below are the semantic definitions. Financial measures are USD. 
 | Purchase Revenue | SUM ( 'Daily KPIs'[Gross Revenue USD] ) | Sum of canonical transaction-level USD revenue across selected dates. |
 | Transactions | SUM ( 'Daily KPIs'[Distinct Transactions] ) | Sum of canonical transaction IDs across selected dates. |
 | Average Daily AOV | AVERAGE ( 'Daily KPIs'[Average Order Value USD] ) | Unweighted mean of daily AOV values; NULL daily values are ignored. |
-| Product View Sessions | SUM ( 'Daily KPIs'[Product View Sessions] ) | Sum of identified sessions containing at least one view_item event. |
+| Daily Product View Sessions | SUM ( 'Daily KPIs'[Product View Sessions] ) | Sum of identified sessions containing at least one view_item event. |
 | Average Daily Purchase Conversion Rate | AVERAGE ( 'Daily KPIs'[Purchase Conversion Rate] ) | Unweighted mean of daily purchase-conversion rates. |
 | Executive Scope Note | "Product and device performance tables are full-window snapshots and are not filtered by the event-date slicer." | Static scope annotation, not a KPI. |
 
@@ -64,7 +64,7 @@ Daily Purchasers is a distinct count per day. Summing that column across days wo
 | View to Cart Reach Rate | DIVIDE ( [Funnel Add to Cart Sessions], [Funnel Product View Sessions] ) | Add-to-cart session reach / product-view session reach. |
 | Cart to Checkout Reach Rate | DIVIDE ( [Funnel Checkout Sessions], [Funnel Add to Cart Sessions] ) | Checkout session reach / add-to-cart session reach. |
 | Checkout to Purchase Reach Rate | DIVIDE ( [Funnel Purchase Sessions], [Funnel Checkout Sessions] ) | Purchase session reach / checkout session reach. |
-| Session Purchase Conversion Rate | DIVIDE ( [Funnel Purchase Sessions], [Funnel Sessions] ) | Purchase sessions / identified sessions. |
+| Funnel Session Purchase Conversion Rate | DIVIDE ( [Funnel Purchase Sessions], [Funnel Sessions] ) | Purchase sessions / identified sessions. |
 | View vs Cart Reach Gap | [Funnel Product View Sessions] - [Funnel Add to Cart Sessions] | Difference between session-reach counts; not verified abandonment. |
 | Cart vs Checkout Reach Gap | [Funnel Add to Cart Sessions] - [Funnel Checkout Sessions] | Difference between session-reach counts; not verified abandonment. |
 | Checkout vs Purchase Reach Gap | [Funnel Checkout Sessions] - [Funnel Purchase Sessions] | Difference between session-reach counts; not verified abandonment. |
@@ -80,7 +80,7 @@ The contract defines session-stage reach, not ordered event paths. A session may
 | Product Views | SUM ( 'Product Performance'[Product View Item Rows] ) | Item rows on view_item events. |
 | Product Add to Cart Activity | SUM ( 'Product Performance'[Add to Cart Item Rows] ) | Item rows on add_to_cart events. |
 | Product Purchase Item Events | SUM ( 'Product Performance'[Purchase Item Rows] ) | Item rows on canonical purchase events, not transaction count. |
-| Units Sold | SUM ( 'Product Performance'[Units Sold] ) | Non-null item quantity on canonical transaction purchases. |
+| Total Units Sold | SUM ( 'Product Performance'[Units Sold] ) | Non-null item quantity on canonical transaction purchases. |
 | Product User Conversion Rate | DIVIDE ( SUM ( 'Product Performance'[Buyer Users] ), SUM ( 'Product Performance'[Product View Users] ) ) | Per-product buyer users / product-view users. Use at product detail grain; users may repeat across product rows. |
 | Category Revenue Contribution | DIVIDE ( [Product Item Revenue], CALCULATE ( [Product Item Revenue], REMOVEFILTERS ( 'Product Performance'[Category] ) ) ) | Category share of item-level product revenue under current non-category filters. |
 | Product Scope Note | "No unit-price field exists in the approved contract, so price bands are unavailable. Conversion is a per-product user ratio." | Static scope annotation, not a KPI. |

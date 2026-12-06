@@ -121,11 +121,11 @@
                       "Entity": "Product Performance"
                     }
                   },
-                  "Property": "Units Sold"
+                  "Property": "Total Units Sold"
                 }
               },
-              "queryRef": "Product Performance.Units Sold",
-              "nativeQueryRef": "Units Sold"
+              "queryRef": "Product Performance.Total Units Sold",
+              "nativeQueryRef": "Total Units Sold"
             }
           ]
         }

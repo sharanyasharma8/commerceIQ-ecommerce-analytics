@@ -135,6 +135,10 @@ def main() -> int:
         item = parse_tmdl(MODEL / "definition" / "tables" / f"{model_name}.tmdl")
         inventory[model_name] = item
         expected = contract_columns(source_name, ordinal)
+        check(
+            not (item["columns"] & item["measures"]),
+            f"{model_name} has measure/column name collisions: {sorted(item['columns'] & item['measures'])}.",
+        )
         check(bool(expected), f"No contract columns parsed for {source_name}.")
         check(
             item["m_columns"] == expected,

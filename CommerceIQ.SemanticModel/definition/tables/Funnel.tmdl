@@ -42,7 +42,7 @@ table 'Funnel'
 		formatString: 0.0%
 
 	/// Purchase sessions divided by identified sessions.
-	measure 'Session Purchase Conversion Rate' =
+	measure 'Funnel Session Purchase Conversion Rate' =
 		DIVIDE ( [Funnel Purchase Sessions], [Funnel Sessions] )
 		formatString: 0.0%
 

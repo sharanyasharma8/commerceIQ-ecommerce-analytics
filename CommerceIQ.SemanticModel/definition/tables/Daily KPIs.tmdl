@@ -17,7 +17,7 @@ table 'Daily KPIs'
 		formatString: $#,##0.00;($#,##0.00);-
 
 	/// Sum of identified sessions containing one or more product-view events.
-	measure 'Product View Sessions' =
+	measure 'Daily Product View Sessions' =
 		SUM ( 'Daily KPIs'[Product View Sessions] )
 		formatString: #,##0
 
