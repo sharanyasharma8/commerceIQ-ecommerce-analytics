@@ -148,7 +148,7 @@ def test_bigquery_reader_wraps_read_errors_with_mart_context():
             raise PermissionError("forbidden")
 
     reader = BigQueryReader(client=Client())
-    with pytest.raises(RuntimeError, match="Unable to read BigQuery mart"):
+    with pytest.raises(RuntimeError, match="BigQuery Data Viewer"):
         reader.read_table("project.dataset.view")
 
 
