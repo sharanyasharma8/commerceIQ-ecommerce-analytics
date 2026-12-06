@@ -71,6 +71,48 @@ def contract_columns(source_name: str, ordinal: int) -> set[str]:
     return {name.strip() for name in re.findall(column_pattern, section, flags=re.MULTILINE)}
 
 
+def contract_type_map(source_name: str, ordinal: int) -> dict[str, str]:
+    if not CONTRACT.exists():
+        return {}
+    source = CONTRACT.read_text(encoding="utf-8")
+    heading = re.search(
+        rf"^##\s+{ordinal}\.\s+[\x60]?{re.escape(source_name)}[\x60]?\s*$",
+        source,
+        flags=re.MULTILINE,
+    )
+    if not heading:
+        return {}
+    next_heading = re.search(r"^##\s+", source[heading.end():], flags=re.MULTILINE)
+    end = heading.end() + next_heading.start() if next_heading else len(source)
+    section = source[heading.start():end]
+    column_pattern = r"^\|\s*[\x60]?([^|\x60]+)[\x60]?\s*\|\s*([A-Z0-9]+)\s*\|"
+    return {
+        name.strip(): data_type.strip()
+        for name, data_type in re.findall(column_pattern, section, flags=re.MULTILINE)
+    }
+
+
+def tmdl_source_type_map(text: str) -> dict[str, str]:
+    """Map each BigQuery source column to its authored TMDL data type."""
+    source_types = {}
+    blocks = re.finditer(
+        r"^\s*column '([^']+)'(.*?)(?=^\s*(?:column|measure|partition)\s|\Z)",
+        text,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    for match in blocks:
+        block = match.group(2)
+        source_match = re.search(
+            r"^\s*sourceColumn:\s*([a-zA-Z0-9_]+)", block, flags=re.MULTILINE
+        )
+        type_match = re.search(
+            r"^\s*dataType:\s*([a-zA-Z0-9_]+)", block, flags=re.MULTILINE
+        )
+        if source_match and type_match:
+            source_types[source_match.group(1)] = type_match.group(1)
+    return source_types
+
+
 def parse_tmdl(path: Path) -> dict:
     if not path.exists():
         errors.append(f"Missing TMDL table: {path.relative_to(ROOT)}")
@@ -135,6 +177,44 @@ def main() -> int:
         item = parse_tmdl(MODEL / "definition" / "tables" / f"{model_name}.tmdl")
         inventory[model_name] = item
         expected = contract_columns(source_name, ordinal)
+        expected_types = contract_type_map(source_name, ordinal)
+        power_query_types = {
+            "DATE": "date",
+            "INT64": "Int64.Type",
+            "NUMERIC": "number",
+            "STRING": "text",
+        }
+        semantic_model_types = {
+            "DATE": "dateTime",
+            "INT64": "int64",
+            "NUMERIC": "decimal",
+            "STRING": "string",
+        }
+        actual_m_types = {
+            column: normalized_type
+            for column, raw_type in re.findall(
+                r'\{"([^"]+)",\s*(Int64\.Type|type\s+[a-zA-Z]+)', item["text"]
+            )
+            for normalized_type in [raw_type.removeprefix("type ").strip()]
+        }
+        actual_tmdl_types = tmdl_source_type_map(item["text"])
+        check(
+            set(expected_types) == expected,
+            f"{model_name} contract type map did not parse all expected columns.",
+        )
+        for source_column, bigquery_type in expected_types.items():
+            expected_m_type = power_query_types.get(bigquery_type)
+            expected_tmdl_type = semantic_model_types.get(bigquery_type)
+            check(
+                actual_m_types.get(source_column) == expected_m_type,
+                f"{model_name}.{source_column}: Power Query type mismatch; "
+                f"expected {expected_m_type}, found {actual_m_types.get(source_column)}.",
+            )
+            check(
+                actual_tmdl_types.get(source_column) == expected_tmdl_type,
+                f"{model_name}.{source_column}: TMDL data type mismatch; "
+                f"expected {expected_tmdl_type}, found {actual_tmdl_types.get(source_column)}.",
+            )
         check(
             not (item["columns"] & item["measures"]),
             f"{model_name} has measure/column name collisions: {sorted(item['columns'] & item['measures'])}.",
