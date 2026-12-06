@@ -54,7 +54,6 @@
     "last_purchase_date": "last_purchase_date",
     "recency_days": "recency_days",
     "frequency_transactions": "frequency_transactions",
-    "monetary_value_usd": "monetary_value_usd",
-    "customer_aov": "average_order_value_usd"
+    "monetary_value_usd": "monetary_value_usd"
   }
 }
