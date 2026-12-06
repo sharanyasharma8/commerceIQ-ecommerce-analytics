@@ -3,13 +3,13 @@
 
 ## Reproducible source validation
 
-Run from the repository root:
+Run from the repository root after Account 1's PR #2 data contract is integrated into the same branch (or after both PRs are merged to the integration branch):
 
 ```bash
 python powerbi/validation/validate_project.py
 ```
 
-The script checks all 66 curated-mart column bindings against docs/data_contract.md, DAX column and measure references, report page/visual bindings, theme registration, and required date relationships. It uses only the Python standard library. It does not replace Desktop or BigQuery runtime validation.
+The script checks all 66 curated-mart column bindings against docs/data_contract.md, DAX column and measure references, the single-Product-ID conversion guard, the Executive session-card bindings, product detail key, report page/visual bindings, theme registration, and required date relationships. It uses only the Python standard library. The current Account 3 branch is separate from Account 1, so docs/data_contract.md is not yet in this branch; the validator intentionally fails closed until that upstream contract is integrated. It does not replace Desktop or BigQuery runtime validation.
 
 ## Prepared checks
 
@@ -19,13 +19,16 @@ The independent BigQuery queries are in reconciliation.sql; set the BigQuery edi
 |---|---|---|
 | Purchase revenue | Daily and selected period | Not run: BigQuery tables/runtime evidence not supplied |
 | Transactions | Daily and selected period | Not run: BigQuery tables/runtime evidence not supplied |
-| Average Daily AOV | Daily AOV values, then unweighted average | Not run: BigQuery tables/runtime evidence not supplied |
+| Mean Daily AOV | Daily AOV values, then unweighted mean | Not run: BigQuery tables/runtime evidence not supplied |
+| Session purchase conversion | Daily date and selected period; SUM(purchase_sessions) / SUM(sessions) from Funnel | Not run: BigQuery tables/runtime evidence not supplied |
 | Product conversion | One row per product_id | Not run: BigQuery tables/runtime evidence not supplied |
 | Cohort retention | cohort_month × months_since_first_purchase | Not run: BigQuery tables/runtime evidence not supplied |
 | New/repeat purchasers | activity_month, split by months_since_first_purchase = 0 vs > 0 | Not run: BigQuery tables/runtime evidence not supplied |
 | Filter behavior | Date to Daily KPIs/Funnel/Cohort Activity; Cohort Date to Cohort Month | Structural relationships authored; Desktop verification pending |
 | Aggregation grain | Table grains and one-to-many date dimensions | Defined in TMDL; engine load validation pending |
 | Refresh and connector | Six BigQuery curated marts | Not run: BigQuery access and Desktop are not available here |
+
+Product conversion is reconciled per `product_id`. The semantic measure is blank when the filter context contains more than one product ID; do not compare a category or grand-total distinct-user ratio.
 
 ## Evidence rule
 
