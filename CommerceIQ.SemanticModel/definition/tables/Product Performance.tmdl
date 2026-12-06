@@ -26,8 +26,8 @@ table 'Product Performance'
 		SUM ( 'Product Performance'[Units Sold] )
 		formatString: #,##0
 
-	/// Per-product buyer users divided by product-view users; users may overlap across products.
-	measure 'Product User Conversion Rate' =
+	/// Descriptive per-product buyer-user to product-view-user ratio; it is not a conversion probability and may exceed 1.
+	measure 'Buyer-to-Viewer User Ratio' =
 		IF (
 			HASONEVALUE ( 'Product Performance'[Product ID] ),
 			DIVIDE ( MAX ( 'Product Performance'[Buyer Users] ), MAX ( 'Product Performance'[Product View Users] ) ),
@@ -42,7 +42,7 @@ table 'Product Performance'
 
 	/// Discloses missing price-band data and conversion grain.
 	measure 'Product Scope Note' =
-		"No unit-price field exists in the approved contract, so price bands are unavailable. Conversion is a per-product user ratio."
+		"No unit-price field exists in the approved contract, so price bands are unavailable. The buyer-to-viewer user ratio is descriptive, not a conversion probability."
 
 	column 'Product ID'
 		dataType: string
