@@ -167,6 +167,19 @@ def main() -> int:
         reference = f"ref table '{name}'" if " " in name else f"ref table {name}"
         check(reference in model_text, f"Model ref table missing: {name}.")
 
+    product_measure = inventory["Product Performance"]["text"]
+    conversion_measure = re.search(
+        r"^\\s*measure 'Product User Conversion Rate' =(?P<body>.*?)(?=^\\s*(?:measure|column|partition)\\s)",
+        product_measure,
+        flags=re.MULTILINE | re.DOTALL,
+    )
+    check(
+        conversion_measure is not None
+        and "HASONEVALUE ( 'Product Performance'[Product ID] )" in conversion_measure.group("body")
+        and "BLANK ()" in conversion_measure.group("body"),
+        "Product conversion must blank outside a single Product ID context.",
+    )
+
     relationships = (MODEL / "definition" / "relationships.tmdl").read_text(encoding="utf-8")
     for relation in [
         "Daily KPIs to Date",
@@ -225,6 +238,56 @@ def main() -> int:
                     )
                     check(prop in available,
                           f"{path.relative_to(ROOT)} [{role}]: missing {field_type} {entity}[{prop}].")
+
+    def first_data_measure(path: Path) -> tuple[str | None, str | None]:
+        visual_json = read_json(path)
+        projections = (
+            visual_json.get("visual", {}).get("query", {}).get("queryState", {})
+            .get("Data", {}).get("projections", [])
+        )
+        if not projections:
+            return None, None
+        measure = projections[0].get("field", {}).get("Measure", {})
+        source = measure.get("Expression", {}).get("SourceRef", {}).get("Entity")
+        return source, measure.get("Property")
+
+    executive_page = REPORT / "definition" / "pages" / "00000000000000000001" / "visuals"
+    check(
+        first_data_measure(executive_page / "00000000000000000004" / "visual.json")
+        == ("Funnel", "Funnel Sessions"),
+        "Executive Identified Sessions card must use Funnel session counts.",
+    )
+    check(
+        first_data_measure(executive_page / "00000000000000000005" / "visual.json")
+        == ("Funnel", "Funnel Session Purchase Conversion Rate"),
+        "Executive Session Purchase Conversion card must use the count-ratio measure.",
+    )
+    aov_card = read_json(executive_page / "00000000000000000003" / "visual.json")
+    aov_title = (
+        aov_card.get("visualContainerObjects", {}).get("title", [{}])[0]
+        .get("properties", {}).get("text", {}).get("expr", {}).get("Literal", {}).get("Value", "")
+    )
+    check("Mean Daily AOV" in aov_title, "Executive AOV card must disclose that it is a mean of daily AOVs.")
+
+    product_page = REPORT / "definition" / "pages" / "00000000000000000002" / "visuals"
+    product_detail = read_json(product_page / "00000000000000000010" / "visual.json")
+    product_columns = [
+        projection.get("field", {}).get("Column", {}).get("Property")
+        for projection in product_detail.get("visual", {}).get("query", {})
+        .get("queryState", {}).get("Values", {}).get("projections", [])
+    ]
+    check("Product ID" in product_columns, "Product detail table must expose the product_id key.")
+    for visual_id in ("0000000000000000000e", "0000000000000000000f"):
+        grouped_visual = read_json(product_page / visual_id / "visual.json")
+        tooltip_props = [
+            projection.get("field", {}).get("Measure", {}).get("Property")
+            for projection in grouped_visual.get("visual", {}).get("query", {})
+            .get("queryState", {}).get("Tooltips", {}).get("projections", [])
+        ]
+        check(
+            "Product User Conversion Rate" not in tooltip_props,
+            f"Grouped product/category visual {visual_id} must not show a multi-product distinct-user ratio.",
+        )
 
     expressions = (MODEL / "definition" / "expressions.tmdl").read_text(encoding="utf-8")
     table_sources = "\n".join(item["text"] for item in inventory.values())
