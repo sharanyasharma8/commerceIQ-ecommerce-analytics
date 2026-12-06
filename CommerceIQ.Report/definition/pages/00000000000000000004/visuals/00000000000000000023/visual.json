@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "name": "00000000000000000023",
   "position": {
-    "x": 864,
-    "y": 462,
-    "z": 36000,
-    "height": 206,
-    "width": 396,
-    "tabOrder": 36000
+    "x": 840,
+    "y": 444,
+    "z": 36001,
+    "height": 228,
+    "width": 416,
+    "tabOrder": 36001
   },
   "visual": {
     "visualType": "tableEx",
@@ -17,45 +17,87 @@
           "projections": [
             {
               "field": {
-                "Measure": {
+                "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Funnel"
+                      "Entity": "Funnel Segment Performance"
                     }
                   },
-                  "Property": "View vs Cart Reach Gap"
+                  "Property": "Product Category"
                 }
               },
-              "queryRef": "Funnel.View vs Cart Reach Gap",
-              "nativeQueryRef": "View vs Cart Reach Gap"
+              "queryRef": "Funnel Segment Performance.Product Category",
+              "nativeQueryRef": "Product Category"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Funnel Segment Performance"
+                    }
+                  },
+                  "Property": "First User Source"
+                }
+              },
+              "queryRef": "Funnel Segment Performance.First User Source",
+              "nativeQueryRef": "First User Source"
             },
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Funnel"
+                      "Entity": "Funnel Segment Performance"
                     }
                   },
-                  "Property": "Cart vs Checkout Reach Gap"
+                  "Property": "Segment Session-Category Pairs"
                 }
               },
-              "queryRef": "Funnel.Cart vs Checkout Reach Gap",
-              "nativeQueryRef": "Cart vs Checkout Reach Gap"
+              "queryRef": "Funnel Segment Performance.Segment Session-Category Pairs",
+              "nativeQueryRef": "Segment Session-Category Pairs"
             },
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Funnel"
+                      "Entity": "Funnel Segment Performance"
                     }
                   },
-                  "Property": "Checkout vs Purchase Reach Gap"
+                  "Property": "Segment Product View Pairs"
                 }
               },
-              "queryRef": "Funnel.Checkout vs Purchase Reach Gap",
-              "nativeQueryRef": "Checkout vs Purchase Reach Gap"
+              "queryRef": "Funnel Segment Performance.Segment Product View Pairs",
+              "nativeQueryRef": "Segment Product View Pairs"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Funnel Segment Performance"
+                    }
+                  },
+                  "Property": "Segment Purchase Pairs"
+                }
+              },
+              "queryRef": "Funnel Segment Performance.Segment Purchase Pairs",
+              "nativeQueryRef": "Segment Purchase Pairs"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Funnel Segment Performance"
+                    }
+                  },
+                  "Property": "Segment Session Purchase Conversion Rate"
+                }
+              },
+              "queryRef": "Funnel Segment Performance.Segment Session Purchase Conversion Rate",
+              "nativeQueryRef": "Segment Session Purchase Conversion Rate"
             }
           ]
         }
@@ -91,7 +133,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Stage reach gaps (not sequential drop-offs)'"
+                "Value": "'Category and first-user source reach (not sequential drop-offs)'"
               }
             }
           },

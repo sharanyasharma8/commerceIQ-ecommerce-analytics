@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "name": "00000000000000000024",
   "position": {
-    "x": 536,
-    "y": 20,
-    "z": 36000,
-    "height": 104,
-    "width": 724,
-    "tabOrder": 36000
+    "x": 24,
+    "y": 178,
+    "z": 37001,
+    "height": 36,
+    "width": 1232,
+    "tabOrder": 37001
   },
   "visual": {
     "visualType": "textbox",
@@ -19,21 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Funnel stage definitions (identified sessions):",
-                    "textStyle": {
-                      "fontFamily": "Aptos",
-                      "fontSize": "10pt",
-                      "fontWeight": "bold",
-                      "color": "#263238"
-                    }
-                  }
-                ],
-                "horizontalTextAlignment": "left"
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Product view: at least one view_item event  |  Add to cart: at least one add_to_cart event",
+                    "value": "Funnel measures count session-category pairs. A session can appear in more than one product category, so category totals are not unique sessions.",
                     "textStyle": {
                       "fontFamily": "Aptos",
                       "fontSize": "9pt",
@@ -46,33 +32,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Checkout: at least one begin_checkout event  |  Purchase: at least one purchase event",
-                    "textStyle": {
-                      "fontFamily": "Aptos",
-                      "fontSize": "9pt",
-                      "color": "#263238"
-                    }
-                  }
-                ],
-                "horizontalTextAlignment": "left"
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Adjacent rates are session reach ratios; stages may overlap and event order is not guaranteed.",
-                    "textStyle": {
-                      "fontFamily": "Aptos",
-                      "fontSize": "9pt",
-                      "color": "#263238"
-                    }
-                  }
-                ],
-                "horizontalTextAlignment": "left"
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Session date is the first observed event date; sessions missing either session-key part are excluded.",
+                    "value": "Source and medium are GA4 first-user acquisition fields, not session attribution. Stage reach rates are not sequential drop-off probabilities.",
                     "textStyle": {
                       "fontFamily": "Aptos",
                       "fontSize": "9pt",
