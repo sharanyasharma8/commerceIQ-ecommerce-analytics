@@ -13,7 +13,7 @@ The canonical downstream interface is **Account 1's version 1.0 contract** in [`
 - `mart_customer_rfm`
 - `mart_device_performance`
 
-`config/metric_contract.example.json` maps those mart names and exact column names. Replace `YOUR_GCP_PROJECT` with the GCP project that hosts `commerceiq_marts`; do not rename or redefine source KPIs in Python. The source audit is in [`docs/source_audit.md`](docs/source_audit.md). It documents the GA4 obfuscated sample ecommerce export and the 2020-11-01 through 2021-01-31 published observation window. Account 2 did not run a live BigQuery query while building this package, so the investigation reports remain marked as awaiting source execution.
+`config/metric_contract.example.json` maps those mart names and exact column names. Set `BIGQUERY_PROJECT` to the GCP project that hosts `commerceiq_marts` (or replace `YOUR_GCP_PROJECT` in a private contract copy); do not rename or redefine source KPIs in Python. The example adapter resolves `YOUR_GCP_PROJECT` from `BIGQUERY_PROJECT`. The source audit is in [`docs/source_audit.md`](docs/source_audit.md). It documents the GA4 obfuscated sample ecommerce export and the 2020-11-01 through 2021-01-31 published observation window. Round 2 source execution is blocked: the execution environment has no `BIGQUERY_PROJECT`, no ADC identity and no mart extracts; the current `main` tree has the contract/profiling SQL but not the SQL transformation/build definitions that materialise the six marts. Investigation reports remain marked awaiting source execution, with the exact blocker and reproducible commands in [`docs/round2_source_execution_blockers.md`](docs/round2_source_execution_blockers.md).
 
 **Important v1.0 contract limitations:** `mart_product_performance` publishes item-row `product_view_events` and `add_to_cart_events`, and distinct `product_view_users` / `buyer_users`; it does not publish a product add-to-cart conversion-rate field or price band. Python therefore compares the supplied counts and does not invent a denominator or price band. `mart_daily_kpis` publishes daily AOV but not the number of transactions with non-null revenue required to construct a valid weekly weighted AOV, so the weekly report presents the mean of daily SQL AOV values instead of redefining the KPI. Customer segments are explicitly descriptive RFM bands; the SQL contract does not publish segment labels.
 
@@ -46,7 +46,7 @@ pip install -e ".[bigquery]"
 gcloud auth application-default login
 ```
 
-Set `BIGQUERY_PROJECT` where needed, or rely on the project configured in Application Default Credentials. Do not commit keys or credentials. Install the Parquet extra if required: `pip install -e ".[parquet]"`.
+Set `BIGQUERY_PROJECT` to the project hosting `commerceiq_marts` and authenticate using `gcloud auth application-default login`. The querying identity needs BigQuery Job User and BigQuery Data Viewer (or equivalent) permissions. Do not commit keys or credentials. Install the Parquet extra if required: `pip install -e ".[parquet]"`.
 
 ## Run against curated Account 1 outputs
 
@@ -85,3 +85,7 @@ python -m compileall -q src scripts tests/python
 ```
 
 The automated suite uses deterministic small CSV fixtures and an injected fake BigQuery client. Tests do not require personal credentials or a cloud connection.
+
+## Round 2 source execution status
+
+Actual source-backed findings have **not** been generated: there was no GCP project value, no ADC credential context, no local mart extracts, and no SQL model/build files in the current main branch to materialise the six marts. Do not interpret the synthetic fixtures or simulated A/B experiment as GA4 evidence. Exact blockers, required inputs and BigQuery/local execution commands are documented in [docs/round2_source_execution_blockers.md](docs/round2_source_execution_blockers.md).
