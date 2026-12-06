@@ -55,7 +55,7 @@ The source profiling suite (event inventory, identifier coverage, full item/para
 1. Added `sql/97_profile_all.sql` as a wrapper around the five existing profiler queries. Their SQL bodies are included unchanged, retaining the three-month table-suffix predicates and the metadata-only source schema inventory.
 2. Rechecked the current `sql/98_validate_all.sql` against all 20 standalone SQL test files. Every test body matches after substituting the configured project ID for `YOUR_GCP_PROJECT`. The fixture contains four assertions.
 3. Confirmed the checked-in v1.0 schema contract remains 66 column/type tuples with no planned contract changes.
-4. Identified the only main-branch divergence as a root README addition. The README is now consolidated as a project overview while preserving the Python and Power BI workstream references. A merge commit with both the current SQL branch and `main` as parents will preserve both histories without force-pushing.
+4. Identified the only main-branch divergence as a root README addition. The README is now consolidated as a project overview while preserving the Python and Power BI workstream references. The branch was synchronized with a two-parent merge commit (`fe5ec1b1dc1d3d2c30c6448d04120d0516b4bc23`) containing both the current SQL branch and `main` as parents. The update used a non-forced, expected-head check; `main` is no longer behind, and GitHub reports the PR merge state as clean.
 5. Added explicit no-rebuild instructions and an evidence register to the data-quality report and SQL runbook.
 
 ### Runtime and CI blockers (not represented as completed)
