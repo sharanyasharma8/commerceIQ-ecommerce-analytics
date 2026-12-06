@@ -202,6 +202,24 @@ def validate_data_quality_batch() -> None:
         check(Path(file).name in validation, f"Validation batch is missing {Path(file).name}.")
 
 
+def validate_duplicate_transaction_severity() -> None:
+    standalone = read_text("sql/90_tests/01_duplicate_transaction_ids.sql")
+    validation = read_text("sql/98_validate_all.sql")
+    marker = "-- sql/90_tests/01_duplicate_transaction_ids.sql"
+    start = validation.find(marker)
+    end = validation.find("-- =============================================================================", start + len(marker))
+    embedded = validation[start:end] if start >= 0 and end >= 0 else ""
+
+    check(
+        "'WARN' AS status" in standalone and "'FAIL' AS status" not in standalone,
+        "Duplicate transaction identifiers must be reported as WARN, not FAIL.",
+    )
+    check(
+        "'WARN' AS status" in embedded and "'FAIL' AS status" not in embedded,
+        "The combined validation batch must preserve the duplicate transaction WARN status.",
+    )
+
+
 def validate_contract() -> None:
     contract = read_text("docs/data_contract.md")
     sections = list(
@@ -251,6 +269,7 @@ def main() -> int:
     validate_build()
     validate_profiler()
     validate_data_quality_batch()
+    validate_duplicate_transaction_severity()
     validate_contract()
 
     if errors:
