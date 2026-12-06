@@ -197,6 +197,7 @@ def main() -> int:
         semantic_model_types = {
             "DATE": "dateTime",
             "INT64": "int64",
+            "NUMERIC": "double",
             "STRING": "string",
         }
         actual_m_types = {
@@ -214,14 +215,6 @@ def main() -> int:
         for source_column, bigquery_type in expected_types.items():
             expected_m_type = power_query_types.get(bigquery_type)
             expected_tmdl_type = semantic_model_types.get(bigquery_type)
-            if bigquery_type == "NUMERIC":
-                # This model deliberately uses Fixed Decimal for USD amounts
-                # and Decimal Number (double) for rates/ratios. Both are valid
-                # semantic representations of contract NUMERIC fields here.
-                if source_column.endswith("_usd"):
-                    expected_tmdl_type = "decimal"
-                elif source_column.endswith("_rate"):
-                    expected_tmdl_type = "double"
             check(
                 actual_m_types.get(source_column) == expected_m_type,
                 f"{model_name}.{source_column}: Power Query type mismatch; "
