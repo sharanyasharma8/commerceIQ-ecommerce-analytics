@@ -3,11 +3,11 @@
   "name": "0000000000000000001b",
   "position": {
     "x": 24,
-    "y": 20,
-    "z": 28000,
-    "height": 104,
-    "width": 245,
-    "tabOrder": 28000
+    "y": 108,
+    "z": 28001,
+    "height": 66,
+    "width": 230,
+    "tabOrder": 28001
   },
   "visual": {
     "visualType": "slicer",
@@ -76,7 +76,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Funnel event date'"
+                "Value": "'Event date'"
               }
             }
           },
