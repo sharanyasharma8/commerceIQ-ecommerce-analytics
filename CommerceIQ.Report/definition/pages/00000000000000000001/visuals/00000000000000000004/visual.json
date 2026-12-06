@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Daily KPIs"
+                      "Entity": "Funnel"
                     }
                   },
-                  "Property": "Daily Product View Sessions"
+                  "Property": "Funnel Sessions"
                 }
               },
-              "queryRef": "Daily KPIs.Daily Product View Sessions",
-              "nativeQueryRef": "Daily Product View Sessions"
+              "queryRef": "Funnel.Funnel Sessions",
+              "nativeQueryRef": "Funnel Sessions"
             }
           ]
         }
@@ -41,7 +41,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Product-view Sessions'"
+                "Value": "'Identified Sessions'"
               }
             }
           },
