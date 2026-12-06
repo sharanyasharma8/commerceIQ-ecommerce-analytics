@@ -94,6 +94,54 @@ def test_cohort_retention_summary_uses_source_rates_and_orders_periods():
     assert result.iloc[1]["retention_rate"] == 0.42
 
 
+def test_stage_reach_ratio_can_exceed_one_when_stage_sets_are_not_nested():
+    funnel = load("funnel_performance")
+    funnel.loc[0, "product_view_sessions"] = 100
+    funnel.loc[0, "add_to_cart_sessions"] = 110
+    funnel.loc[0, "view_to_cart_rate"] = 1.1
+    funnel.loc[0, "cart_to_checkout_rate"] = 210 / 110
+
+    result = funnel_stage_comparison(funnel)
+    source_row = result.loc[
+        (result["event_date"] == "2021-01-30")
+        & (result["device_category"] == "mobile")
+        & (result["stage_metric"] == "view_to_cart_rate")
+    ]
+    assert source_row.iloc[0]["sql_stage_rate"] == pytest.approx(1.1)
+
+    comparison = device_funnel_comparison(funnel)
+    assert comparison["view_to_cart_rate"].notna().all()
+
+
+def test_true_subset_rates_still_cannot_exceed_one():
+    funnel = load("funnel_performance")
+    funnel.loc[0, "purchase_sessions"] = 2900
+    funnel.loc[0, "session_purchase_conversion_rate"] = 2900 / 2800
+    with pytest.raises(ValueError, match="does not reconcile"):
+        device_funnel_comparison(funnel)
+
+
+def test_funnel_rates_must_match_sql_published_numerators_and_denominators():
+    funnel = load("funnel_performance")
+    funnel.loc[0, "view_to_cart_rate"] = 0.99
+    with pytest.raises(ValueError, match="does not reconcile"):
+        device_funnel_comparison(funnel)
+
+
+def test_cohort_retention_rate_must_match_sql_published_counts():
+    cohorts = load("customer_cohorts")
+    cohorts.loc[0, "retention_rate"] = 0.95
+    with pytest.raises(ValueError, match="does not reconcile"):
+        cohort_retention_summary(cohorts)
+
+
+def test_device_purchase_conversion_rate_must_match_sql_published_counts():
+    device = load("device_performance")
+    device.loc[0, "purchase_conversion_rate"] = 0.5
+    with pytest.raises(ValueError, match="does not reconcile"):
+        device_performance_summary(device)
+
+
 def test_cohort_retention_rejects_duplicate_grain_and_invalid_counts():
     cohorts = load("customer_cohorts")
     duplicate = pd.concat([cohorts, cohorts.iloc[[0]]], ignore_index=True)
