@@ -78,20 +78,6 @@
               },
               "queryRef": "Product Performance.Product Add to Cart Activity",
               "nativeQueryRef": "Product Add to Cart Activity"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Product Performance"
-                    }
-                  },
-                  "Property": "Product User Conversion Rate"
-                }
-              },
-              "queryRef": "Product Performance.Product User Conversion Rate",
-              "nativeQueryRef": "Product User Conversion Rate"
             }
           ]
         }
