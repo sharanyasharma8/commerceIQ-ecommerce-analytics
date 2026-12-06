@@ -27,6 +27,29 @@ def require_non_null(frame: pd.DataFrame, columns: Iterable[str], frame_name: st
         raise ValueError(f"{frame_name} contains null values: {bad}")
 
 
+def require_finite_numeric(
+    frame: pd.DataFrame,
+    columns: Iterable[str],
+    frame_name: str = "input",
+    *,
+    allow_null: bool = False,
+) -> None:
+    """Validate numeric/finite source values without assuming their sign."""
+    require_columns(frame, columns, frame_name)
+    invalid: dict[str, int] = {}
+    for column in columns:
+        raw = frame[column]
+        values = pd.to_numeric(raw, errors="coerce")
+        missing = raw.isna()
+        bad = (values.isna() & ~missing) | (values.notna() & ~np.isfinite(values))
+        if not allow_null:
+            bad = bad | missing
+        if bad.any():
+            invalid[column] = int(bad.sum())
+    if invalid:
+        raise ValueError(f"{frame_name} contains missing, non-finite, or non-numeric values: {invalid}")
+
+
 def require_non_negative(
     frame: pd.DataFrame,
     columns: Iterable[str],
@@ -34,20 +57,15 @@ def require_non_negative(
     *,
     allow_null: bool = False,
 ) -> None:
-    require_columns(frame, columns, frame_name)
+    require_finite_numeric(frame, columns, frame_name, allow_null=allow_null)
     invalid: dict[str, int] = {}
     for column in columns:
         values = pd.to_numeric(frame[column], errors="coerce")
-        source_missing = frame[column].isna()
-        non_numeric = values.isna() & ~source_missing
-        non_finite = (~source_missing) & ~np.isfinite(values.fillna(0))
-        bad = (values < 0) | non_numeric | non_finite
-        if not allow_null:
-            bad = bad | source_missing
+        bad = values < 0
         if bad.any():
             invalid[column] = int(bad.sum())
     if invalid:
-        raise ValueError(f"{frame_name} contains negative, non-finite, or non-numeric values: {invalid}")
+        raise ValueError(f"{frame_name} contains negative values: {invalid}")
 
 
 def require_unique(frame: pd.DataFrame, columns: list[str], frame_name: str = "input") -> None:
