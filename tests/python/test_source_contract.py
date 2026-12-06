@@ -80,3 +80,13 @@ def test_contract_aliases_are_scoped_to_the_product_mart_only():
     # Global financial aliases remain consumable by device performance analysis.
     device = normalised["device_performance"]
     assert {"revenue", "aov"}.issubset(device.columns)
+
+
+def test_cohort_and_device_sql_rates_reconcile_to_their_published_counts():
+    cohorts = pd.read_csv(FIXTURES / "customer_cohorts.csv")
+    cohort_rate = cohorts["retained_customers"] / cohorts["cohort_customers"]
+    assert ((cohort_rate - cohorts["retention_rate"]).abs() <= 0.0002).all()
+
+    devices = pd.read_csv(FIXTURES / "device_performance.csv")
+    device_rate = devices["purchase_sessions"] / devices["sessions"]
+    assert ((device_rate - devices["purchase_conversion_rate"]).abs() <= 0.0002).all()
