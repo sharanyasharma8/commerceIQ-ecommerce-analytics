@@ -31,21 +31,12 @@ def _normalise(
 ) -> dict[str, pd.DataFrame]:
     if contract is None:
         return dict(frames)
-    product_item_row_logical_names = {
-        "product_view_events",
-        "add_to_cart_events",
-        "purchase_events",
+    rename = {
+        source: logical
+        for logical, source in contract.columns.items()
+        if source != logical
     }
-    normalised: dict[str, pd.DataFrame] = {}
-    for name, frame in frames.items():
-        rename = {
-            source: logical
-            for logical, source in contract.columns.items()
-            if source != logical
-            and logical not in product_item_row_logical_names
-        }
-        normalised[name] = frame.rename(columns=rename)
-    return normalised
+    return {name: frame.rename(columns=rename) for name, frame in frames.items()}
 
 
 def build_product_investigation(
