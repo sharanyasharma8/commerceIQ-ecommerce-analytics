@@ -24,8 +24,16 @@ from commerceiq.analysis.product import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def load(name):
+def load_raw(name):
     return pd.read_csv(ROOT / f"tests/fixtures/{name}.csv")
+
+
+def load(name):
+    frame = load_raw(name)
+    if name == "product_performance":
+        contract = MetricContract.from_file(ROOT / "config/metric_contract.example.json")
+        return _normalise({"product_performance": frame}, contract)["product_performance"]
+    return frame
 
 
 def test_product_activity_uses_published_counts_and_diagnostic_shortlist():
@@ -43,13 +51,10 @@ def test_product_activity_uses_published_counts_and_diagnostic_shortlist():
 
 def test_final_account1_item_row_columns_normalise_into_product_investigation():
     contract = MetricContract.from_file(ROOT / "config/metric_contract.example.json")
-    source = load("product_performance").rename(
-        columns={
-            "product_view_events": "product_view_item_rows",
-            "add_to_cart_events": "add_to_cart_item_rows",
-            "purchase_events": "purchase_item_rows",
-        }
-    )
+    source = load_raw("product_performance")
+    assert {
+        "product_view_item_rows", "add_to_cart_item_rows", "purchase_item_rows"
+    }.issubset(source.columns)
     normalised = _normalise(
         {"product_performance": source}, contract
     )["product_performance"]
