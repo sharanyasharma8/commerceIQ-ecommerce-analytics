@@ -98,13 +98,13 @@ table 'Daily KPIs'
 		sourceColumn: purchasers
 
 	column 'Gross Revenue USD'
-		dataType: decimal
+		dataType: double
 		formatString: $#,##0.00;($#,##0.00);-
 		summarizeBy: sum
 		sourceColumn: gross_revenue_usd
 
 	column 'Average Order Value USD'
-		dataType: decimal
+		dataType: double
 		formatString: $#,##0.00;($#,##0.00);-
 		summarizeBy: average
 		sourceColumn: average_order_value_usd
