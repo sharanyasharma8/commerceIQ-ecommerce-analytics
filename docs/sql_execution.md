@@ -11,9 +11,21 @@ The raw source is public and is not copied into this repository. Do not commit s
 
 ## Configure the target project
 
-All destination table references use the identifier placeholder YOUR_GCP_PROJECT. Replace that exact token in every SQL file with the GCP project ID that will own the output datasets. Do not change the public source reference or source date suffix range unless the source audit, contract, and all reconciliation tests are updated together.
+The three one-run scripts are already configured for the current project, `commerceiq-ecommerce-analytics`:
 
-Run sql/00_setup.sql to create commerceiq_staging, commerceiq_intermediate, and commerceiq_marts.
+- `sql/97_profile_all.sql` reads the public source tables and does not write to a project dataset.
+- `sql/99_build_all.sql` creates the three output datasets and builds all 13 warehouse tables.
+- `sql/98_validate_all.sql` checks the existing staging, intermediate and mart tables.
+
+For this configured project, do not replace the project ID in those one-run scripts.
+
+When using a different GCP project:
+
+1. Replace `YOUR_GCP_PROJECT` in `sql/00_setup.sql` and in the standalone model and test files that contain that placeholder.
+2. Replace `commerceiq-ecommerce-analytics` with the destination project ID in the combined build and validation scripts, `sql/99_build_all.sql` and `sql/98_validate_all.sql`.
+3. Keep the public source reference and the fixed source date range unchanged unless the source audit, contract and reconciliation tests are updated together.
+
+Run `sql/00_setup.sql` only when executing the modular model files individually. The combined build script creates the datasets itself.
 
 ## Cost controls
 
