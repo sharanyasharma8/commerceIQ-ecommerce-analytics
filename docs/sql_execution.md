@@ -1,99 +1,72 @@
-# SQL setup and execution
+# BigQuery execution guide
 
-## Prerequisites
+This guide covers the warehouse build, source profiling and data-quality validation for the public GA4 ecommerce sample.
 
-- A Google Cloud project with BigQuery enabled and permission to create datasets/tables.
-- Permission to query the public BigQuery sample dataset.
-- BigQuery Standard SQL enabled in the query editor.
-- Output datasets created in the same BigQuery location as the public source dataset.
+## Requirements
 
-The raw source is public and is not copied into this repository. Do not commit service-account JSON files, access tokens, local credentials, or downloaded raw data.
+- A Google Cloud project with BigQuery enabled. BigQuery Sandbox can be used for supported queries without adding a billing method.
+- Access to the public source dataset `bigquery-public-data.ga4_obfuscated_sample_ecommerce`.
+- Permission to create BigQuery query jobs and create tables in the destination datasets.
+- BigQuery Studio with GoogleSQL selected.
 
-## Configure the target project
+The configured project is `commerceiq-ecommerce-analytics`. The combined build and profiling scripts use this project ID. If a different project is required, update the project ID in the combined scripts before execution. The modular model files use the `YOUR_GCP_PROJECT` placeholder.
 
-All destination table references use the identifier placeholder YOUR_GCP_PROJECT. Replace that exact token in every SQL file with the GCP project ID that will own the output datasets. Do not change the public source reference or source date suffix range unless the source audit, contract, and all reconciliation tests are updated together.
+## Build the warehouse
 
-Run sql/00_setup.sql to create commerceiq_staging, commerceiq_intermediate, and commerceiq_marts.
+1. Open BigQuery Studio and select project `commerceiq-ecommerce-analytics`.
+2. Open `sql/99_build_all.sql`.
+3. Select the entire script and execute it with GoogleSQL.
+4. Confirm all statements finish successfully and inspect the Explorer for the three datasets.
 
-## Cost controls
+The script creates:
+- `commerceiq_staging`
+- `commerceiq_intermediate`
+- `commerceiq_marts`
 
-1. Run the metadata-only schema inventory and required-source-field check first; they read INFORMATION_SCHEMA, not event payload rows.
-2. Profiling and model SQL filters _TABLE_SUFFIX between 20201101 and 20210131. Keep this predicate in every raw source query.
-3. Use BigQuery's query validator or dry-run/bytes-processed estimate before executing full profiling, staging, or reconciliation queries.
-4. Run each profile once and save result exports for the source audit. Avoid repeatedly scanning the wildcard source for single-field questions; combine field coverage into the provided profiling queries.
-5. The exact duplicate and parameter duplicate diagnostics serialize source rows and may process more bytes than simple counts. Run them only when needed and review the estimate first.
+It then builds 13 tables in dependency order: two staging tables, five intermediate models and six analytical marts.
 
-## One-run build for the current CommerceIQ project
+The build completed successfully in BigQuery Sandbox on 6 December 2026 with 16 successful statements. This is execution evidence for the build. It is not a data-quality sign-off.
 
-For the portfolio project configured in Google Cloud project `commerceiq-ecommerce-analytics`, use **`sql/99_build_all.sql`** as the primary build entry point. It creates the three project datasets in the US location and builds the two staging tables, five intermediate tables, and six consumer marts in dependency order. The project ID is already filled in; no global find-and-replace is required.
+## Profile the source
 
-Open the file in BigQuery Studio, select the full script, and run it once using GoogleSQL. The script uses `CREATE OR REPLACE TABLE` and is safe to rerun. Do not run the individual model files as well unless you are debugging a specific model. The modular SQL files remain the source definitions; update the one-run script whenever those definitions change.
+Run the complete `sql/97_profile_all.sql` script after the warehouse build. It contains five profiling queries:
 
-**Sandbox limits:** BigQuery Sandbox does not require a credit card or billing account, but it has a lifetime 10 GiB storage limit, a 1 TiB monthly query-processing allowance, and a default 60-day expiration for tables. The six marts and intermediate outputs are temporary portfolio data under those limits. Do not click Upgrade or enable billing merely to run this project. If the Sandbox reports a storage or unsupported-feature limit, stop rather than enabling paid billing; capture the exact error and use it to choose a no-cost alternative.
+1. Live source schema inventory.
+2. Event names, counts and date coverage.
+3. User, session, transaction, device, acquisition and revenue coverage.
+4. Event-parameter and item-field value coverage.
+5. Exact duplicate source-row diagnostics.
 
-## One-run BigQuery scripts
+Review query estimates before execution. The queries read the public source over the documented three-month window. Save their result sets and record observed values in `docs/source_audit.md` and `docs/data_quality_report.md`.
 
-For the current configured project `commerceiq-ecommerce-analytics`, `sql/99_build_all.sql` creates the three output datasets and builds all 13 staging/intermediate/mart tables in one GoogleSQL script. `sql/98_validate_all.sql` runs the fixture and all 20 SQL test queries as separate result sets. Both scripts target the project name embedded in their table references; replace every occurrence of that project ID before running them in another project. Review each returned result set, not only the overall query-completed status. The modular files below remain the maintainable model definitions and are suitable for independently rerunning individual stages.
+## Validate the warehouse
 
-## Build order
+Run the complete `sql/98_validate_all.sql` script after the build. It contains the event/item regression fixture and all 20 numbered data-quality checks.
 
-Run with Standard SQL in the following order:
+Review every result set:
+- **PASS:** the stated rule passed.
+- **FAIL:** stop use of the affected output and investigate.
+- **WARN:** document the source limitation and its effect.
+- **REVIEW:** investigate the difference and preserve the stated metric semantics.
+- **UNAVAILABLE:** the source values needed for the comparison were absent.
 
-1. **Source profiling:** execute sql/00_profiling/00_schema_inventory.sql, then 01_event_inventory.sql, 02_identifier_coverage.sql, 03_nested_parameter_item_coverage.sql, and 04_source_duplicate_rows.sql. Execute sql/90_tests/19_required_source_field_schema.sql as a schema gate. Do not build if a referenced source field is absent; reconcile the SQL to the live schema first.
-2. **Event staging:** execute sql/10_staging/stg_events.sql.
-3. **Item staging:** execute sql/10_staging/stg_item_events.sql.
-4. **Intermediate entities:** execute int_sessions.sql and int_transactions.sql. Then execute int_transaction_items.sql, int_customer_purchases.sql, and dim_products.sql. The transaction-item model depends on transactions and item staging; the customer rollup depends on transactions; the product dimension depends on item staging.
-5. **Six analytical marts:** execute all six files in sql/30_marts/. Each is a CREATE OR REPLACE TABLE build and may be rerun.
-6. **Synthetic regression fixture:** execute sql/95_fixtures/fixture_event_item_grain.sql. This fixture tests the event/item revenue-grain hazard and is not a source-data validation.
-7. **Data-quality suite:** execute each query in sql/90_tests/ in numeric order. Investigate all FAIL rows and document WARN/REVIEW results. Execute the independent source-to-transaction-to-daily revenue reconciliation after the marts exist.
+Some checks return exception rows. An empty result from an exception-only check is the expected clean result. A green query execution check only confirms that the statement ran; it does not mean every returned row is a PASS.
 
-## Model dependencies
+Record actual BigQuery job IDs, result values, row counts and revenue differences in `docs/data_quality_report.md`. Do not record estimates or fabricate missing evidence.
 
-- stg_events: raw source only.
-- stg_item_events: stg_events.
-- int_sessions: stg_events.
-- int_transactions: stg_events.
-- int_transaction_items: int_transactions + stg_item_events.
-- int_customer_purchases: int_transactions.
-- dim_products: stg_item_events.
-- mart_daily_kpis: stg_events + int_sessions + int_transactions.
-- mart_funnel_performance: int_sessions.
-- mart_product_performance: dim_products + stg_item_events + int_transaction_items.
-- mart_customer_cohorts: int_customer_purchases + int_transactions.
-- mart_customer_rfm: int_customer_purchases + stg_events.
-- mart_device_performance: int_sessions + int_transactions.
+## BigQuery Sandbox limits
 
-## Output datasets and consumers
+Sandbox use is subject to Google's current quotas and feature limits. Before a source scan, inspect BigQuery's bytes-processed estimate. The destination tables are temporary exploration outputs and may expire under Sandbox rules. Stop if a Sandbox limit prevents a required validation. Do not enable paid billing solely to force a check to run.
 
-All six consumer-facing mart names, types, grains, and metric definitions are frozen in docs/data_contract.md v1.0. Python and Power BI implementations should consume those exact columns. Upstream model fields are described in docs/data_dictionary.md.
+## Data and credential handling
 
-## One-run data-quality validation
+The source dataset is public and is not copied into the repository. Do not commit credentials, access tokens, service-account JSON files, local authentication files or downloaded raw source rows. Use Google-supported authentication and keep credentials in the local credential store.
 
-After `sql/99_build_all.sql` completes successfully, execute the complete `sql/98_validate_all.sql` file in BigQuery Studio as one GoogleSQL multi-statement script. It is configured for project `commerceiq-ecommerce-analytics`, runs the event/item regression fixture, and then executes all 20 numbered checks in order.
+## Troubleshooting
 
-BigQuery's **All results** panel will contain separate result sets for the checks that return rows. Interpret them according to each query's documented semantics:
-- `FAIL` rows/statuses require investigation.
-- `WARN` indicates data-quality limitations (for example, missing identifiers or ambiguous event ordering) and should be recorded, not silently converted to PASS.
-- `REVIEW` indicates item/order revenue differences that are diagnostic rather than automatically a failure.
-- Exception-only checks (duplicate transaction IDs, invalid cohort rows, exact schema differences, and required source-field gaps) passing with no returned rows is the expected clean outcome.
-- The regression fixture uses `ASSERT`; successful completion without an assertion error means the event/item revenue-grain behavior passed.
-
-The validation batch includes two source-reconciliation checks that read the three-month public GA4 source range. Review the bytes-processed estimate before running. If Sandbox reports a quota or storage error, stop and record the exact message; do not upgrade billing just to force the run.
-
-After the batch finishes, record the real BigQuery job ID(s), output row counts, PASS/FAIL/WARN/REVIEW observations, source-to-model revenue deltas, and any exception rows in `docs/data_quality_report.md`. Never mark warning-bearing checks as unconditional PASS.
-
-## Execution and limitations
-
-- Date fields preserve the GA4 property's event_date calendar; event_timestamp is a UTC received timestamp.
-- Session identity is the pair user_pseudo_id and ga_session_id. Missing identifiers do not create sessions.
-- Transaction ID duplication is diagnosed; the earliest received purchase event is canonical for aggregation.
-- Gross purchase revenue is not net of refunds. Refund values are retained for QA but not subtracted from the revenue mart.
-- Item-level and order-level revenue are reported separately. A mismatch is a diagnostic unless a specific business reconciliation rule is agreed.
-- Funnel rates are session reach ratios, not sequential transition probabilities. Equal event timestamps are ambiguous in this sample.
-- Cohort membership is based on first purchase observed within the three-month sample. January cohorts have limited future observation.
-- RFM is raw historical sample-window R/F/M; no score bands are included.
-- The source is obfuscated and may contain placeholder dimensions and incomplete fields. Do not compare its values directly with a live Analytics property.
-
-## Runtime sign-off
-
-After execution, populate docs/data_quality_report.md with the actual job date, row counts, key coverage, reconciliation deltas, and test outcomes. Link to or preserve BigQuery query job IDs. Never mark a check PASS merely because its SQL file exists.
+- **Access denied for query jobs:** confirm the signed-in identity can create BigQuery jobs in the selected project.
+- **Access denied for destination tables:** confirm the identity can create or replace tables in the three destination datasets.
+- **Dataset location mismatch:** use the US location for the three destination datasets to match the source dataset.
+- **Missing source field:** inspect `sql/00_profiling/00_schema_inventory.sql` and `sql/90_tests/19_required_source_field_schema.sql` before changing staging logic.
+- **Revenue mismatch:** compare the public source, canonical transaction model and daily mart using the same date window and canonical event rule. Keep item revenue separate from transaction revenue.
+- **Validation warning:** inspect the check definition and source limitation. A warning is not automatically a model defect.
