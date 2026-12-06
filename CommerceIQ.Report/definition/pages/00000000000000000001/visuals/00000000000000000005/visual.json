@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Daily KPIs"
+                      "Entity": "Funnel"
                     }
                   },
-                  "Property": "Average Daily Purchase Conversion Rate"
+                  "Property": "Funnel Session Purchase Conversion Rate"
                 }
               },
-              "queryRef": "Daily KPIs.Average Daily Purchase Conversion Rate",
-              "nativeQueryRef": "Average Daily Purchase Conversion Rate"
+              "queryRef": "Funnel.Funnel Session Purchase Conversion Rate",
+              "nativeQueryRef": "Funnel Session Purchase Conversion Rate"
             }
           ]
         }
@@ -41,7 +41,7 @@
           "text": {
             "expr": {
               "Literal": {
-                "Value": "'Average Daily Purchase Conversion'"
+                "Value": "'Session Purchase Conversion'"
               }
             }
           },
