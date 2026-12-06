@@ -37,7 +37,7 @@ The repository includes:
 - A single-run validation script with one event/item regression fixture and 25 SQL checks.
 - A frozen data contract and full source/model data dictionary.
 - A Python package with local and BigQuery readers, explicit input validation, investigations, weekly reporting, experiment evaluation and automated tests.
-- A source-controlled Power BI project with seven imported mart tables, four report pages, 53 explicit DAX measures, and independent SQL/DAX reconciliation queries.
+- A source-controlled Power BI project with seven imported mart tables, two date dimensions, five date relationships, four report pages, 53 explicit DAX measures, 39 visuals and independent SQL/DAX reconciliation queries.
 
 Static validation checks cover the contract mappings, SQL model inventory, Python fixtures, report structure and semantic-model definitions. Static validation is distinct from warehouse execution, numerical reconciliation and Power BI Desktop validation.
 
