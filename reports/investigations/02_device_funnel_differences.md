@@ -1,8 +1,6 @@
-# Investigation 2 — Device-level shopping funnel differences
+# Device-level shopping funnel differences
 
-**Status: Awaiting authenticated Python read of the materialised source marts**
-
-**Exact blocker:** Account 1 has materialised all six marts in BigQuery Sandbox project `commerceiq-ecommerce-analytics`. Since the earlier execution, Account 1 strengthened and rebuilt `sql/98_validate_all.sql`; the updated batch still needs a BigQuery rerun and result review. Its five source-profiling queries also remain pending. This Python execution environment has no Google ADC identity, the BigQuery connector is disabled by the account administrator, and no actual mart export is attached. The Python read has not been run here; no numerical GA4 finding is asserted. See `docs/round2_source_execution_blockers.md` for the exact next step.
+**Data status:** The analysis method and report generator are implemented. Source-backed numerical results are pending execution against the materialised funnel and device marts. No fixture values are presented as historical sample findings.
 
 ## Business question
 
@@ -10,7 +8,7 @@ At which shopping-funnel stages do session-based rates differ by device, and whe
 
 ## Initial observation
 
-Pending execution against the curated funnel mart. No synthetic fixture values are represented as GA4 findings.
+Pending execution against the curated funnel and device marts.
 
 ## Hypothesis
 
@@ -18,30 +16,31 @@ One or more device categories may have weaker conversion at specific funnel tran
 
 ## Data used
 
-Account 1 `mart_funnel_performance`: `event_date`, `device_category`, `operating_system`, `browser`, session and stage counts, plus SQL-defined `view_to_cart_rate`, `cart_to_checkout_rate`, `checkout_to_purchase_rate`, and `session_purchase_conversion_rate`.
+- `mart_funnel_performance`: `event_date`, `device_category`, `operating_system`, `browser`, session and stage counts, and SQL-defined transition rates.
+- `mart_device_performance`: full-window session, user, purchase, transaction, revenue and conversion measures by device dimensions.
 
 ## Analytical method
 
-1. Preserve the source funnel rates and stage denominator counts.
-2. Pivot the SQL transition rates by device and stage.
-3. Compare the median of source-row SQL-provided rates by device as a descriptive summary; do not rebuild a weekly rate from unweighted percentages.
-4. Review the source grain of event date, device, operating system and browser when investigating the gap.
+1. Preserve source funnel rates and their stage denominators.
+2. Compare SQL transition rates by device and stage.
+3. Compare the median of source-row SQL rates by device as a descriptive summary. Do not rebuild a weekly rate from unweighted percentages.
+4. Review source date coverage and denominators before interpreting a device gap.
 
 ## Numerical results
 
-**Pending BigQuery execution.** The executable report produces a device-by-stage comparison and a sample of source rows with denominators.
+Pending execution against the actual curated marts. The report generator produces a device-by-stage comparison and denominator context.
 
 ## Data-quality caveats
 
-- The funnel is session-based. One session can reach multiple stages; counts are not mutually exclusive.
-- Sessions missing either component of the `(user_pseudo_id, ga_session_id)` key are not identified sessions.
-- Purchases without an identified session can remain in daily/transaction-based marts but cannot be assigned to a device session segment.
-- Traffic source, geography, new/returning mix and consent or measurement loss may confound raw device comparisons.
-- Medians across source rows are descriptive and not the aggregate rate across the full period.
+- The funnel is session-based. One session can reach multiple stages, so counts are not mutually exclusive.
+- Sessions missing either component of the session key are not identified sessions.
+- Purchases without an identified session cannot be assigned to a device segment.
+- Traffic source, geography, new/returning mix and measurement loss may confound raw device comparisons.
+- Medians across source rows are descriptive and are not aggregate rates across the full period.
 
 ## Business interpretation
 
-Use the matrix to find the stages and devices with relatively low rates, then verify source date coverage and denominators before interpreting the differences as experience issues.
+Use the matrix to find stages and devices with relatively low rates, then verify source date coverage and denominators before interpreting differences as experience issues.
 
 ## Practical recommendation
 
