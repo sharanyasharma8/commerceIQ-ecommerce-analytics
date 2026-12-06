@@ -41,7 +41,7 @@ For the portfolio project configured in Google Cloud project `commerceiq-ecommer
 
 Open the file in BigQuery Studio, select the full script, and run it once using GoogleSQL. The script uses `CREATE OR REPLACE TABLE` and is safe to rerun. Do not run the individual model files as well unless you are debugging a specific model. The modular SQL files remain the source definitions; update the one-run script whenever those definitions change.
 
-**Sandbox limits:** BigQuery Sandbox does not require a credit card or paid billing, but it has a lifetime 10 GiB storage limit, a 1 TiB monthly query-processing allowance, and a default 60-day expiration for tables. The six marts and intermediate outputs are temporary portfolio data under those limits. Do not click Upgrade or enable billing merely to run this project. If the Sandbox reports a storage or unsupported-feature limit, stop rather than enabling paid billing; capture the exact error and use it to choose a no-cost alternative.
+**Sandbox limits:** BigQuery Sandbox does not require a credit card or paid billing, but it has a lifetime 10 GiB storage limit, a 1 TiB monthly query-processing allowance, and a default 60-day expiration for tables. The seven marts and intermediate outputs are temporary portfolio data under those limits. Do not click Upgrade or enable billing merely to run this project. If the Sandbox reports a storage or unsupported-feature limit, stop rather than enabling paid billing; capture the exact error and use it to choose a no-cost alternative.
 
 ## One-run BigQuery scripts
 
@@ -49,7 +49,7 @@ For the current configured project `commerceiq-ecommerce-analytics`, `sql/99_bui
 
 ## Final validation of existing tables
 
-The original 13 model tables were previously materialized in the configured project. The two additive funnel-segmentation tables are created separately by the focused extension script. For the final quality pass, **do not rerun the build script**. Run these two files separately in BigQuery Studio with GoogleSQL and project `commerceiq-ecommerce-analytics` selected:
+The original 13 model tables were previously materialized in the configured project. The two additive funnel-segmentation tables are created separately by the focused extension script. For the final quality pass, **do not rerun the build script**. Run the focused extension build, then these two files separately in BigQuery Studio with GoogleSQL and project `commerceiq-ecommerce-analytics` selected:
 
 1. `sql/97_profile_all.sql`: one multi-statement script containing six source profiler modules. The new category/acquisition profiler returns two result sets, so review all seven result sets.
 2. `sql/98_validate_all.sql`: one multi-statement script containing the regression fixture and all 25 checks. Review every returned result set in the All results panel.
@@ -102,11 +102,11 @@ Run with Standard SQL in the following order:
 
 ## Output datasets and consumers
 
-All six consumer-facing mart names, types, grains, and metric definitions are frozen in docs/data_contract.md v1.0. Python and Power BI implementations should consume those exact columns. Upstream model fields are described in docs/data_dictionary.md.
+The six original consumer-facing marts remain frozen in docs/data_contract.md v1.0 with 66 columns. The additive mart_funnel_segment_performance table is documented separately as extension v1.1 with 14 columns. The original Python and Power BI consumers retain their existing v1.0 schemas. Upstream model fields are described in docs/data_dictionary.md.
 
 ## One-run data-quality validation
 
-After `sql/99_build_all.sql` completes successfully, execute the complete `sql/98_validate_all.sql` file in BigQuery Studio as one GoogleSQL multi-statement script. It is configured for project `commerceiq-ecommerce-analytics`, runs the event/item regression fixture, and then executes all 20 numbered checks in order.
+After `sql/99_build_all.sql` completes successfully, execute the complete `sql/98_validate_all.sql` file in BigQuery Studio as one GoogleSQL multi-statement script. It is configured for project `commerceiq-ecommerce-analytics`, runs the event/item regression fixture, and then executes all 25 numbered checks in order.
 
 BigQuery's **All results** panel will contain separate result sets for the checks that return rows. Interpret them according to each query's documented semantics:
 - `FAIL` rows/statuses require investigation.
