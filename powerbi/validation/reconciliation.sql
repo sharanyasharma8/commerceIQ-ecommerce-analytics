@@ -19,6 +19,32 @@ SELECT
 FROM commerceiq_marts.mart_daily_kpis
 WHERE event_date BETWEEN start_date AND end_date;
 
+-- 1b. Daily Funnel counts/rates used by the Executive Overview session cards.
+-- Compare each event_date row with the DAX output using the Date relationship.
+SELECT
+  event_date,
+  SUM(sessions) AS identified_sessions,
+  SUM(purchase_sessions) AS purchase_sessions,
+  SAFE_DIVIDE(
+    CAST(SUM(purchase_sessions) AS NUMERIC),
+    CAST(SUM(sessions) AS NUMERIC)
+  ) AS session_purchase_conversion_rate
+FROM commerceiq_marts.mart_funnel_performance
+WHERE event_date BETWEEN start_date AND end_date
+GROUP BY event_date
+ORDER BY event_date;
+
+-- 1c. Selected-range card totals for exactly the same date window.
+SELECT
+  SUM(sessions) AS identified_sessions,
+  SUM(purchase_sessions) AS purchase_sessions,
+  SAFE_DIVIDE(
+    CAST(SUM(purchase_sessions) AS NUMERIC),
+    CAST(SUM(sessions) AS NUMERIC)
+  ) AS session_purchase_conversion_rate
+FROM commerceiq_marts.mart_funnel_performance
+WHERE event_date BETWEEN start_date AND end_date;
+
 -- 2. Product conversion and item-level revenue at the contract product grain.
 -- Compare buyer_users / product_view_users per product; do not interpret
 -- cross-product unique-user totals as distinct people.
