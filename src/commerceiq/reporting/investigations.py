@@ -49,7 +49,7 @@ def build_product_investigation(
     corr = analysis["spearman_r"]
     p_value = analysis["spearman_p"]
     association = (
-        f"Spearman rho between item-row product views and add-to-cart events is "
+        f"Spearman rho between product-view and add-to-cart item rows is "
         f"{corr:.3f} (p = {p_value:.4g}; n = {analysis['n_products']})."
         if corr is not None
         else "A rank association could not be estimated (fewer than three non-constant product rows)."
@@ -61,7 +61,18 @@ def build_product_investigation(
          "buyer_users", "units_sold", "item_revenue_usd"]
         if column in analysis["products"].columns
     ]
-    top_products = analysis["products"][purchase_cols].head(10)
+    display_names = {
+        "product_view_events": "product_view_item_rows",
+        "add_to_cart_events": "add_to_cart_item_rows",
+        "purchase_events": "purchase_item_rows",
+    }
+    top_products = analysis["products"][purchase_cols].head(10).rename(columns=display_names)
+    shortlist_table = shortlist[purchase_cols].rename(columns=display_names)
+    category_table = category.rename(columns={
+        "median_product_view_events": "median_product_view_item_rows",
+        "median_add_to_cart_events": "median_add_to_cart_item_rows",
+        "median_purchase_events": "median_purchase_item_rows",
+    })
     price_note = (
         "The supplied mart includes a price-band field; the table is split by category and price band."
         if analysis["price_band_available"]
@@ -84,7 +95,7 @@ Which products and categories attract product-view engagement but show comparati
 
 {association}
 
-The descriptive high-engagement / lower-buyer-count screen identifies **{len(shortlist)} of {analysis['n_products']} products** at or above the median product-view event count and at or below the median buyer-user count.
+The descriptive high-engagement / lower-buyer-count screen identifies **{len(shortlist)} of {analysis['n_products']} products** at or above the median product-view item-row count and at or below the median buyer-user count.
 
 ## Hypothesis
 
@@ -92,12 +103,12 @@ High product-view engagement does not necessarily translate into proportionate a
 
 ## Data used
 
-Account 1 mart_product_performance at one row per non-null product_id: item-row product-view, add-to-cart and purchase event counts; product-view and buyer user counts; units and item revenue where populated.
+Account 1 mart_product_performance at one row per non-null product_id: item-row counts for view_item, add_to_cart and canonical purchase items; product-view and buyer user counts; units and item revenue where populated.
 
 ## Analytical method
 
-- Compare the rank association between the two SQL-provided item-event counts.
-- Rank products by source event counts and inspect buyer-user and purchase-event counts alongside engagement.
+- Compare the rank association between the two SQL-provided item-row counts.
+- Rank products by source item-row counts and inspect buyer-user and purchase-item-row counts alongside engagement.
 - Screen for high-engagement products with lower buyer-user counts using the explicit median-based shortlist.
 - Compare medians of the published count and value fields by category. Price-band comparisons are made only if an actual source field exists.
 
@@ -113,17 +124,17 @@ Products included: **{analysis['n_products']}**. High-engagement/lower-buyer sho
 
 ### High-engagement / lower-buyer diagnostic shortlist
 
-{_markdown_table(shortlist[purchase_cols]) if not shortlist.empty else "No products met the descriptive median-screen criteria."}
+{_markdown_table(shortlist_table) if not shortlist.empty else "No products met the descriptive median-screen criteria."}
 
 ### Category and available price-band summary
 
-{_markdown_table(category)}
+{_markdown_table(category_table)}
 
 ## Data-quality and contract caveats
 
 - {rate_note}
 - {price_note}
-- Product view, cart and purchase event columns are item-row counts; user columns are distinct user counts. These are different grains and must not be divided to manufacture a rate.
+- Product-view, add-to-cart and purchase columns are item-row counts, not event totals; user columns are distinct user counts. These are different grains and must not be divided to manufacture a rate.
 - The source mart excludes rows without a product identifier. Its values are aggregated over the full source observation window, not a seven-day slice.
 - The mart has no stock/availability, product price, traffic-source or visitor-intent dimensions.
 - A rank correlation describes count co-movement across products and can be dominated by product popularity; it is not evidence of causal effect.
