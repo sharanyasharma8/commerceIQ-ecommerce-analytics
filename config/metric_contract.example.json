@@ -1,0 +1,40 @@
+{
+  "description": "Starter adapter only. Replace every view reference and field mapping with Account 1's authoritative SQL metric contract before analysing real business data.",
+  "views": {
+    "product_performance": "YOUR_PROJECT.YOUR_DATASET.product_performance",
+    "funnel_by_stage": "YOUR_PROJECT.YOUR_DATASET.funnel_by_stage",
+    "device_funnel": "YOUR_PROJECT.YOUR_DATASET.device_funnel",
+    "customer_summary": "YOUR_PROJECT.YOUR_DATASET.customer_summary",
+    "cohort_retention": "YOUR_PROJECT.YOUR_DATASET.cohort_retention",
+    "weekly_kpis": "YOUR_PROJECT.YOUR_DATASET.weekly_kpis"
+  },
+  "columns": {
+    "event_date": "event_date",
+    "revenue": "revenue",
+    "transactions": "transactions",
+    "aov": "aov",
+    "active_customers": "active_customers",
+    "product_id": "product_id",
+    "product_name": "product_name",
+    "category": "category",
+    "price_band": "price_band",
+    "product_view_users": "product_view_users",
+    "add_to_cart_users": "add_to_cart_users",
+    "add_to_cart_rate": "add_to_cart_rate",
+    "stage": "stage",
+    "users": "users",
+    "stage_conversion_rate": "stage_conversion_rate",
+    "device_category": "device_category",
+    "customer_id": "customer_id",
+    "is_repeat_customer": "is_repeat_customer",
+    "purchase_frequency": "purchase_frequency",
+    "purchase_recency_days": "purchase_recency_days",
+    "observed_period_monetary_value": "observed_period_monetary_value",
+    "customer_segment": "customer_segment",
+    "cohort_month": "cohort_month",
+    "period_number": "period_number",
+    "retained_customers": "retained_customers",
+    "cohort_size": "cohort_size",
+    "retention_rate": "retention_rate"
+  }
+}

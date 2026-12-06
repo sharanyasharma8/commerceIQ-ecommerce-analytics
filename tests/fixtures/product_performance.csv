@@ -1,0 +1,9 @@
+product_id,product_name,category,price_band,product_view_users,add_to_cart_users,add_to_cart_rate
+P001,Everyday Tee,Apparel,Low,1800,270,0.150
+P002,Running Shoe,Footwear,High,1450,319,0.220
+P003,Ceramic Mug,Home,Low,920,101,0.110
+P004,Leather Wallet,Accessories,Mid,760,137,0.180
+P005,Desk Lamp,Home,Mid,680,75,0.110
+P006,Trail Shoe,Footwear,High,510,122,0.239
+P007,Premium Coat,Apparel,High,430,39,0.091
+P008,Travel Bag,Accessories,High,390,78,0.200
