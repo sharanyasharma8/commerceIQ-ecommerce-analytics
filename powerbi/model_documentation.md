@@ -20,7 +20,8 @@ The imported BigQuery marts publish `NUMERIC` measures. Their Power Query steps 
 | Product Performance | mart_product_performance | One row per non-null product_id | Full-window snapshot |
 | Customer Cohorts | mart_customer_cohorts | Cohort month × activity month | Activity month related to Date; cohort month related to Cohort Date |
 | Customer RFM | mart_customer_rfm | One row per identified customer key | Full-window snapshot |
-| Device Performance | mart_device_performance | Device category × OS × browser | Full-window snapshot |\n| Funnel Segment Performance | mart_funnel_segment_performance | Event date × primary product category × device category × first-user source × first-user medium | Date-filtered session-category pairs; category totals are non-additive |
+| Device Performance | mart_device_performance | Device category × OS × browser | Full-window snapshot |
+| Funnel Segment Performance | mart_funnel_segment_performance | Event date × primary product category × device category × first-user source × first-user medium | Date-filtered session-category pairs; category totals are non-additive |
 | Date | Generated calendar | One row per contiguous calendar date, bounded by Daily KPIs | Filters dated marts |
 | Cohort Date | Generated role-playing calendar | One row per calendar date, same calendar window | Filters cohort month |
 
@@ -33,9 +34,10 @@ All relationships are one-to-many, single-direction from the date table to the m
 | Date[Date] | Daily KPIs[Event Date] | Daily KPI date filtering |
 | Date[Date] | Funnel[Event Date] | Funnel date filtering |
 | Date[Date] | Customer Cohorts[Activity Month] | Select retained purchase activity month |
-| Cohort Date[Date] | Customer Cohorts[Cohort Month] | Select first-purchase cohort |\n| Date[Date] | Funnel Segment Performance[Event Date] | Select funnel segment date |
+| Cohort Date[Date] | Customer Cohorts[Cohort Month] | Select first-purchase cohort |
+| Date[Date] | Funnel Segment Performance[Event Date] | Select funnel segment date |
 
-The two date dimensions intentionally role-play the activity and cohort date axes. Product Performance, Customer RFM and Device Performance are un-related full-window snapshots because their contract does not include an event date at the relevant grain. They are not made artificially date-aware.
+The two date dimensions intentionally role-play the activity and cohort date axes. Funnel Segment Performance also uses Date[Date] through its fifth single-direction date relationship. Product Performance, Customer RFM and Device Performance are un-related full-window snapshots because their contract does not include an event date at the relevant grain. They are not made artificially date-aware.
 
 
 ## Funnel segment extension v1.1

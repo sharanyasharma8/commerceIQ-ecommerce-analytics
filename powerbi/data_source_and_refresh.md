@@ -9,7 +9,8 @@ The semantic model imports the six frozen v1.0 tables and the additive v1.1 funn
 - `mart_product_performance`
 - `mart_customer_cohorts`
 - `mart_customer_rfm`
-- `mart_device_performance`\n- `mart_funnel_segment_performance` (additive v1.1 extension)
+- `mart_device_performance`
+- `mart_funnel_segment_performance` (additive v1.1 extension)
 
 It does not connect directly to raw GA4 events, staging tables or intermediate models.
 
@@ -31,14 +32,14 @@ The semantic model is preconfigured for the existing Google Cloud project:
 | `pDataProjectId` | `commerceiq-ecommerce-analytics` |
 | `pMartsDataset` | `commerceiq_marts` |
 
-In Transform data → Edit parameters, confirm these values. The billing project is used to create BigQuery query jobs. The data project contains the seven imported mart tables. They are the same project in the current setup. The raw source project `bigquery-public-data` is used by the SQL transformations and is not the destination project for the marts.
+In Transform data → Edit parameters, confirm these values. The billing project is used to create BigQuery query jobs. The data project contains the six existing v1.0 marts and the additive v1.1 funnel-segmentation mart after its focused SQL build. They are the same project in the current setup. The raw source project `bigquery-public-data` is used by the SQL transformations and is not the destination project for the marts.
 
 ## Authentication and permissions
 
 1. Select **Get data → Google BigQuery**.
 2. Sign in with Google OAuth or an approved organization-managed service identity.
 3. Confirm the query project is `commerceiq-ecommerce-analytics`.
-4. Confirm the signed-in identity can create BigQuery query jobs and read all seven tables in `commerceiq_marts`.
+4. Confirm the signed-in identity can create BigQuery query jobs and read all seven tables in `commerceiq_marts` after the v1.1 build is complete.
 5. If the connector reports a permission error, check project-level job permissions and dataset-level table access.
 
 Do not place passwords, access tokens or credential files in the repository.
@@ -47,7 +48,7 @@ Microsoft connector documentation: https://learn.microsoft.com/power-query/conne
 
 ## Prepare the v1.1 table
 
-The six v1.0 marts are already materialised. Before refreshing this seven-table model, merge the SQL extension and run `sql/99_build_funnel_segment_performance.sql` once in BigQuery Studio against the existing warehouse. This focused script creates only the session-category bridge and the new funnel-segmentation mart. Do not rerun `sql/99_build_all.sql` for this step.
+The six v1.0 marts are already materialised. The new segment mart is not included in that earlier build. After the SQL extension has been merged, run `sql/99_build_funnel_segment_performance.sql` once in BigQuery Studio against the existing warehouse before refreshing this seven-table model. This focused script creates only the session-category bridge and the new funnel-segmentation mart. Do not rerun `sql/99_build_all.sql` for this step.
 
 ## Refresh and validate
 
