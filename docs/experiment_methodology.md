@@ -19,7 +19,7 @@ This is a synthetic experiment exercise. It is not connected to GA4 data, histor
 
 ## Sample size and power
 
-Per-arm sample size uses `statsmodels.stats.power.NormalIndPower` and Cohen's h for two independent proportions, with a two-sided alpha of 5% and target power of 80% by default. Achieved power is also computed at the smaller observed arm size for the configured baseline/MDE. This calculation assumes independent user outcomes and a fixed sample size; it does not account for clustering, repeated exposures, sequential peeking or attrition.
+Per-arm sample size uses `statsmodels.stats.power.NormalIndPower` and Cohen's h for two independent proportions, with a two-sided alpha of 5% and target power of 80% by default. Achieved power is also computed at the smaller observed arm size for the configured baseline/MDE. This calculation assumes independent user outcomes and a fixed sample size; it does not model clustering, repeated exposures, sequential peeking or attrition.
 
 ## Evaluation
 
