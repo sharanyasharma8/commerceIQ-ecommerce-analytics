@@ -1,8 +1,8 @@
 # Investigation 2 — Device-level shopping funnel differences
 
-**Status: Awaiting BigQuery execution**
+**Status: Awaiting source execution — blocked**
 
-**Execution status:** The analysis is implemented against Account 1's v1.0 `mart_funnel_performance` schema. No BigQuery result extract or authenticated query run was available for this submission, so this report contains no measured device findings.
+**Exact blocker:** The execution environment has no `BIGQUERY_PROJECT`, no Application Default Credentials identity, and no local funnel/device mart extracts. The current main branch has the v1.0 contract and profiling SQL but no transformation SQL that materialises `mart_funnel_performance` or `mart_device_performance`. No BigQuery query was run; no numerical GA4 finding is asserted. See `docs/round2_source_execution_blockers.md` for the verified blocker and runnable commands.
 
 ## Business question
 
