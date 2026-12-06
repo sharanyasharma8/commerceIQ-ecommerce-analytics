@@ -49,10 +49,11 @@ For the current configured project `commerceiq-ecommerce-analytics`, `sql/99_bui
 
 ## Final validation of existing tables
 
-The original 13 model tables were previously materialized in the configured project. The two additive funnel-segmentation tables are created separately by the focused extension script. For the final quality pass, **do not rerun the build script**. Run the focused extension build, then these two files separately in BigQuery Studio with GoogleSQL and project `commerceiq-ecommerce-analytics` selected:
+The original 13 model tables were previously materialized in the configured project. The two additive funnel-segmentation tables are created separately by the focused extension script. For the final quality pass, **do not rerun the full build script**. First run the source profiler to inspect actual field availability and coverage. Then run the focused extension build, followed by the validation batch in BigQuery Studio with GoogleSQL and project `commerceiq-ecommerce-analytics` selected:
 
 1. `sql/97_profile_all.sql`: one multi-statement script containing six source profiler modules. The new category/acquisition profiler returns two result sets, so review all seven result sets.
-2. `sql/98_validate_all.sql`: one multi-statement script containing the regression fixture and all 25 checks. Review every returned result set in the All results panel.
+2. `sql/99_build_funnel_segment_performance.sql`: create only the new session-category bridge and funnel-segment mart.
+3. `sql/98_validate_all.sql`: one multi-statement script containing the regression fixture and all 25 checks. Review every returned result set in the All results panel.
 
 Keep the BigQuery location aligned with the existing US datasets. Review the bytes-processed estimate for the two source-reconciliation checks in the validation batch. If the Sandbox reports a quota, storage, or unsupported-feature error, stop and record the exact error rather than enabling paid billing.
 
