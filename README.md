@@ -1,255 +1,209 @@
-# CommerceIQ E-commerce Analytics
+# CommerceIQ Ecommerce Analytics
 
-An end-to-end e-commerce analytics case study built around Google's public, obfuscated GA4 sample dataset. The project demonstrates how nested web-analytics events can be transformed into a consistent analytical warehouse, explored with Python, and presented through a Power BI report.
+CommerceIQ is an end-to-end ecommerce analytics and reporting project built on Google's public GA4 ecommerce sample. It transforms nested event exports into a governed set of analytical tables, produces reproducible Python investigations and statistical experiment evaluations, and provides a four-page Power BI report.
 
-The repository is organized around three connected components:
-
-- **SQL warehouse:** source profiling, event and item staging, intermediate models, six analytical marts, and data-quality checks.
-- **Python analytics:** reusable product, funnel, customer and reporting analysis, plus a separately simulated A/B experiment.
-- **Power BI:** a source-controlled report and semantic model built on the curated marts.
-
-> **Data scope:** the source is a historical public sample, not a live store feed. Its published observation window is **1 November 2020 to 31 January 2021**. Results describe this sample only and should not be presented as current e-commerce performance.
-
-## Project overview
-
-The workflow follows this path:
-
-```text
-Public GA4 ecommerce events_*
-              |
-              v
-      SQL staging models
-   event grain + item grain
-              |
-              v
-     Intermediate models
- sessions | transactions | items
- customers | product attributes
-              |
-              v
-      Six BigQuery marts
-              |
-       +------+------+
-       |             |
-       v             v
-  Python analysis   Power BI report
-  and reporting     and semantic model
-```
-
-The SQL models preserve the distinction between source events, item rows, sessions, customers and canonical transactions. Python and Power BI consume the shared mart contract rather than independently redefining source metrics.
+The project includes the complete SQL transformation layer, six analytical marts, a Python analytics package, an automated test suite, a source-controlled Power BI semantic model and report, and metric-level documentation.
 
 ## Data source
 
-| Property | Description |
+- **Source:** `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+- **Observation window:** 1 November 2020 to 31 January 2021
+- **Source grain:** one row per exported GA4 event, with nested event parameters and item arrays
+- **Warehouse:** BigQuery Standard SQL
+- **Curated dataset:** `commerceiq_marts`
+
+The source is a public, obfuscated sample. It contains placeholder values and may have incomplete identifiers or internal inconsistencies. Findings describe this sample and must not be presented as current store performance.
+
+## What the project delivers
+
+### SQL warehouse
+
+The SQL pipeline contains:
+
+- Two staging tables that preserve event grain and event-item grain separately.
+- Five intermediate models for sessions, canonical transactions, transaction items, customer purchase history and product attributes.
+- Six consumer-facing analytical marts:
+  - `mart_daily_kpis`
+  - `mart_funnel_performance`
+  - `mart_product_performance`
+  - `mart_customer_cohorts`
+  - `mart_customer_rfm`
+  - `mart_device_performance`
+- Source profiling queries, a frozen 66-column data contract, 20 data-quality checks and an event/item revenue-grain regression fixture.
+- Single-run entry points for building, profiling and validating the warehouse.
+
+### Python analytics
+
+The Python package reads the six curated marts from BigQuery using Application Default Credentials or from local CSV and Parquet extracts. It provides:
+
+- Product engagement and item-row activity analysis.
+- Device-level shopping funnel comparisons.
+- Monthly customer retention, repeat purchasing and observed-window RFM analysis.
+- A seven-day commerce performance report with complete-period checks and source-date coverage.
+- Data-quality validation and SQL metric reconciliation helpers.
+- A reproducible experiment evaluation workflow with sample-size and power calculations, sample-ratio mismatch checks, confidence intervals, effect sizes and purchase/revenue guardrails.
+
+The experiment workflow uses explicitly generated synthetic observations. It demonstrates the statistical methods and is not a result from the historical GA4 sample.
+
+### Power BI reporting
+
+The source-controlled Power BI project contains four report pages:
+
+1. Executive Overview
+2. Product Analytics
+3. Customer Intelligence
+4. Funnel Diagnostics
+
+The report definition includes 36 visuals, a semantic model with 43 explicit measures, six BigQuery Import tables, two date dimensions and four date relationships. The semantic model and report are maintained as PBIP, PBIR and TMDL source files.
+
+The project must be opened and refreshed in Power BI Desktop before producing the final binary `.pbix` handoff. Source validation is not a substitute for a Desktop refresh or visual review.
+
+## Architecture
+
+```text
+Public GA4 events_*
+       |
+       v
+Event and event-item staging
+       |
+       v
+Sessions, transactions, transaction items,
+customer purchases and product dimension
+       |
+       v
+Six curated BigQuery marts
+       |
+       +----------------------+----------------------+
+       |                      |                      |
+       v                      v                      v
+Python investigations   Weekly reporting      Power BI report
+and experiment methods  and reconciliations    and semantic model
+```
+
+## Metric and data-quality safeguards
+
+The model keeps distinct counting units separate:
+
+- Events are not sessions.
+- Pseudonymous users are not guaranteed to be unique people.
+- Transactions require a non-empty transaction identifier.
+- Product action measures count item rows, not total events.
+- Event-level purchase revenue is never summed after item unnesting.
+- Item revenue remains separate from transaction revenue.
+- Purchase revenue is gross of refunds. Refunds are profiled but are not subtracted.
+- Funnel measures describe session-stage reach. They do not prove ordered transitions.
+- Cohorts represent the first purchase observed in the three-month sample.
+- RFM values describe the observed sample window and are not lifetime value.
+- Undefined rates remain NULL rather than being replaced with zero.
+
+The exact names, types, grains and semantics of all six marts are defined in [the data contract](docs/data_contract.md).
+
+## Repository structure
+
+| Path | Purpose |
 |---|---|
-| Source project | `bigquery-public-data` |
-| Source dataset | `ga4_obfuscated_sample_ecommerce` |
-| Source tables | `events_YYYYMMDD` |
-| Source grain | One row per exported GA4 event, with nested event parameters and item arrays |
-| Observation window | 2020-11-01 through 2021-01-31 |
-| Warehouse dialect | BigQuery Standard SQL |
-| Curated dataset | `commerceiq_marts` |
-
-The sample is obfuscated and may contain placeholder values, missing identifiers, nullable attributes and internal inconsistencies. Source coverage and data-quality limitations are measured rather than silently repaired.
-
-See the [source audit](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/docs/source_audit.md) and [frozen data contract v1.0](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-1-sql-foundation/docs/data_contract.md).
-
-## 1. SQL warehouse
-
-The warehouse contains **13 models**:
-
-| Layer | Models | Purpose |
-|---|---:|---|
-| Staging | 2 | Preserve event-level records and flatten repeated item arrays into item-grain rows |
-| Intermediate | 5 | Build sessions, canonical transactions, transaction items, customer purchase summaries and product attributes |
-| Marts | 6 | Publish stable analytical tables for downstream consumers |
-
-### Consumer-facing marts
-
-The six mart names and their v1.0 column names, types, grains and definitions form the shared downstream contract.
-
-| Mart | Grain | Main contents |
-|---|---|---|
-| `mart_daily_kpis` | One row per event date | Event counts, users, sessions, purchase events, canonical transactions and gross revenue |
-| `mart_funnel_performance` | Event date and device dimensions | Session reach across product view, add-to-cart, checkout and purchase stages |
-| `mart_product_performance` | One row per product | Product item-row activity, units sold, item revenue and distinct viewer/buyer users |
-| `mart_customer_cohorts` | Cohort month and activity month | First-observed-purchase cohorts and monthly purchase retention |
-| `mart_customer_rfm` | One row per identified customer | Observed-window recency, transaction frequency and monetary value |
-| `mart_device_performance` | Device category, operating system and browser | Session, user, purchase-session, transaction and gross-revenue measures |
-
-### SQL entry points
-
-The SQL implementation branch contains three convenient scripts:
-
-| Script | Purpose |
-|---|---|
-| `sql/97_profile_all.sql` | Runs the five existing source-profiling queries and returns five result sets |
-| `sql/99_build_all.sql` | Creates the output datasets and builds all 13 SQL models in dependency order |
-| `sql/98_validate_all.sql` | Runs the event/item regression fixture and 20 data-quality checks |
-
-For a fresh setup, profile the source, build the tables, then validate them. For tables that have already been built, rerun profiling and validation as needed; do not rebuild simply to repeat a data-quality review.
-
-The [SQL execution guide](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-1-sql-foundation/docs/sql_execution.md) contains the project configuration, execution order, cost precautions and result interpretation. The [data-quality report](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-1-sql-foundation/docs/data_quality_report.md) records the evidence state and outstanding runtime checks.
-
-## 2. Python analytics
-
-The Python package provides reusable analysis against the six curated marts. It supports BigQuery access through Google Application Default Credentials and local CSV/Parquet extracts.
-
-Implemented analysis areas include:
-
-- **Product engagement:** compare product-view, add-to-cart and purchase item rows, units sold, item revenue and user counts.
-- **Funnel and device analysis:** compare identified-session reach across device groups without assuming event ordering that the source cannot establish.
-- **Customer analysis:** examine first-observed-purchase cohorts, repeat purchasing and observed-window RFM measures.
-- **Reporting:** generate investigation summaries and a seven-day commerce performance report with source-date and completeness checks.
-- **Data quality and statistics:** validate inputs, reconcile supported metrics, and calculate sample-size, power and confidence-interval statistics.
-
-### Simulated experiment
-
-The package also includes a reproducible, seeded A/B experiment simulation. It demonstrates random assignment, sample-ratio checks, power/sample-size analysis, two-proportion testing, confidence intervals and purchase/revenue guardrails.
-
-The experiment uses generated synthetic observations. It is **not** an experiment run on the historical GA4 sample and must not be presented as measured customer behaviour.
-
-See the [Python implementation and setup instructions](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-2-python-analytics/README.md).
-
-## 3. Power BI reporting
-
-The Power BI component is source-controlled as a Power BI Project (`.pbip`), with report definitions and semantic-model files maintained separately.
-
-The report is organized into four analytical pages:
-
-1. **Executive Overview** — daily business-level KPIs and revenue trends.
-2. **Product Analytics** — item-level product engagement and product performance.
-3. **Customer Intelligence** — cohort retention and observed-window customer measures.
-4. **Funnel Diagnostics** — session-stage reach and device comparisons.
-
-The semantic model reads the six curated BigQuery marts. It does not replace the SQL contract or introduce alternative definitions for the underlying metrics.
-
-Open `CommerceIQ.pbip` from the Power BI implementation branch in Power BI Desktop. Configure the BigQuery connection and model parameters, refresh the tables, and review the rendered pages before treating the report as runtime-verified.
-
-See the [Power BI refresh guide](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-3-powerbi/powerbi/data_source_and_refresh.md) and [dashboard usage guide](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-3-powerbi/powerbi/dashboard_usage_guide.md).
-
-## Analytical and data-quality safeguards
-
-The implementation deliberately keeps different counting units and financial measures separate.
-
-- **Events are not sessions.** Event counts and identified-session counts answer different questions.
-- **Session identity uses a pair.** A session requires both `user_pseudo_id` and `ga_session_id`. Incomplete keys are not fabricated.
-- **Transactions require an identifier.** A purchase event without a non-empty transaction ID remains a purchase event, but it does not create a canonical transaction.
-- **Event revenue is not item revenue.** Gross order revenue remains at event/transaction grain. Item revenue is used for product analysis and is never summed after unnesting in a way that multiplies order revenue.
-- **Refunds are not silently netted.** Refund values are retained for quality checks; the gross revenue marts do not claim to be net revenue.
-- **Funnel stages are reach measures.** A session can reach several stages. Timestamp ties and missing batch-order fields prevent unsupported claims of exact event sequence.
-- **Cohorts are sample-window cohorts.** First purchase means first observed in this three-month sample, not necessarily lifetime first purchase. Later cohorts have less follow-up time.
-- **RFM is observed-window RFM.** Monetary value is not customer lifetime value, and no unsupported score bands are added to the SQL contract.
-- **Missing values remain visible.** Undefined rates remain NULL rather than being rewritten as zero. Missing source identifiers and dimensions are quantified through profiling and validation.
-
-The product mart's action metrics are item-row counts, not event counts. The buyer-users/viewer-users ratio is descriptive and is not guaranteed to be a conversion probability.
-
-## Repository layout
-
-The full implementation is maintained in the workstream branches while the corresponding pull requests are reviewed.
-
-| Area | Main files and folders |
-|---|---|
-| Source profiling | `sql/00_profiling/` |
-| Staging models | `sql/10_staging/` |
-| Intermediate models | `sql/20_intermediate/` |
-| Analytical marts | `sql/30_marts/` |
-| SQL quality checks | `sql/90_tests/` |
-| SQL regression fixture | `sql/95_fixtures/` |
-| Python package | `src/commerceiq/` |
-| Python command-line scripts | `scripts/` |
-| Python tests and fixtures | `tests/` |
-| Analysis and example reports | `reports/` |
-| Power BI report | `CommerceIQ.Report/` |
-| Power BI semantic model | `CommerceIQ.SemanticModel/` |
-| Data and execution documentation | `docs/` and `powerbi/` |
+| `sql/00_profiling/` | Source schema, event, identifier, item and duplicate profiling |
+| `sql/10_staging/` | Event-level and event-item staging models |
+| `sql/20_intermediate/` | Session, transaction, customer and product models |
+| `sql/30_marts/` | Six curated analytical marts |
+| `sql/90_tests/` | Data-quality and contract checks |
+| `sql/95_fixtures/` | Small regression fixture for event/item revenue grain |
+| `sql/97_profile_all.sql` | Single-run source profiling batch |
+| `sql/98_validate_all.sql` | Single-run validation batch |
+| `sql/99_build_all.sql` | Single-run warehouse build |
+| `src/commerceiq/` | Reusable Python analytics package |
+| `scripts/` | Command-line analysis and report entry points |
+| `tests/` | Python fixtures and automated tests |
+| `reports/` | Investigation, weekly-report and experiment outputs |
+| `CommerceIQ.Report/` | Four-page Power BI report definition |
+| `CommerceIQ.SemanticModel/` | Power BI tables, relationships, measures and queries |
+| `powerbi/validation/` | Independent SQL and DAX reconciliation references |
+| `docs/` | Source audit, data dictionary, metric dictionary and execution guides |
 
 ## Getting started
 
-The implementation is split across three active workstream branches. Use the branch that contains the component you want to run; the open pull requests below show the current integration state.
+### 1. Profile the source
 
-### SQL / BigQuery
+Run [`sql/97_profile_all.sql`](sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records. Review query estimates before execution and preserve the returned result sets.
 
-```bash
-git clone https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics.git
-cd commerceIQ-ecommerce-analytics
-git switch work/account-1-sql-foundation
-```
+### 2. Build the BigQuery tables
 
-Open the SQL scripts in BigQuery Studio and use GoogleSQL. The build script is configured for the project `commerceiq-ecommerce-analytics`; adjust the destination project references if using another project. Review query estimates and keep the documented source date range unchanged unless the source audit and related checks are updated together.
+The single-run build script is configured for project `commerceiq-ecommerce-analytics`. It creates the staging, intermediate and mart datasets in the US location and builds all 13 tables in dependency order.
 
-Execution order:
+Open [`sql/99_build_all.sql`](sql/99_build_all.sql) in BigQuery Studio, select the entire script and run it with GoogleSQL. To use another project, replace the configured project ID in the script before execution.
 
-1. `sql/97_profile_all.sql`
-2. `sql/99_build_all.sql`
-3. `sql/98_validate_all.sql`
+The warehouse build completed successfully in BigQuery Sandbox on 6 December 2026. BigQuery reported 16 successful statements: three dataset declarations and 13 table builds.
 
-Review every validation result set, not only the overall query-completed indicator. Keep job IDs and actual result values for the release record.
+### 3. Validate the warehouse
 
-### Python
+Run [`sql/98_validate_all.sql`](sql/98_validate_all.sql) after the build. It contains the event/item regression fixture and all 20 data-quality checks.
 
-Switch to the Python branch:
+Review every result set. A green SQL execution status confirms that a statement ran; it does not mean every returned data-quality status is PASS. Record actual job IDs, counts, reconciliation values and PASS, FAIL, WARN or REVIEW outcomes in [the data-quality report](docs/data_quality_report.md).
 
-```bash
-git switch work/account-2-python-analytics
-python -m venv .venv
-```
+### 4. Run Python analytics
 
-Activate the environment:
+Install the package and development tools. The complete Windows PowerShell route, including direct BigQuery access and CSV/Parquet exports, is documented in [the source execution guide](docs/source_data_execution.md).
 
-```powershell
-# Windows PowerShell
-.\.venv\Scripts\Activate.ps1
-```
+For the complete Windows PowerShell route, including direct BigQuery access and CSV/Parquet exports, see [the source data execution guide](docs/source_data_execution.md).
 
-```bash
-# macOS / Linux
-source .venv/bin/activate
-```
-
-Install the package and development dependencies, then run the tests:
+Install the package and development tools:
 
 ```bash
 python -m pip install -e ".[dev]"
-pytest
 ```
 
-Optional BigQuery access requires the BigQuery extra and Application Default Credentials. See the Python README for the full local-extract and BigQuery instructions.
-
-### Power BI
-
-Switch to the Power BI branch and open `CommerceIQ.pbip` in Power BI Desktop:
+For BigQuery access, install the optional connector dependencies:
 
 ```bash
-git switch work/account-3-powerbi
+python -m pip install -e ".[bigquery]"
 ```
 
-Set the project and dataset parameters to match the BigQuery location containing `commerceiq_marts`, authenticate with the native Google BigQuery connector, and refresh the model. A source-file validation check does not replace a Desktop refresh or a review of the rendered report.
+Authenticate with Google Application Default Credentials, then set the project:
 
-## Validation and project status
+```bash
+gcloud auth application-default login
+export BIGQUERY_PROJECT="commerceiq-ecommerce-analytics"
+```
 
-The implementation is being integrated through the following pull requests:
+Run the investigations:
 
-- [PR #1 — Python analytics](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/1)
-- [PR #2 — SQL foundation and data-quality validation](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/2)
-- [PR #3 — Power BI report and semantic model](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/3)
+```bash
+python scripts/run_investigations.py \
+  --source bigquery \
+  --contract config/metric_contract.example.json \
+  --output-dir reports/investigations
+```
 
-The SQL table build was previously reported as successful in the configured BigQuery Sandbox project. The latest strengthened SQL validation batch and source-profiling result sets still require execution and review. Until those current values are recorded, data-quality acceptance remains pending.
+Run the seven-day report:
 
-Python automated tests and Power BI source checks are maintained with their respective implementation branches. Power BI Desktop refresh, DAX execution against the live warehouse, numerical reconciliation and rendered-report review must be completed separately; source validation alone does not prove those runtime steps.
+```bash
+python -m commerceiq.reporting.weekly_report \
+  --source bigquery \
+  --contract config/metric_contract.example.json \
+  --as-of 2021-01-31 \
+  --output reports/weekly_report.md
+```
 
-A green CI check or a successful SQL execution means that the checked code or query ran. It does not by itself establish that all data-quality results are PASS.
+The authenticated identity needs permission to create BigQuery query jobs in the selected project and read the six tables in `commerceiq_marts`. For local extracts, install the Parquet extra when needed and use `--source local --input-dir data/curated`.
 
-## Documentation
+### 5. Open the Power BI report
 
-- [Source data audit](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/docs/source_audit.md)
-- [Frozen analytical data contract v1.0](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-1-sql-foundation/docs/data_contract.md)
-- [SQL execution guide](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-1-sql-foundation/docs/sql_execution.md)
-- [Data-quality report](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-1-sql-foundation/docs/data_quality_report.md)
-- [Python README and commands](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-2-python-analytics/README.md)
-- [Power BI model documentation](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-3-powerbi/powerbi/model_documentation.md)
-- [Power BI report specification](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/work/account-3-powerbi/powerbi/report_specification.md)
+Open `CommerceIQ.pbip` in the current 64-bit Power BI Desktop. Set these semantic-model parameters:
 
-## Security and reproducibility
+| Parameter | Value |
+|---|---|
+| `pBillingProjectId` | `commerceiq-ecommerce-analytics` |
+| `pDataProjectId` | `commerceiq-ecommerce-analytics` |
+| `pMartsDataset` | `commerceiq_marts` |
 
-Do not commit service-account JSON files, access tokens, personal credentials, or downloaded raw source data. Use local environment configuration and Google Application Default Credentials for BigQuery access. Synthetic fixtures and simulated experiments must remain clearly labelled and separate from source-derived findings.
+Authenticate through the native Google BigQuery connector, refresh all six tables, and review the four pages. See [the Power BI refresh guide](powerbi/data_source_and_refresh.md) for the full procedure.
+
+## Verification status
+
+- The BigQuery warehouse build has completed successfully in the configured Sandbox project.
+- The combined SQL profiling and validation scripts are committed. The latest source profiling and strengthened validation results must be executed and reviewed before data-quality sign-off.
+- **Python CI:** 58 tests passed on Python 3.10, 3.11 and 3.12. Ruff, compilation, report-generation smoke tests, the simulated experiment command and optional BigQuery dependency installation passed in [the verified run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47689844864).
+- **Power BI source validation:** 671 checks passed across the 66-column contract, six mart schemas, two date dimensions, four relationships, 43 explicit measures, four pages and 36 visuals in [the verified run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47689766988).
+- **Runtime acceptance still open:** the latest BigQuery profiling and data-quality result sets need review. Power BI Desktop refresh, DAX execution, numerical reconciliation, rendered screenshots and PBIX export have not been completed.
+
+No runtime result is substituted with a fixture value, estimate or manually invented screenshot.
