@@ -21,7 +21,7 @@ report = build_weekly_report(
     frames["customer_rfm"],
     as_of="2021-01-31",
     contract=contract,
-    data_label="SYNTHETIC FIXTURES — demonstration only; not measured Google Merchandise Store results",
+    data_label="SYNTHETIC FIXTURES — demonstration only; not historical business results",
 )
 output = ROOT / "reports" / "examples" / "weekly_report_fixture.md"
 output.parent.mkdir(parents=True, exist_ok=True)
