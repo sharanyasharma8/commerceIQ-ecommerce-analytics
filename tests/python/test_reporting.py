@@ -30,6 +30,8 @@ def test_weekly_report_uses_canonical_daily_mart_and_documents_limits():
     assert "Gross revenue" in report and "Distinct transactions" in report
     assert "Mean daily SQL average order value" in report
     assert "Product and category observations" in report
+    assert "median_product_view_item_rows" in report
+    assert "median_add_to_cart_item_rows" in report
     assert "Funnel and device performance" in report
     assert "Customer activity" in report
     assert "does not trigger a scheduled refresh" in report
