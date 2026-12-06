@@ -16,6 +16,6 @@ Open CommerceIQ.pbip in Power BI Desktop. The report is source-controlled as PBI
 
 ## Integration boundary
 
-The shared repository currently contains the v1.0 contract and source-profiling SQL, but the six curated mart SQL definitions are not yet present. The model binds to the documented table and column names. Refresh therefore requires Account 1's curated marts to be created in commerceiq_marts.
+The Account 1 SQL foundation branch now contains all six curated mart SQL definitions, the v1.0 contract and a 66-column mart schema test (PR #2). Authenticated BigQuery execution is still unavailable, so physical table creation, SQL compilation, source reconciliation and DQ outcomes are not yet verified. The model binds to the documented table and column names; refresh requires the SQL pipeline to be executed and the six marts to be materialized in commerceiq_marts.
 
 Do not substitute raw GA4 events, mock records or locally generated synthetic marts. A failed refresh caused by missing curated tables is an integration dependency, not a reason to bypass the contract.
