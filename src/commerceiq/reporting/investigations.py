@@ -46,12 +46,12 @@ def build_product_investigation(
     category = category_price_band_comparison(products)
     outliers = product_rate_outliers(products)
     shortlist = analysis["high_engagement_lower_buyer_count"]
-    corr = analysis["spearman_r"]
+    correlation = analysis["spearman_r"]
     p_value = analysis["spearman_p"]
     association = (
         f"Spearman rho between product-view and add-to-cart item rows is "
-        f"{corr:.3f} (p = {p_value:.4g}; n = {analysis['n_products']})."
-        if corr is not None
+        f"{correlation:.3f} (p = {p_value:.4g}; n = {analysis['n_products']})."
+        if correlation is not None
         else "A rank association could not be estimated (fewer than three non-constant product rows)."
     )
     purchase_cols = [
