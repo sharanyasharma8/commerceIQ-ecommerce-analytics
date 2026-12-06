@@ -48,6 +48,8 @@ Do **not** run `sql/99_build_all.sql` for this pass. That file is the initial/re
 - The frozen v1.0 contract contains 66 mart column/type tuples and matches the schema-contract test without changing any consumer-facing names or types.
 - The SQL assets are also checked by GitHub Actions. The latest SQL source validation run passed **121 static checks** covering all 13 model build targets, five profiling queries, the fixture and 20 validation queries, and all 66 contract columns: [SQL source validation run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47692153286). This checks repository structure and source consistency only. It does not execute any BigQuery query or establish live data-quality results.
 
+- Two earlier SQL workflow attempts on superseded branch snapshots (the then-open Python and Power BI work branches) failed because those snapshots of `sql/00_profiling/02_identifier_coverage.sql` did not retain the required `_TABLE_SUFFIX BETWEEN '20201101' AND '20210131'` predicate. The canonical SQL foundation revision subsequently passed the 121-check workflow, and the merged `main` version of that profiler contains the fixed date range. Those earlier failures are historical branch-snapshot failures, not failures of the current merged SQL tree.
+
 ### Result classification rules
 
 - **PASS:** the specific check returned the expected values under its documented rule. Empty exception-only result sets are PASS only after the query was actually executed.
