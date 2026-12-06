@@ -67,7 +67,7 @@ For the three investigations, the local input folder must contain `product_perfo
 python -m commerceiq.experimentation.evaluation --users 20000 --baseline 0.10 --mde 0.015 --seed 42
 ```
 
-The experiment is **simulated** and intentionally isolated from all GA4 reporting inputs. It evaluates a user-randomized product recommendation-placement test, sample size/power, sample-ratio mismatch, two-proportion outcomes, confidence intervals, effect sizes, and purchase/revenue guardrails. See [`docs/experiment_methodology.md`](docs/experiment_methodology.md).
+The experiment is **simulated** and intentionally isolated from all GA4 reporting inputs. It evaluates a user-randomized product recommendation-placement test, sample size/power, sample-ratio mismatch, two-proportion outcomes, confidence intervals, effect sizes, and purchase/revenue guardrails. See [`docs/experiment_methodology.md`](docs/experiment_methodology.md) and the fixed-seed [`simulated experiment readout`](reports/examples/simulated_experiment_readout.md). The result is statistically significant for add-to-cart but below the configured practical-effect threshold.
 
 ## Example reporting output
 
