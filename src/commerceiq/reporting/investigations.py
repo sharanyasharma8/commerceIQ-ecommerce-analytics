@@ -15,6 +15,7 @@ from commerceiq.analysis.customer import (
 from commerceiq.analysis.product import (
     category_price_band_comparison,
     device_funnel_comparison,
+    device_performance_summary,
     product_engagement_vs_conversion,
     product_rate_outliers,
 )
@@ -114,8 +115,17 @@ Use high-exposure products with unusually low cart-event volumes as a diagnostic
 """
 
 
-def build_device_investigation(funnel: pd.DataFrame, data_label: str = "Curated SQL output") -> str:
+def build_device_investigation(
+    funnel: pd.DataFrame,
+    device_performance: pd.DataFrame | None = None,
+    data_label: str = "Curated SQL output",
+) -> str:
     comparison = device_funnel_comparison(funnel)
+    device_detail = (
+        device_performance_summary(device_performance)
+        if device_performance is not None and not device_performance.empty
+        else None
+    )
     rates = [
         "view_to_cart_rate", "cart_to_checkout_rate", "checkout_to_purchase_rate",
         "session_purchase_conversion_rate",
@@ -134,6 +144,11 @@ def build_device_investigation(funnel: pd.DataFrame, data_label: str = "Curated 
         initial = "\n".join(f"- {line}" for line in stage_extremes)
     else:
         initial = "Insufficient device categories or stage rates for a comparison."
+    performance_table = (
+        _markdown_table(device_detail)
+        if device_detail is not None
+        else "The `mart_device_performance` output was not supplied."
+    )
     return f"""# Investigation 2 — Device-level shopping funnel differences
 
 **Data label:** {data_label}
@@ -152,12 +167,13 @@ One or more device categories may have weaker conversion at particular funnel tr
 
 ## Data used
 
-Account 1 `mart_funnel_performance`: event date, device/OS/browser dimensions, session counts, stage-reach session counts and SQL-defined transition rates. **Data provenance:** {data_label}.
+Account 1 `mart_funnel_performance` and `mart_device_performance`: event date, device/OS/browser dimensions, funnel session counts and SQL-defined transition rates, plus device sessions, users, transactions, revenue, AOV and purchase conversion. **Data provenance:** {data_label}.
 
 ## Analytical method
 
 - Preserve the four SQL-defined rates: view-to-cart, cart-to-checkout, checkout-to-purchase and session purchase conversion.
-- Compare the median of source-row SQL-provided rates by device. This is a descriptive median, not a re-aggregated or adjusted rate.
+- Compare the median of source-row SQL-provided funnel rates by device. This is a descriptive median, not a re-aggregated or adjusted rate.
+- Display the dedicated device mart at its published device/OS/browser grain; do not sum or average ratios across unlike denominators.
 - Keep source session and stage denominators available for a follow-up weighted analysis in the warehouse.
 
 ## Numerical results
@@ -166,7 +182,11 @@ Account 1 `mart_funnel_performance`: event date, device/OS/browser dimensions, s
 
 {_markdown_table(comparison)}
 
-### Source rows and denominators
+### Device performance mart (source grain)
+
+{performance_table}
+
+### Funnel source rows and denominators
 
 {_markdown_table(funnel.head(30))}
 
@@ -260,7 +280,10 @@ def write_investigation_reports(
     contract: MetricContract | None = None,
 ) -> list[Path]:
     """Build all three investigations from Account 1's curated SQL frames."""
-    required = {"product_performance", "funnel_performance", "customer_rfm", "customer_cohorts"}
+    required = {
+        "product_performance", "funnel_performance", "device_performance",
+        "customer_rfm", "customer_cohorts",
+    }
     missing = required - set(frames)
     if missing:
         raise ValueError(f"Missing investigation inputs: {sorted(missing)}")
@@ -272,7 +295,7 @@ def write_investigation_reports(
             normalised["product_performance"], data_label
         ),
         "02_device_funnel_differences.md": build_device_investigation(
-            normalised["funnel_performance"], data_label
+            normalised["funnel_performance"], normalised["device_performance"], data_label
         ),
         "03_customer_retention_and_repeat_purchase.md": build_customer_investigation(
             normalised["customer_rfm"], normalised["customer_cohorts"], data_label
