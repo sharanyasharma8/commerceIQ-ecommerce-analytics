@@ -57,12 +57,25 @@ WITH event_rows AS (
      WHERE parameter.key = 'source') AS event_parameter_source,
     (SELECT MAX(NULLIF(TRIM(parameter.value.string_value), ''))
      FROM UNNEST(event_params) AS parameter
-     WHERE parameter.key = 'medium') AS event_parameter_medium
-  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+     WHERE parameter.key = 'medium') AS event_parameter_medium,
+    JSON_VALUE(TO_JSON_STRING(event),
+              '$.collected_traffic_source.manual_source') AS collected_event_source,
+    JSON_VALUE(TO_JSON_STRING(event),
+              '$.collected_traffic_source.manual_medium') AS collected_event_medium,
+    JSON_VALUE(TO_JSON_STRING(event),
+              '$.session_traffic_source_last_click.cross_channel_campaign.source') AS session_last_click_source,
+    JSON_VALUE(TO_JSON_STRING(event),
+              '$.session_traffic_source_last_click.cross_channel_campaign.medium') AS session_last_click_medium
+  FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS event
   WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
 ),
 item_rows AS (
-  SELECT item.item_category
+  SELECT
+    item.item_category,
+    JSON_VALUE(TO_JSON_STRING(item), '$.item_category2') AS item_category2,
+    JSON_VALUE(TO_JSON_STRING(item), '$.item_category3') AS item_category3,
+    JSON_VALUE(TO_JSON_STRING(item), '$.item_category4') AS item_category4,
+    JSON_VALUE(TO_JSON_STRING(item), '$.item_category5') AS item_category5
   FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS event
   CROSS JOIN UNNEST(event.items) AS item
   WHERE _TABLE_SUFFIX BETWEEN '20201101' AND '20210131'
@@ -84,7 +97,33 @@ coverage AS (
   SELECT 'event_params.medium (event-level value)', COUNT(*), COUNTIF(event_parameter_medium IS NOT NULL)
   FROM event_rows
   UNION ALL
+  SELECT 'collected_traffic_source.manual_source (event-level)', COUNT(*), COUNTIF(collected_event_source IS NOT NULL)
+  FROM event_rows
+  UNION ALL
+  SELECT 'collected_traffic_source.manual_medium (event-level)', COUNT(*), COUNTIF(collected_event_medium IS NOT NULL)
+  FROM event_rows
+  UNION ALL
+  SELECT 'session_traffic_source_last_click.cross_channel_campaign.source', COUNT(*),
+         COUNTIF(session_last_click_source IS NOT NULL)
+  FROM event_rows
+  UNION ALL
+  SELECT 'session_traffic_source_last_click.cross_channel_campaign.medium', COUNT(*),
+         COUNTIF(session_last_click_medium IS NOT NULL)
+  FROM event_rows
+  UNION ALL
   SELECT 'items.item_category (primary category)', COUNT(*), COUNTIF(item_category IS NOT NULL)
+  FROM item_rows
+  UNION ALL
+  SELECT 'items.item_category2', COUNT(*), COUNTIF(item_category2 IS NOT NULL)
+  FROM item_rows
+  UNION ALL
+  SELECT 'items.item_category3', COUNT(*), COUNTIF(item_category3 IS NOT NULL)
+  FROM item_rows
+  UNION ALL
+  SELECT 'items.item_category4', COUNT(*), COUNTIF(item_category4 IS NOT NULL)
+  FROM item_rows
+  UNION ALL
+  SELECT 'items.item_category5', COUNT(*), COUNTIF(item_category5 IS NOT NULL)
   FROM item_rows
 )
 SELECT
