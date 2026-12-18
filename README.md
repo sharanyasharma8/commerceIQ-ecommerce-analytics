@@ -6,11 +6,11 @@ The project includes the complete SQL transformation layer, six frozen v1.0 mart
 
 ## Data source
 
-- **Source:** `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
-- **Observation window:** 1 November 2020 to 31 January 2021
-- **Source grain:** one row per exported GA4 event, with nested event parameters and item arrays
-- **Warehouse:** BigQuery Standard SQL
-- **Curated dataset:** `commerceiq_marts`
+- Source: `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
+- Observation window: 1 November 2020 to 31 January 2021
+- Source grain: one row per exported GA4 event, with nested event parameters and item arrays
+- Warehouse: BigQuery Standard SQL
+- Curated dataset: `commerceiq_marts`
 
 The source is a public, obfuscated sample with possible placeholder values, incomplete identifiers, and internal inconsistencies. Findings describe this historical sample and must not be presented as current store performance.
 
@@ -97,7 +97,7 @@ The model keeps distinct counting units separate:
 - RFM values describe the observed sample window and are not lifetime value.
 - Undefined rates remain NULL rather than being replaced with zero.
 
-The exact names, types, grains and semantics of the six original marts are defined in the v1.0 [data contract](docs/data_contract.md). The additional funnel-segmentation mart is documented as a separate v1.1 extension and does not change the original 66 columns.
+The exact names, types, grains and semantics of the six original marts are defined in the v1.0 data contract (Link: docs/data_contract.md). The additional funnel-segmentation mart is documented as a separate v1.1 extension and does not change the original 66 columns.
 
 ## Repository structure
 
@@ -139,11 +139,11 @@ The original warehouse build was reported successful in BigQuery Sandbox on 6 De
 
 Run [`sql/98_validate_all.sql`](sql/98_validate_all.sql) after the initial build or after an intentional model change. It contains the event/item regression fixture and all 25 data-quality checks. For an existing warehouse, run this validation batch without rebuilding the tables.
 
-Review every result set. A green SQL execution status confirms that a statement ran; it does not mean every returned data-quality status is PASS. Record actual job IDs, counts, reconciliation values and PASS, FAIL, WARN or REVIEW outcomes in [the data-quality report](docs/data_quality_report.md).
+Review every result set. A green SQL execution status confirms that a statement ran; it does not mean every returned data-quality status is PASS. Record actual job IDs, counts, reconciliation values and PASS, FAIL, WARN or REVIEW outcomes in the data-quality report (Link: docs/data_quality_report.md).
 
 ### 4. Run Python analytics
 
-For the complete Windows PowerShell route, including direct BigQuery access and CSV/Parquet exports, see [the source data execution guide](docs/source_data_execution.md).
+For the complete Windows PowerShell route, including direct BigQuery access and CSV/Parquet exports, see the source data execution guide (Link: docs/source_data_execution.md).
 
 Install the package and development tools:
 
@@ -195,15 +195,15 @@ After the v1.1 segment mart has been built with `sql/99_build_funnel_segment_per
 | `pDataProjectId` | `commerceiq-ecommerce-analytics` |
 | `pMartsDataset` | `commerceiq_marts` |
 
-Authenticate through the native Google BigQuery connector, refresh all seven tables, and review the four pages. See [the Power BI refresh guide](powerbi/data_source_and_refresh.md) for the full procedure.
+Authenticate through the native Google BigQuery connector, refresh all seven tables, and review the four pages. See the Power BI refresh guide (Link: powerbi/data_source_and_refresh.md) for the full procedure.
 
 ## Verification status
 
 - The original 13-table BigQuery warehouse build was reported successful in the configured Sandbox project.
 - The combined SQL profiling and validation scripts are committed. The six-module source profiling batch and 25-check validation batch must be executed and reviewed after the focused funnel-segmentation build before data-quality sign-off.
-- **SQL source validation:** 185 static checks passed for the additive branch, covering 15 model builds, six profilers, 25 data-quality checks, the 66-column v1.0 contract and 14-column v1.1 extension in [PR run 47700488443](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47700841794). The job log confirms that no BigQuery query was executed.
-- **Python CI:** 62 tests passed on Python 3.10, 3.11 and 3.12. Ruff, compilation, report-generation smoke tests, the simulated experiment command and optional BigQuery dependency installation passed in [the Power BI PR run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47702694237).
-- **Power BI source validation:** 767 checks passed across the 66-column v1.0 contract, 14-column v1.1 extension, seven semantic tables, two date dimensions, five relationships, 53 explicit measures, four pages and 39 visuals in [the Power BI PR run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47702694275).
-- **Runtime acceptance still open:** the v1.1 focused SQL build, current BigQuery profiling and data-quality result review remain pending. Power BI Desktop refresh, DAX execution, numerical reconciliation, rendered screenshots and PBIX export have not been completed.
+- SQL source validation: 185 static checks passed for the additive branch, covering 15 model builds, six profilers, 25 data-quality checks, the 66-column v1.0 contract and 14-column v1.1 extension in PR run 47700488443 (Link: Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47700841794). The job log confirms that no BigQuery query was executed.
+- Python CI: 62 tests passed on Python 3.10, 3.11 and 3.12. Ruff, compilation, report-generation smoke tests, the simulated experiment command and optional BigQuery dependency installation passed in the Power BI PR run (Link: Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47702694237).
+- Power BI source validation: 767 checks passed across the 66-column v1.0 contract, 14-column v1.1 extension, seven semantic tables, two date dimensions, five relationships, 53 explicit measures, four pages and 39 visuals in the Power BI PR run (Link: Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47702694275).
+- Runtime acceptance still open: the v1.1 focused SQL build, current BigQuery profiling and data-quality result review remain pending. Power BI Desktop refresh, DAX execution, numerical reconciliation, rendered screenshots and PBIX export have not been completed.
 
 No runtime result is substituted with a fixture value, estimate or manually invented screenshot.
