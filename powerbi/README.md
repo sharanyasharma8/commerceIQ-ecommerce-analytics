@@ -4,10 +4,10 @@ The Power BI project contains a four-page ecommerce report and a semantic model 
 
 ## Report pages
 
-1. **Executive Overview:** gross purchase revenue, canonical transactions, mean daily AOV, identified sessions, session purchase conversion and purchasing-customer snapshot.
-2. **Product Analytics:** product item-row activity, category item revenue, units sold and product-level descriptive user ratios.
-3. **Customer Intelligence:** monthly purchasing cohorts, new and repeat purchasers by activity month, and observed-window RFM measures.
-4. **Funnel Diagnostics:** session-category-pair reach by event date, product category, device and first-user acquisition source/medium, with denominator context and interpretation notes.
+1. Executive Overview: gross purchase revenue, canonical transactions, mean daily AOV, identified sessions, session purchase conversion and purchasing-customer snapshot.
+2. Product Analytics: product item-row activity, category item revenue, units sold and product-level descriptive user ratios.
+3. Customer Intelligence: monthly purchasing cohorts, new and repeat purchasers by activity month, and observed-window RFM measures.
+4. Funnel Diagnostics: session-category-pair reach by event date, product category, device and first-user acquisition source/medium, with denominator context and interpretation notes.
 
 ## Semantic model
 

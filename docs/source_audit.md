@@ -49,13 +49,13 @@ The current strengthened validation batch must also be run and its returned resu
 
 ## Identity and modelling decisions
 
-1. **Event identity.** The sample does not expose a universal source event primary key. Staging creates a full-row fingerprint and duplicate occurrence ordinal. The generated `event_id` is an analytical surrogate, not a GA4 identifier. Exact duplicate rows remain in event counts and are diagnosed separately.
-2. **Session identity.** A session is the pair `(user_pseudo_id, ga_session_id)`. Both fields are required. The JSON `session_key` is a convenient representation; the pair remains authoritative.
-3. **Customer identity.** Customer metrics use non-empty `user_id` when available and otherwise use `user_pseudo_id`. The type-prefixed key prevents collisions but does not stitch anonymous and authenticated activity across devices.
-4. **Transaction identity.** A transaction requires a non-empty `ecommerce.transaction_id` on a purchase event. Repeated purchase events sharing an ID are flagged, and the earliest received event is selected as the canonical financial record. Timestamp ties are broken deterministically for repeatable processing, not as proof of device-side order.
-5. **Revenue.** Canonical event-level purchase revenue feeds transaction and daily revenue. Item-level revenue feeds product revenue only. Event revenue is never summed after item unnesting. Purchase revenue is gross of refunds; refund values are retained for profiling and validation but are not netted.
-6. **Product attributes.** Product IDs are trimmed. The product dimension selects the latest non-null item name, brand and primary category with deterministic tie-breaking. Conflicting values are reported separately.
-7. **Acquisition.** `traffic_source` fields describe first-user acquisition attributes. They are not session-attributed source, medium or campaign values.
+1. Event identity. The sample does not expose a universal source event primary key. Staging creates a full-row fingerprint and duplicate occurrence ordinal. The generated `event_id` is an analytical surrogate, not a GA4 identifier. Exact duplicate rows remain in event counts and are diagnosed separately.
+2. Session identity. A session is the pair `(user_pseudo_id, ga_session_id)`. Both fields are required. The JSON `session_key` is a convenient representation; the pair remains authoritative.
+3. Customer identity. Customer metrics use non-empty `user_id` when available and otherwise use `user_pseudo_id`. The type-prefixed key prevents collisions but does not stitch anonymous and authenticated activity across devices.
+4. Transaction identity. A transaction requires a non-empty `ecommerce.transaction_id` on a purchase event. Repeated purchase events sharing an ID are flagged, and the earliest received event is selected as the canonical financial record. Timestamp ties are broken deterministically for repeatable processing, not as proof of device-side order.
+5. Revenue. Canonical event-level purchase revenue feeds transaction and daily revenue. Item-level revenue feeds product revenue only. Event revenue is never summed after item unnesting. Purchase revenue is gross of refunds; refund values are retained for profiling and validation but are not netted.
+6. Product attributes. Product IDs are trimmed. The product dimension selects the latest non-null item name, brand and primary category with deterministic tie-breaking. Conflicting values are reported separately.
+7. Acquisition. `traffic_source` fields describe first-user acquisition attributes. They are not session-attributed source, medium or campaign values.
 
 ## Event ordering limitation
 
@@ -63,6 +63,6 @@ The sample schema does not include GA4 batch ordering fields `batch_page_id`, `b
 
 ## References
 
-- [Google for Developers: BigQuery sample dataset for Google Analytics ecommerce](https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset)
-- [Google Analytics Help: BigQuery Export schema](https://support.google.com/analytics/answer/7029846)
-- [Google for Developers: Basic queries for Google Analytics event data export](https://developers.google.com/analytics/bigquery/basic-queries)
+- Google for Developers: BigQuery sample dataset for Google Analytics ecommerce (Link: Link: https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset)
+- Google Analytics Help: BigQuery Export schema (Link: Link: https://support.google.com/analytics/answer/7029846)
+- Google for Developers: Basic queries for Google Analytics event data export (Link: Link: https://developers.google.com/analytics/bigquery/basic-queries)

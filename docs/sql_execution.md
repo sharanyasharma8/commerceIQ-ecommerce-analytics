@@ -37,11 +37,11 @@ Run `sql/00_setup.sql` only when executing the modular model files individually.
 
 ## One-run build for the current CommerceIQ project
 
-For the portfolio project configured in Google Cloud project `commerceiq-ecommerce-analytics`, use **`sql/99_build_all.sql`** as the primary build entry point. It creates the three project datasets in the US location and builds the two staging tables, six intermediate tables, and seven marts in dependency order. The six original marts remain the frozen v1.0 contract; the seventh is the additive v1.1 funnel-segmentation mart. The project ID is already filled in; no global find-and-replace is required.
+For the portfolio project configured in Google Cloud project `commerceiq-ecommerce-analytics`, use `sql/99_build_all.sql` as the primary build entry point. It creates the three project datasets in the US location and builds the two staging tables, six intermediate tables, and seven marts in dependency order. The six original marts remain the frozen v1.0 contract; the seventh is the additive v1.1 funnel-segmentation mart. The project ID is already filled in; no global find-and-replace is required.
 
 Open the file in BigQuery Studio, select the full script, and run it once using GoogleSQL. The script uses `CREATE OR REPLACE TABLE` and is safe to rerun. Do not run the individual model files as well unless you are debugging a specific model. The modular SQL files remain the source definitions; update the one-run script whenever those definitions change.
 
-**Sandbox limits:** BigQuery Sandbox does not require a credit card or paid billing, but it has a lifetime 10 GiB storage limit, a 1 TiB monthly query-processing allowance, and a default 60-day expiration for tables. The seven marts and intermediate outputs are temporary portfolio data under those limits. Do not click Upgrade or enable billing merely to run this project. If the Sandbox reports a storage or unsupported-feature limit, stop rather than enabling paid billing; capture the exact error and use it to choose a no-cost alternative.
+Sandbox limits: BigQuery Sandbox does not require a credit card or paid billing, but it has a lifetime 10 GiB storage limit, a 1 TiB monthly query-processing allowance, and a default 60-day expiration for tables. The seven marts and intermediate outputs are temporary portfolio data under those limits. Do not click Upgrade or enable billing merely to run this project. If the Sandbox reports a storage or unsupported-feature limit, stop rather than enabling paid billing; capture the exact error and use it to choose a no-cost alternative.
 
 ## One-run BigQuery scripts
 
@@ -49,7 +49,7 @@ For the current configured project `commerceiq-ecommerce-analytics`, `sql/99_bui
 
 ## Final validation of existing tables
 
-The original 13 model tables were previously materialized in the configured project. The two additive funnel-segmentation tables are created separately by the focused extension script. For the final quality pass, **do not rerun the full build script**. First run the source profiler to inspect actual field availability and coverage. Then run the focused extension build, followed by the validation batch in BigQuery Studio with GoogleSQL and project `commerceiq-ecommerce-analytics` selected:
+The original 13 model tables were previously materialized in the configured project. The two additive funnel-segmentation tables are created separately by the focused extension script. For the final quality pass, do not rerun the full build script. First run the source profiler to inspect actual field availability and coverage. Then run the focused extension build, followed by the validation batch in BigQuery Studio with GoogleSQL and project `commerceiq-ecommerce-analytics` selected:
 
 1. `sql/97_profile_all.sql`: one multi-statement script containing six source profiler modules. The new category/acquisition profiler returns two result sets, so review all seven result sets.
 2. `sql/99_build_funnel_segment_performance.sql`: create only the new session-category bridge and funnel-segment mart.
@@ -75,13 +75,13 @@ The segment mart uses primary `items.item_category` and explicitly named first-u
 
 Run with Standard SQL in the following order:
 
-1. **Source profiling:** execute sql/00_profiling/00_schema_inventory.sql, then 01_event_inventory.sql, 02_identifier_coverage.sql, 03_nested_parameter_item_coverage.sql, 04_source_duplicate_rows.sql, and 05_funnel_segment_source_coverage.sql. Execute sql/90_tests/19_required_source_field_schema.sql as a schema gate. Do not build if a referenced source field is absent; reconcile the SQL to the live schema first.
-2. **Event staging:** execute sql/10_staging/stg_events.sql.
-3. **Item staging:** execute sql/10_staging/stg_item_events.sql.
-4. **Intermediate entities:** execute int_sessions.sql and int_transactions.sql. Then execute int_transaction_items.sql, int_customer_purchases.sql, dim_products.sql, and int_session_funnel_segments.sql. The session-category bridge depends on sessions, event staging, and item staging; the transaction-item model depends on transactions and item staging; the customer rollup depends on transactions; the product dimension depends on item staging.
-5. **Seven analytical marts:** execute the six original files in sql/30_marts/ and the additive mart_funnel_segment_performance.sql. The latter depends on the new session-category bridge.
-6. **Synthetic regression fixture:** execute sql/95_fixtures/fixture_event_item_grain.sql. This fixture tests the event/item revenue-grain hazard and is not a source-data validation.
-7. **Data-quality suite:** execute each query in sql/90_tests/ in numeric order. Investigate all FAIL rows and document WARN/REVIEW results. Execute the independent source-to-transaction-to-daily revenue reconciliation after the marts exist.
+1. Source profiling: execute sql/00_profiling/00_schema_inventory.sql, then 01_event_inventory.sql, 02_identifier_coverage.sql, 03_nested_parameter_item_coverage.sql, 04_source_duplicate_rows.sql, and 05_funnel_segment_source_coverage.sql. Execute sql/90_tests/19_required_source_field_schema.sql as a schema gate. Do not build if a referenced source field is absent; reconcile the SQL to the live schema first.
+2. Event staging: execute sql/10_staging/stg_events.sql.
+3. Item staging: execute sql/10_staging/stg_item_events.sql.
+4. Intermediate entities: execute int_sessions.sql and int_transactions.sql. Then execute int_transaction_items.sql, int_customer_purchases.sql, dim_products.sql, and int_session_funnel_segments.sql. The session-category bridge depends on sessions, event staging, and item staging; the transaction-item model depends on transactions and item staging; the customer rollup depends on transactions; the product dimension depends on item staging.
+5. Seven analytical marts: execute the six original files in sql/30_marts/ and the additive mart_funnel_segment_performance.sql. The latter depends on the new session-category bridge.
+6. Synthetic regression fixture: execute sql/95_fixtures/fixture_event_item_grain.sql. This fixture tests the event/item revenue-grain hazard and is not a source-data validation.
+7. Data-quality suite: execute each query in sql/90_tests/ in numeric order. Investigate all FAIL rows and document WARN/REVIEW results. Execute the independent source-to-transaction-to-daily revenue reconciliation after the marts exist.
 
 ## Model dependencies
 
@@ -109,7 +109,7 @@ The six original consumer-facing marts remain frozen in docs/data_contract.md v1
 
 After `sql/99_build_all.sql` completes successfully, execute the complete `sql/98_validate_all.sql` file in BigQuery Studio as one GoogleSQL multi-statement script. It is configured for project `commerceiq-ecommerce-analytics`, runs the event/item regression fixture, and then executes all 25 numbered checks in order.
 
-BigQuery's **All results** panel will contain separate result sets for the checks that return rows. Interpret them according to each query's documented semantics:
+BigQuery's All results panel will contain separate result sets for the checks that return rows. Interpret them according to each query's documented semantics:
 - `FAIL` rows/statuses require investigation.
 - `WARN` indicates data-quality limitations (for example, missing identifiers or ambiguous event ordering) and should be recorded, not silently converted to PASS.
 - `REVIEW` indicates item/order revenue differences that are diagnostic rather than automatically a failure.
