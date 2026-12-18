@@ -63,6 +63,6 @@ The sample schema does not include GA4 batch ordering fields `batch_page_id`, `b
 
 ## References
 
-- Google for Developers: BigQuery sample dataset for Google Analytics ecommerce (Link:https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset)
-- Google Analytics Help: BigQuery Export schema (Link:https://support.google.com/analytics/answer/7029846)
-- Google for Developers: Basic queries for Google Analytics event data export (Link:https://developers.google.com/analytics/bigquery/basic-queries)
+- Google for Developers: BigQuery sample dataset for Google Analytics ecommerce (Link: https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset)
+- Google Analytics Help: BigQuery Export schema (Link: https://support.google.com/analytics/answer/7029846)
+- Google for Developers: Basic queries for Google Analytics event data export (Link: https://developers.google.com/analytics/bigquery/basic-queries)
