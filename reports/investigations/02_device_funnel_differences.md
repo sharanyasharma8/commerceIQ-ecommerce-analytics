@@ -1,6 +1,6 @@
 # Device-level shopping funnel differences
 
-**Data status:** The analysis method and report generator are implemented. Source-backed numerical results are pending execution against the materialised funnel and device marts. No fixture values are presented as historical sample findings.
+Data status: The analysis method and report generator are implemented. Source-backed numerical results are pending execution against the materialised funnel and device marts. No fixture values are presented as historical sample findings.
 
 ## Business question
 
