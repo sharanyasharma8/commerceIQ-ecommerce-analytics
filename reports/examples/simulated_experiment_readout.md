@@ -1,15 +1,15 @@
 # Simulated experiment readout - recommendation placement
 
-**Status: SIMULATED ONLY.** The 20,000 user-level observations in this report were generated with seed 42. They are not GA4 events, actual customer behaviour or historical business performance.
+Status: SIMULATED ONLY. The 20,000 user-level observations in this report were generated with seed 42. They are not GA4 events, actual customer behaviour or historical business performance.
 
 ## Design
 
 - Randomisation unit: one assignment per user_id.
-- Control cart-conversion baseline: **10.0%**.
-- Configured treatment target: **11.5%** (absolute minimum detectable effect: **1.50 percentage points**).
-- Allocation: **50% / 50%** expected.
-- Primary test: two-sided two-proportion z-test, alpha **5%**.
-- Target power: **80%**.
+- Control cart-conversion baseline: 10.0%.
+- Configured treatment target: 11.5% (absolute minimum detectable effect: 1.50 percentage points).
+- Allocation: 50% / 50% expected.
+- Primary test: two-sided two-proportion z-test, alpha 5%.
+- Target power: 80%.
 
 ## Assignment and power
 
@@ -33,15 +33,15 @@ No evidence of sample-ratio mismatch was detected at the 5% threshold.
 |---|---:|---:|
 | Add-to-cart conversion | 10.052% | 11.389% |
 
-**Absolute effect:** +1.337 percentage points  
-**Relative effect:** +13.30%  
-**95% Newcombe confidence interval:** +0.480 to +2.195 percentage points  
-**Two-sided p-value:** 0.00225  
-**Cohen's h:** 0.0432
+Absolute effect: +1.337 percentage points  
+Relative effect: +13.30%  
+95% Newcombe confidence interval: +0.480 to +2.195 percentage points  
+Two-sided p-value: 0.00225  
+Cohen's h: 0.0432
 
-**Statistical interpretation:** The uplift is statistically significant at alpha 5%; the confidence interval excludes zero.
+Statistical interpretation: The uplift is statistically significant at alpha 5%; the confidence interval excludes zero.
 
-**Practical interpretation:** The observed +1.337 percentage-point effect is smaller than the preconfigured +1.50 percentage-point practical threshold. The experiment therefore shows statistical evidence of a positive effect, but does **not** meet the configured practical-effect threshold.
+Practical interpretation: The observed +1.337 percentage-point effect is smaller than the preconfigured +1.50 percentage-point practical threshold. The experiment therefore shows statistical evidence of a positive effect, but does not meet the configured practical-effect threshold.
 
 ## Guardrails
 
