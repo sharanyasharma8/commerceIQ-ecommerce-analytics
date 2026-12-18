@@ -2,7 +2,7 @@
 
 ## Scope
 
-**Hypothesis:** A revised product recommendation placement increases the probability that an assigned user adds at least one product to the cart.
+Hypothesis: A revised product recommendation placement increases the probability that an assigned user adds at least one product to the cart.
 
 This is a synthetic experiment exercise. It is not connected to GA4 data, historical commercial performance, or the business reporting pipeline. The generated observations are never loaded by the curated SQL analytics functions.
 

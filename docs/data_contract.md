@@ -1,28 +1,28 @@
 # Analytical data contract
 
-**Status:** Frozen v1.0 consumer contract for the six original analytical marts  
-**Contract version:** 1.0  
-**Warehouse dialect:** BigQuery Standard SQL  
-**Target datasets:** commerceiq_staging, commerceiq_intermediate, and commerceiq_marts in the consumer's GCP project.
+Status: Frozen v1.0 consumer contract for the six original analytical marts  
+Contract version: 1.0  
+Warehouse dialect: BigQuery Standard SQL  
+Target datasets: commerceiq_staging, commerceiq_intermediate, and commerceiq_marts in the consumer's GCP project.
 
 Downstream consumers of the original model should read these six mart tables rather than parse the nested GA4 source export. The exact column names, BigQuery data types, grains, and definitions below remain the frozen v1.0 interface. The additive v1.1 funnel-segmentation extension is documented separately below. Do not rename, repurpose, or silently change a field. Date columns preserve GA4's source event_date calendar (the Analytics property's registered timezone), not UTC. Timestamp columns are UTC timestamps converted from GA4's integer microsecond timestamp. Currency-suffixed fields are USD unless marked local. Null dimension values remain NULL.
 
 ## Global identity, grain, and financial rules
 
-- **Event:** one row in the source events_YYYYMMDD export. event_id is a deterministic analytical surrogate generated from a row fingerprint and duplicate occurrence ordinal; it is not a GA4 event identifier.
-- **Event-item:** one position in an event's repeated items array. The key is (event_id, item_offset).
-- **Session:** one pair (user_pseudo_id, ga_session_id). Both components are mandatory; no session is invented when either is missing. The JSON session_key is a convenience representation; the pair columns remain the authoritative key.
-- **User:** distinct non-empty user_pseudo_id for activity metrics.
-- **Customer:** non-empty user_id where available, otherwise non-empty user_pseudo_id. customer_id is prefixed with user_id: or user_pseudo_id: and customer_key_type is retained. This fallback is not cross-device identity stitching. A person may have separate anonymous and authenticated keys.
-- **Transaction:** one non-empty ecommerce.transaction_id observed on a purchase event. Multiple purchase events with the same ID are diagnosed; the earliest received event is selected as the canonical financial record. Duplicate transaction identifiers remain a data-quality warning because they may represent reused IDs, not duplicate delivery.
-- **Revenue:** gross purchase revenue is the canonical transaction-level ecommerce.purchase_revenue_in_usd. Item revenue is items.item_revenue_in_usd and is used only for product performance. Never sum event-level revenue after joining or unnesting items.
-- **Refunds:** refund-value fields are retained in staging and validated, but refunds are not deducted from gross purchase revenue and are not represented as a net-revenue mart KPI. Do not label gross purchase revenue as net revenue.
-- **Rates:** count ratios are NUMERIC and calculated with SAFE_DIVIDE; undefined denominators produce NULL, not zero.
-- **Missing values:** missing source identifiers or financial values remain NULL and are excluded only from the corresponding identified-grain metric. They are never synthesized as users, sessions, products, transactions, or zero revenue.
+- Event: one row in the source events_YYYYMMDD export. event_id is a deterministic analytical surrogate generated from a row fingerprint and duplicate occurrence ordinal; it is not a GA4 event identifier.
+- Event-item: one position in an event's repeated items array. The key is (event_id, item_offset).
+- Session: one pair (user_pseudo_id, ga_session_id). Both components are mandatory; no session is invented when either is missing. The JSON session_key is a convenience representation; the pair columns remain the authoritative key.
+- User: distinct non-empty user_pseudo_id for activity metrics.
+- Customer: non-empty user_id where available, otherwise non-empty user_pseudo_id. customer_id is prefixed with user_id: or user_pseudo_id: and customer_key_type is retained. This fallback is not cross-device identity stitching. A person may have separate anonymous and authenticated keys.
+- Transaction: one non-empty ecommerce.transaction_id observed on a purchase event. Multiple purchase events with the same ID are diagnosed; the earliest received event is selected as the canonical financial record. Duplicate transaction identifiers remain a data-quality warning because they may represent reused IDs, not duplicate delivery.
+- Revenue: gross purchase revenue is the canonical transaction-level ecommerce.purchase_revenue_in_usd. Item revenue is items.item_revenue_in_usd and is used only for product performance. Never sum event-level revenue after joining or unnesting items.
+- Refunds: refund-value fields are retained in staging and validated, but refunds are not deducted from gross purchase revenue and are not represented as a net-revenue mart KPI. Do not label gross purchase revenue as net revenue.
+- Rates: count ratios are NUMERIC and calculated with SAFE_DIVIDE; undefined denominators produce NULL, not zero.
+- Missing values: missing source identifiers or financial values remain NULL and are excluded only from the corresponding identified-grain metric. They are never synthesized as users, sessions, products, transactions, or zero revenue.
 
 ## 1. mart_daily_kpis
 
-**Grain / logical key:** one row per GA4 source event_date (DATE). Event metrics are assigned by event date. Session metrics are assigned by the session's first observed event date. Transactions and revenue are assigned by canonical purchase date; these bases intentionally differ for sessions spanning date boundaries.
+Grain / logical key: one row per GA4 source event_date (DATE). Event metrics are assigned by event date. Session metrics are assigned by the session's first observed event date. Transactions and revenue are assigned by canonical purchase date; these bases intentionally differ for sessions spanning date boundaries.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
@@ -43,11 +43,11 @@ Downstream consumers of the original model should read these six mart tables rat
 | average_order_value_usd | NUMERIC | Gross USD revenue / canonical transactions with non-null USD revenue. |
 | purchase_conversion_rate | NUMERIC | Identified purchase sessions / identified sessions, both assigned to session first-observed date. A purchase event counts even if transaction ID is missing. |
 
-**Inclusions/exclusions:** users require non-null pseudonymous ID; sessions require both session key components; transaction revenue requires non-empty transaction ID; AOV denominator excludes null-revenue transactions. A date with no matched session has zero session count and NULL conversion rate. A date with no transaction join has zero transactions/purchasers and NULL revenue/AOV.
+Inclusions/exclusions: users require non-null pseudonymous ID; sessions require both session key components; transaction revenue requires non-empty transaction ID; AOV denominator excludes null-revenue transactions. A date with no matched session has zero session count and NULL conversion rate. A date with no transaction join has zero transactions/purchasers and NULL revenue/AOV.
 
 ## 2. mart_funnel_performance
 
-**Grain / logical key:** one row per event_date, device_category, operating_system, browser. Device dimensions come from the session's deterministic first-event attribute record; NULL dimensions are retained.
+Grain / logical key: one row per event_date, device_category, operating_system, browser. Device dimensions come from the session's deterministic first-event attribute record; NULL dimensions are retained.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
@@ -65,11 +65,11 @@ Downstream consumers of the original model should read these six mart tables rat
 | checkout_to_purchase_rate | NUMERIC | Purchase session reach / checkout session reach. |
 | session_purchase_conversion_rate | NUMERIC | Purchase session reach / identified sessions. |
 
-**Inclusions/exclusions:** identified sessions only. A session may appear in multiple stage counts. These ratios are stage-reach ratios, not ordered transition probabilities or sequential drop-off rates. Timestamp order diagnostics are in the SQL test suite and do not redefine these rates.
+Inclusions/exclusions: identified sessions only. A session may appear in multiple stage counts. These ratios are stage-reach ratios, not ordered transition probabilities or sequential drop-off rates. Timestamp order diagnostics are in the SQL test suite and do not redefine these rates.
 
 ## 3. mart_product_performance
 
-**Grain / logical key:** one row per non-null trimmed product_id, across the full sample window. This is a snapshot mart, not date-sliceable.
+Grain / logical key: one row per non-null trimmed product_id, across the full sample window. This is a snapshot mart, not date-sliceable.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
@@ -85,11 +85,11 @@ Downstream consumers of the original model should read these six mart tables rat
 | product_view_users | INT64 | Distinct non-null pseudonymous users with a product item row on view_item. |
 | buyer_users | INT64 | Distinct non-null pseudonymous users with a canonical purchase item row for the product. |
 
-**Inclusions/exclusions:** items missing product ID are omitted from this mart and reported by DQ. Name/brand/category conflicts are profiled; the dimension selects the latest non-null value. Product view/buyer user counts are separately distinct within product. Their ratio is not a guaranteed probability because the sets are not proven nested; this contract does not publish a product conversion KPI or a unit-price band.
+Inclusions/exclusions: items missing product ID are omitted from this mart and reported by DQ. Name/brand/category conflicts are profiled; the dimension selects the latest non-null value. Product view/buyer user counts are separately distinct within product. Their ratio is not a guaranteed probability because the sets are not proven nested; this contract does not publish a product conversion KPI or a unit-price band.
 
 ## 4. mart_customer_cohorts
 
-**Grain / logical key:** one row per cohort_month, activity_month with at least one identified customer purchase in the activity month.
+Grain / logical key: one row per cohort_month, activity_month with at least one identified customer purchase in the activity month.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
@@ -100,11 +100,11 @@ Downstream consumers of the original model should read these six mart tables rat
 | retained_customers | INT64 | Distinct cohort customers with at least one canonical purchase in activity month. |
 | retention_rate | NUMERIC | Retained customers / cohort customers. |
 
-**Inclusions/exclusions:** purchase retention only; customer requires a key and canonical transaction. Month zero should equal 100%. The sample ends on 2021-01-31; recent cohorts are immature for later periods. A missing cohort/activity-month row means no observed purchase row for that period, not zero active users and not proof of churn.
+Inclusions/exclusions: purchase retention only; customer requires a key and canonical transaction. Month zero should equal 100%. The sample ends on 2021-01-31; recent cohorts are immature for later periods. A missing cohort/activity-month row means no observed purchase row for that period, not zero active users and not proof of churn.
 
 ## 5. mart_customer_rfm
 
-**Grain / logical key:** one row per identified customer key with at least one canonical transaction in the fixed sample window.
+Grain / logical key: one row per identified customer key with at least one canonical transaction in the fixed sample window.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
@@ -118,11 +118,11 @@ Downstream consumers of the original model should read these six mart tables rat
 | monetary_value_usd | NUMERIC | Sum of known canonical transaction USD purchase revenue; NULL if all are missing. |
 | average_order_value_usd | NUMERIC | Monetary value / customer transactions with non-null USD revenue. |
 
-**Inclusions/exclusions:** customers with no identifier are excluded. The snapshot is the sample end date, not today's date. This mart provides raw R, F, and M values only. It does not set scoring bands, percentiles, quantiles, or customer segment labels; no arbitrary scoring thresholds are implied by the contract.
+Inclusions/exclusions: customers with no identifier are excluded. The snapshot is the sample end date, not today's date. This mart provides raw R, F, and M values only. It does not set scoring bands, percentiles, quantiles, or customer segment labels; no arbitrary scoring thresholds are implied by the contract.
 
 ## 6. mart_device_performance
 
-**Grain / logical key:** one row per device_category, operating_system, browser over the full sample window. NULL dimensions are retained. This is a snapshot mart, not date-sliceable.
+Grain / logical key: one row per device_category, operating_system, browser over the full sample window. NULL dimensions are retained. This is a snapshot mart, not date-sliceable.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
@@ -138,14 +138,14 @@ Downstream consumers of the original model should read these six mart tables rat
 | average_order_value_usd | NUMERIC | Attributed gross USD revenue / attributed transactions with non-null USD revenue. |
 | purchase_conversion_rate | NUMERIC | Purchase sessions / identified sessions in the same device group. |
 
-**Inclusions/exclusions:** transaction attribution requires complete user_pseudo_id, ga_session_id. Purchases without session keys remain eligible for daily/customer measures but cannot be assigned to a device segment.
+Inclusions/exclusions: transaction attribution requires complete user_pseudo_id, ga_session_id. Purchases without session keys remain eligible for daily/customer measures but cannot be assigned to a device segment.
 
 
 ## Extension 1. mart_funnel_segment_performance (version 1.1)
 
-**Status:** Additive extension. This table is separate from the frozen six-mart v1.0 contract and does not change its 66 columns, names, types, or grains.
+Status: Additive extension. This table is separate from the frozen six-mart v1.0 contract and does not change its 66 columns, names, types, or grains.
 
-**Grain / logical key:** one row per `event_date`, `product_category`, `device_category`, `first_user_source`, and `first_user_medium`. The source is grouped by the session's first observed event date, matching `mart_funnel_performance`. NULL values in any dimension are retained.
+Grain / logical key: one row per `event_date`, `product_category`, `device_category`, `first_user_source`, and `first_user_medium`. The source is grouped by the session's first observed event date, matching `mart_funnel_performance`. NULL values in any dimension are retained.
 
 | Column | BigQuery type | Definition |
 |---|---|---|
@@ -164,7 +164,7 @@ Downstream consumers of the original model should read these six mart tables rat
 | checkout_to_purchase_rate | NUMERIC | Category-segment purchase session reach divided by checkout session reach. |
 | session_purchase_conversion_rate | NUMERIC | Category-segment purchase session reach divided by the number of session-category pairs. |
 
-**Attribution and counting rules:**
+Attribution and counting rules:
 
 - Category is the primary `items.item_category` only. The model does not silently substitute category levels 2 through 5 or infer missing categories from product names.
 - The bridge model first deduplicates each event to one event/session/category combination, then builds one row per identified session and category. Repeated item rows in the same category do not multiply sessions.
