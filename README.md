@@ -97,7 +97,7 @@ The model keeps distinct counting units separate:
 - RFM values describe the observed sample window and are not lifetime value.
 - Undefined rates remain NULL rather than being replaced with zero.
 
-The exact names, types, grains and semantics of the six original marts are defined in the v1.0 data contract (Link: docs/data_contract.md). The additional funnel-segmentation mart is documented as a separate v1.1 extension and does not change the original 66 columns.
+The exact names, types, grains and semantics of the six original marts are defined in the v1.0 data contract (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/docs/data_contract.md). The additional funnel-segmentation mart is documented as a separate v1.1 extension and does not change the original 66 columns.
 
 ## Repository structure
 
@@ -125,25 +125,25 @@ The exact names, types, grains and semantics of the six original marts are defin
 
 ### 1. Profile the source
 
-Run `sql/97_profile_all.sql` (Link: sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records. Review query estimates before execution and preserve all five result sets. This step reads the public source and does not build or modify the curated tables.
+Run `sql/97_profile_all.sql` (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records. Review query estimates before execution and preserve all five result sets. This step reads the public source and does not build or modify the curated tables.
 
 ### 2. Build the BigQuery tables
 
 The single-run build script is configured for project `commerceiq-ecommerce-analytics`. It creates the staging, intermediate and mart datasets in the US location and builds all 15 models in dependency order. To add the funnel-segmentation extension to the existing warehouse without rebuilding the original 13 tables, use `sql/99_build_funnel_segment_performance.sql`.
 
-Open `sql/99_build_all.sql` (Link: sql/99_build_all.sql) in BigQuery Studio, select the entire script and run it with GoogleSQL. To use another project, replace the configured project ID in the script before execution.
+Open `sql/99_build_all.sql` (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/sql/99_build_all.sql) in BigQuery Studio, select the entire script and run it with GoogleSQL. To use another project, replace the configured project ID in the script before execution.
 
 The original warehouse build was reported successful in BigQuery Sandbox on 6 December 2026 with three dataset declarations and 13 table builds. The additive session-category bridge and funnel-segment mart require the focused build script and have not been runtime-verified in this record.
 
 ### 3. Validate the warehouse
 
-Run `sql/98_validate_all.sql` (Link: sql/98_validate_all.sql) after the initial build or after an intentional model change. It contains the event/item regression fixture and all 25 data-quality checks. For an existing warehouse, run this validation batch without rebuilding the tables.
+Run `sql/98_validate_all.sql` (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/sql/98_validate_all.sql) after the initial build or after an intentional model change. It contains the event/item regression fixture and all 25 data-quality checks. For an existing warehouse, run this validation batch without rebuilding the tables.
 
-Review every result set. A green SQL execution status confirms that a statement ran; it does not mean every returned data-quality status is PASS. Record actual job IDs, counts, reconciliation values and PASS, FAIL, WARN or REVIEW outcomes in the data-quality report (Link: docs/data_quality_report.md).
+Review every result set. A green SQL execution status confirms that a statement ran; it does not mean every returned data-quality status is PASS. Record actual job IDs, counts, reconciliation values and PASS, FAIL, WARN or REVIEW outcomes in the data-quality report (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/docs/data_quality_report.md).
 
 ### 4. Run Python analytics
 
-For the complete Windows PowerShell route, including direct BigQuery access and CSV/Parquet exports, see the source data execution guide (Link: docs/source_data_execution.md).
+For the complete Windows PowerShell route, including direct BigQuery access and CSV/Parquet exports, see the source data execution guide (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/docs/source_data_execution.md).
 
 Install the package and development tools:
 
@@ -195,7 +195,7 @@ After the v1.1 segment mart has been built with `sql/99_build_funnel_segment_per
 | `pDataProjectId` | `commerceiq-ecommerce-analytics` |
 | `pMartsDataset` | `commerceiq_marts` |
 
-Authenticate through the native Google BigQuery connector, refresh all seven tables, and review the four pages. See the Power BI refresh guide (Link: powerbi/data_source_and_refresh.md) for the full procedure.
+Authenticate through the native Google BigQuery connector, refresh all seven tables, and review the four pages. See the Power BI refresh guide (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/powerbi/data_source_and_refresh.md) for the full procedure.
 
 ## Verification status
 
