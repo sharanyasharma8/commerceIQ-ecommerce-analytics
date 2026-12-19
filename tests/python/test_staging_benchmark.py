@@ -94,7 +94,7 @@ def run_fake(client, output_dir, maximum_bytes_billed=5000):
 
 
 def test_benchmark_runs_parity_gate_then_identical_uncached_filtered_reads(tmp_path):
-    client = FakeBigQuery()
+    client = FakeBigQueryClient()
     report = run_fake(client, tmp_path)
 
     assert report["parity_passed"] is True
@@ -130,7 +130,7 @@ def test_benchmark_runs_parity_gate_then_identical_uncached_filtered_reads(tmp_p
 
 
 def test_benchmark_stops_filtered_reads_when_parity_fails(tmp_path):
-    client = FakeBigQuery(
+    client = FakeBigQueryClient(
         parity={
             "baseline_row_count": 10,
             "optimized_row_count": 9,
@@ -157,7 +157,7 @@ def test_benchmark_stops_filtered_reads_when_parity_fails(tmp_path):
 
 
 def test_benchmark_cost_preflight_stops_before_build_when_estimate_exceeds_cap(tmp_path):
-    client = FakeBigQuery(estimate=20_000)
+    client = FakeBigQueryClient(estimate=20_000)
     with pytest.raises(RuntimeError, match="exceeds the configured maximum"):
         run_fake(client, tmp_path, maximum_bytes_billed=10_000)
 
@@ -183,7 +183,7 @@ def test_benchmark_cost_preflight_stops_before_build_when_estimate_exceeds_cap(t
     ],
 )
 def test_benchmark_rejects_invalid_read_windows(tmp_path, start, end):
-    client = FakeBigQuery()
+    client = FakeBigQueryClient()
     with pytest.raises(ValueError):
         run_staging_benchmark(
             client=client,
@@ -200,7 +200,7 @@ def test_benchmark_rejects_invalid_read_windows(tmp_path, start, end):
 
 
 def test_gcs_source_mode_requires_the_view_to_reference_the_verified_external_table(tmp_path):
-    client = FakeBigQuery()
+    client = FakeBigQueryClient()
     report = run_staging_benchmark(
         client=client,
         project="commerceiq-ecommerce-analytics",
