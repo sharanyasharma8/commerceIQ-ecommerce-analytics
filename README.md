@@ -1,4 +1,4 @@
-# CommerceIQ Ecommerce Analytics
+# Ecommerce Analytics Learning Project
 
 CommerceIQ is a hands-on learning project built around ecommerce event data. It covers data modelling, SQL, cloud storage, query tuning, Python analysis and dashboard design.
 
