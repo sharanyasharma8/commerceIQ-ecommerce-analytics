@@ -17,7 +17,7 @@ the measured values have been captured.
 - Use the same project, US dataset location, date range and access identity.
 - Review BigQuery dry-run/bytes estimates before running the source scans.
 - The baseline writes a second full copy of the staging data. Check remaining
-  BigQuery Sandbox storage before running it; remove the baseline table after
+  BigQuery Sandbox storage before running it. Remove the baseline table after
   preserving the measurements and parity result if space is constrained.
 
 ## Automated run (recommended)
@@ -92,10 +92,10 @@ Compare:
 - Build: total bytes processed/billed, slot milliseconds and elapsed time.
 - Filtered read: bytes processed/billed and elapsed time.
 - Correctness: the four parity counters.
-- Cache status: compare uncached runs; do not attribute cached-query results to
+- Cache status: compare uncached runs. Do not attribute cached-query results to
   a layout improvement.
 
-Partitioning and clustering are expected to help eligible downstream filters;
+Partitioning and clustering are expected to help eligible downstream filters.
 they do not guarantee a faster full-table build. Fingerprint grouping and
 consolidated event-parameter extraction are intended to improve the build
 transformation, but the result must be established by the recorded jobs.
