@@ -20,12 +20,10 @@ count, export job ID and verification job ID.
 - A Cloud Storage bucket in the same location as the BigQuery datasets (the
   default CommerceIQ location is US).
 - Application Default Credentials configured for the account running the CLI.
-- Permission to query the public GA4 source and create BigQuery datasets,
-  external tables, views and query jobs.
-- Permission to inspect the target bucket. BigQuery's export service also
-  needs permission to create objects in the bucket; configure the appropriate
-  BigQuery service agent or delegated access rather than putting credentials
-  in the repository.
+- BigQuery permissions for the identity running the workflow: create query jobs, create/update the raw dataset's external table and view, and export the public source table.
+- Cloud Storage permissions for the identity submitting the export: `storage.objects.create` and `storage.objects.delete` on the bucket. The CLI also needs `storage.buckets.get`, `storage.objects.list` and `storage.objects.create` to inspect the bucket, verify Parquet objects and upload the manifest.
+- Cloud Storage read permissions for identities that query the external table: `storage.buckets.get`, `storage.objects.get` and `storage.objects.list` (the last permission is required because the external table uses a wildcard URI). Also grant the query identity permission to read the BigQuery external table and create query jobs.
+- Prefer narrowly scoped custom IAM roles where appropriate. Google predefined roles that include these permissions include BigQuery Job User, BigQuery Data Editor, Storage Object Admin for export, and Storage Object Viewer for external-table reads. Do not grant project-wide Owner or Editor solely for this workflow.
 - Install the cloud extra: `python -m pip install -e ".[cloud]"`.
 
 ## Run the landing workflow
@@ -91,6 +89,14 @@ the configured source view.
   before running it.
 - The GCS bucket and BigQuery dataset must be colocated. The CLI checks the
   location labels before starting the export.
+- Google recommends disabling Bucket Lock and Soft Delete retention policies
+  while running overwrite-based exports. Retention policies can prevent BigQuery
+  from rewriting objects and can cause failed exports or additional storage
+  charges. Re-enable the policies after the export if your bucket requires them.
+- The identity querying the external table must have access to both the
+  BigQuery table and the underlying Cloud Storage objects. An external table
+  is not a permission boundary around the bucket; use a BigLake table with
+  delegated access when table-only access is a requirement.
 - Keep the raw snapshot out of Git. The repository contains only code and
   instructions; it does not contain source records, service-account keys or
   exported Parquet.
