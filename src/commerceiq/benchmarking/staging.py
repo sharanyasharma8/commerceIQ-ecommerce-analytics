@@ -220,7 +220,7 @@ def run_staging_benchmark(
 
     root = Path(sql_root)
     baseline_sql = _read_sql(root, "96_performance/00_baseline_stg_events.sql", project)
-    optimized_sql = _read_sql(root, "10_staging/stg_events.sql", project)
+    optimized_sql = _read_sql(root, "96_performance/03_optimized_stg_events_candidate.sql", project)
     # Benchmark against a sibling table; never replace the canonical staging table.
     optimized_sql = _benchmark_staging_sql(optimized_sql, project)
     parity_sql = _read_sql(root, "96_performance/02_staging_parity.sql", project)
