@@ -35,7 +35,7 @@ python scripts/run_staging_benchmark.py \
   --output-dir artifacts/bigquery-runtime
 ~~~
 
-The runner dry-runs both builds first, disables query caching for all submitted jobs, creates the original and optimized staging tables, then runs the full-row parity query. Filtered-read comparisons execute only when row counts match and both anti-join and mismatch counts are zero.
+The runner dry-runs both builds first, disables query caching for all submitted jobs, creates two temporary sibling tables (`stg_events_baseline` and `stg_events_optimized_benchmark`) inside the existing staging dataset, then runs the full-row parity query. It does not replace the canonical `stg_events` table. Filtered-read comparisons execute only when row counts match and both anti-join and mismatch counts are zero.
 
 The runner writes a machine-readable JSON report and a Markdown summary containing the run parameters, preflight estimates, BigQuery job IDs, and measured job metrics.
 
@@ -45,7 +45,7 @@ The comparison is also available as three SQL files:
 
 1. sql/96_performance/00_baseline_stg_events.sql creates a copy of the original transformation.
 2. sql/10_staging/stg_events.sql builds the optimized table.
-3. sql/96_performance/02_staging_parity.sql compares every column by deterministic event ID, including nested source items.
+3. sql/96_performance/02_staging_parity.sql compares every column by deterministic event ID, including nested source items. The optimized copy is named `stg_events_optimized_benchmark`.
 
 After both builds, sql/96_performance/01_staging_job_metrics.sql reads BigQuery job metadata for bytes processed and billed, slot milliseconds, elapsed time, and cache status.
 
@@ -57,4 +57,4 @@ Accept the optimization only if baseline and optimized row counts match, optimiz
 
 Do not publish a speedup or cost reduction until measured values are available. A passing source validator, dry-run estimate, or local unit test is not runtime evidence.
 
-The baseline table is a temporary experiment artifact, not a new mart. Remove it after retaining the benchmark report if storage is constrained.
+The baseline and optimized benchmark tables are temporary experiment artifacts in the existing dataset, not new marts. Remove both after retaining the benchmark report if storage is constrained.
