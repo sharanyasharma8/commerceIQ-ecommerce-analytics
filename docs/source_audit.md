@@ -4,14 +4,14 @@
 
 | Property | Value |
 |---|---|
-| Google Cloud project | `bigquery-public-data` |
+| Cloud project | `bigquery-public-data` |
 | Dataset | `ga4_obfuscated_sample_ecommerce` |
 | Table family | `events_YYYYMMDD` |
 | Observation window | 1 November 2020 to 31 January 2021 |
 | Source grain | One exported GA4 event row |
 | Nested collections | `event_params`, `items`, `user_properties` and other repeated records |
 
-The dataset is a public, obfuscated sample of Google Merchandise Store GA4 export data. The publisher notes that placeholder values, NULLs, empty strings and limited internal consistency may occur. The sample is suitable for demonstrating analytical engineering and reporting methods, but it is not a production benchmark.
+The dataset is a public, obfuscated sample of sample ecommerce site event data. The publisher notes that placeholder values, NULLs, empty strings and limited internal consistency may occur. The sample is suitable for demonstrating analytical engineering and reporting methods, but it is not a production benchmark.
 
 ## Schema evidence
 
