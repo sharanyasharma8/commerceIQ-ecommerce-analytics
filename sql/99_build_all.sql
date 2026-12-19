@@ -1,11 +1,9 @@
--- CommerceIQ one-run BigQuery build
--- Project: commerceiq-ecommerce-analytics
--- Source: bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*
--- Source window: 2020-11-01 through 2021-01-31
--- Usage: Run this complete script in BigQuery Studio using GoogleSQL.
--- This creates/replaces the staging and intermediate tables, six frozen v1.0 marts, and the additive v1.1 funnel-segment mart.
--- It is safe to rerun. Sandbox storage/processing limits still apply.
--- The source modular SQL files remain the maintainable model definitions.
+-- Build all warehouse models in dependency order.
+-- Source window: 2020-11-01 through 2021-01-31.
+-- Run the full script using GoogleSQL.
+-- Creates 15 tables across staging, intermediate and marts.
+-- Dataset and storage limits still apply.
+-- The modular SQL files are the source definitions.
 
 CREATE SCHEMA IF NOT EXISTS `commerceiq-ecommerce-analytics.commerceiq_raw`
 OPTIONS(location = 'US');
@@ -16,8 +14,7 @@ OPTIONS(location = 'US');
 CREATE SCHEMA IF NOT EXISTS `commerceiq-ecommerce-analytics.commerceiq_marts`
 OPTIONS(location = 'US');
 
--- Default raw-source view. A GCS landing run replaces this view with the
--- Parquet-backed external table while preserving the downstream model contract.
+-- The source view can point to the public source or a Parquet snapshot.
 CREATE VIEW IF NOT EXISTS `commerceiq-ecommerce-analytics.commerceiq_raw.ga4_events_source` AS
 SELECT
   _TABLE_SUFFIX AS source_table_suffix,
@@ -27,11 +24,10 @@ FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS source_r
 
 -- -----------------------------------------------------------------------------
 -- sql/10_staging/stg_events.sql
--- Grain: one row per source GA4 event row, including exact duplicates.
--- event_id is a deterministic analytical surrogate, not a GA4 source primary key.
--- The source view defaults to the public wildcard table and can be switched to the
--- GCS-backed Parquet external table by scripts/land_ga4_source_to_gcs.py.
--- Partitioning supports event-date pruning; clustering supports common event/session filters.
+-- One row per source event, including exact duplicates.
+-- event_id is an analytical key, not a source ID.
+-- The source view supports public tables and optional Parquet storage.
+-- Partition and cluster columns support common event and session filters.
 CREATE OR REPLACE TABLE `commerceiq-ecommerce-analytics.commerceiq_staging.stg_events`
 PARTITION BY event_date
 CLUSTER BY event_name, user_pseudo_id, ga_session_id
@@ -67,7 +63,7 @@ deduplicated AS (
   GROUP BY source_table_suffix, event_fingerprint
 ),
 expanded AS (
-  -- Recreate one row per source duplicate with stable ordinals after grouping.
+  -- Keep one output row for each source duplicate.
   SELECT
     source_table_suffix,
     event_fingerprint,
@@ -77,7 +73,7 @@ expanded AS (
   CROSS JOIN UNNEST(GENERATE_ARRAY(1, duplicate_count)) AS duplicate_ordinal
 ),
 parameterized AS (
-  -- Extract all required GA4 event parameters in one correlated array aggregation.
+  -- Read required parameters in one array pass.
   SELECT
     source_table_suffix,
     event_fingerprint,
