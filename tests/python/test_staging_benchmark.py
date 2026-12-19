@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from commerceiq.benchmarking.staging import (
+    _benchmark_staging_sql,
     _parity_passed,
     _parity_values,
     _read_sql,
@@ -80,3 +81,18 @@ def test_parity_values_normalize_null_counters_to_zero() -> None:
         "baseline_only_rows": 0,
         "mismatched_rows": 0,
     }
+
+
+def test_benchmark_redirects_create_table_to_sibling_not_canonical() -> None:
+    original = (
+        "CREATE OR REPLACE TABLE "
+        "`commerceiq-project.commerceiq_staging.stg_events` AS SELECT 1"
+    )
+    redirected = _benchmark_staging_sql(original, "commerceiq-project")
+    assert "`commerceiq-project.commerceiq_staging.stg_events_optimized_benchmark`" in redirected
+    assert "`commerceiq-project.commerceiq_staging.stg_events`" not in redirected
+
+
+def test_benchmark_target_redirect_fails_closed_for_unexpected_sql() -> None:
+    with pytest.raises(ValueError, match="expected canonical target"):
+        _benchmark_staging_sql("SELECT 1", "commerceiq-project")
