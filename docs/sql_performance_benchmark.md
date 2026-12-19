@@ -31,7 +31,7 @@ against each table only when parity passes. It writes
 `staging_benchmark.json` and `staging_benchmark.md` with actual BigQuery job
 IDs and job metrics.
 
-For keyless CI execution, follow [the one-time GCP runtime acceptance setup](gcp_runtime_acceptance.md)
+For keyless CI execution, follow [the one-time cloud runtime setup](cloud_runtime_acceptance.md)
 and dispatch the workflow. Choose `public` to reset the source view to the
 public GA4 sample, or `gcs_snapshot` to first create and verify a new GCS
 snapshot. The workflow stores the optional manifest and benchmark reports in a
