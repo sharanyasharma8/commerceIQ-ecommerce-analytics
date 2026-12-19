@@ -212,12 +212,18 @@ def run_staging_benchmark(
     root = Path(sql_root)
     baseline_sql = _read_sql(root, "96_performance/00_baseline_stg_events.sql", project)
     optimized_sql = _read_sql(root, "10_staging/stg_events.sql", project)
+    canonical_target = f"`{project}.commerceiq_staging.stg_events`"
+    benchmark_target = f"`{project}.commerceiq_staging.stg_events_optimized_benchmark`"
+    if canonical_target not in optimized_sql:
+        raise ValueError("Optimized staging SQL does not contain the expected canonical target.")
+    # Benchmark against a sibling table; never replace the canonical staging table.
+    optimized_sql = optimized_sql.replace(canonical_target, benchmark_target, 1)
     parity_sql = _read_sql(root, "96_performance/02_staging_parity.sql", project)
     baseline_read = _filtered_read_sql(
         project, "stg_events_baseline", start.isoformat(), end.isoformat()
     )
     optimized_read = _filtered_read_sql(
-        project, "stg_events", start.isoformat(), end.isoformat()
+        project, "stg_events_optimized_benchmark", start.isoformat(), end.isoformat()
     )
 
     output = Path(output_dir)
