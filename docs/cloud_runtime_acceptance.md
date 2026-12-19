@@ -2,7 +2,7 @@
 
 ## What the workflow does
 
-The manual runtime workflow runs the cloud storage export and the SQL benchmark. It uses short lived identity tokens. It does not store service account keys in the repository.
+The manual runtime workflow runs the cloud storage export and the SQL benchmark. A federated identity pool links the repository to a limited service account. It uses short lived identity tokens and does not store service account keys in the repository.
 
 Choose one source mode.
 
