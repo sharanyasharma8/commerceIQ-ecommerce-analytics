@@ -1,5 +1,7 @@
 # Power BI validation and reconciliation
 
+For the metric-to-source definitions, mart grains, SQL checks, and evidence status, see [the metric reconciliation matrix](../../docs/metric_reconciliation_matrix.md). This is a documentation cross-reference; it does not represent a completed BigQuery or Desktop refresh.
+
 ## Static source validation
 
 Run from the repository root:
