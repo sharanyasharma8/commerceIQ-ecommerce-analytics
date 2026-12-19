@@ -1,6 +1,16 @@
 # Data quality report
 
-## Runtime acceptance status: 7 December 2026
+## Runtime acceptance status: 19 December 2026
+
+
+### Engineering changes recorded on 19 December 2026
+
+The implementation branch now adds an optional versioned Cloud Storage landing route and a repeatable BigQuery staging-performance comparison. Each GCS run exports to a unique UTC snapshot folder, verifies the snapshot through a temporary external table, then updates the stable external table and raw-source view. Failed verification removes the temporary external-table metadata and does not switch the source view. The public BigQuery source remains the default when GCS landing is not run.
+
+The optimised staging model is date-partitioned and clustered, groups exact duplicate source rows by compact SHA-256 fingerprints while preserving multiplicity, and consolidates nested event-parameter extraction. The baseline, all-column parity query and BigQuery job-statistics query are committed. No measured runtime improvement is claimed until the BigQuery jobs have run and parity has passed.
+
+The repository's latest previously completed validation before the versioned-snapshot hardening reported 73 Python tests on Python 3.10, 3.11 and 3.12, plus 205 static SQL source checks. The versioned-snapshot hardening added further Python tests; use the current [PR #12 checks](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/12) for the latest result. CI checks validate source and test behavior, not live GCP execution.
+
 
 ### Release decision
 
