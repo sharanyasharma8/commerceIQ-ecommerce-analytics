@@ -75,6 +75,10 @@ jobs:
             echo "::error::maximum_bytes_billed must be a positive integer."
             exit 1
           fi
+          if (( ${#MAXIMUM_BYTES_BILLED} > 13 )); then
+            echo "::error::maximum_bytes_billed cannot exceed 1 TB."
+            exit 1
+          fi
           if (( MAXIMUM_BYTES_BILLED > 1000000000000 )); then
             echo "::error::The per-query bytes-billed cap cannot exceed 1 TB."
             exit 1
