@@ -274,16 +274,24 @@ def test_landing_workflow_fails_closed_when_external_table_is_empty(monkeypatch)
     bucket = FakeBucket()
     gcs = FakeStorage(bucket)
 
+    snapshot_id = "20261219T091600000000Z"
     with pytest.raises(RuntimeError, match="empty"):
         land_ga4_source_to_gcs(
             project="commerceiq-ecommerce-analytics",
             bucket="commerceiq-raw-data",
+            snapshot_id=snapshot_id,
             bigquery_client=bq,
             storage_client=gcs,
         )
 
     assert len(bq.created_tables) == 1
-    assert not bq.deleted_tables
+    assert bq.deleted_tables == [
+        (
+            "commerceiq-ecommerce-analytics.commerceiq_raw."
+            f"ga4_events_validation_{snapshot_id}",
+            True,
+        )
+    ]
     assert not bucket.uploads
 
 
