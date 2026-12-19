@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       project_id:
-        description: Google Cloud project that owns the CommerceIQ datasets
+        description: Cloud project that owns the project datasets
         required: true
         default: commerceiq-ecommerce-analytics
         type: string
@@ -64,7 +64,7 @@ jobs:
             exit 1
           fi
           if [[ -z "$WIF_PROVIDER" || -z "$SERVICE_ACCOUNT" ]]; then
-            echo "::error::Configure CLOUD_IDENTITY_PROVIDER and CLOUD_SERVICE_ACCOUNT variables in the cloud-runtime GitHub Environment."
+            echo "::error::Configure CLOUD_IDENTITY_PROVIDER and CLOUD_SERVICE_ACCOUNT variables in the cloud-runtime repository environment."
             exit 1
           fi
           if [[ "$SOURCE_MODE" == "gcs_snapshot" && -z "$BUCKET" ]]; then
@@ -82,11 +82,11 @@ jobs:
           mkdir -p artifacts/bigquery-runtime
 
       - name: Check out the project
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Authenticate using Workload Identity Federation
         id: auth
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@v3.1.0
         with:
           project_id: ${{ inputs.project_id }}
           workload_identity_provider: ${{ vars.CLOUD_IDENTITY_PROVIDER }}
@@ -94,12 +94,12 @@ jobs:
           create_credentials_file: true
 
       - name: Set up gcloud
-        uses: google-github-actions/setup-gcloud@v3
+        uses: google-github-actions/setup-gcloud@v3.0.1
         with:
           project_id: ${{ inputs.project_id }}
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -144,7 +144,7 @@ jobs:
 
       - name: Upload runtime acceptance evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: commerceiq-bigquery-runtime-${{ github.run_id }}
           path: artifacts/bigquery-runtime/
