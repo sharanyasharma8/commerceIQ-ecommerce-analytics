@@ -115,8 +115,8 @@ class FakeBigQuery:
         self.created_datasets.append((dataset, exists_ok))
         return dataset
 
-    def query(self, sql, location):
-        self.queries.append((sql, location))
+    def query(self, sql, location, job_config=None):
+        self.queries.append((sql, location, job_config))
         if sql.startswith("EXPORT DATA"):
             return FakeJob("export-job-123")
         return FakeJob(
@@ -208,7 +208,12 @@ def install_cloud_stubs(monkeypatch):
 
     bigquery.Dataset = Dataset
     bigquery.ExternalConfig = ExternalConfig
+    class QueryJobConfig:
+        def __init__(self, **kwargs):
+            self.__dict__.update(kwargs)
+
     bigquery.Table = Table
+    bigquery.QueryJobConfig = QueryJobConfig
     cloud.bigquery = bigquery
     cloud.storage = storage
     google.api_core = api_core
@@ -311,3 +316,31 @@ def test_landing_workflow_rejects_bucket_location_mismatch(monkeypatch):
         )
 
     assert not bq.queries
+
+
+def test_landing_workflow_applies_a_bigquery_bytes_billed_cap(monkeypatch):
+    install_cloud_stubs(monkeypatch)
+    bq = FakeBigQuery()
+    bucket = FakeBucket()
+    gcs = FakeStorage(bucket)
+
+    land_ga4_source_to_gcs(
+        project="commerceiq-ecommerce-analytics",
+        bucket="commerceiq-raw-data",
+        snapshot_id="20261219T091700000000Z",
+        maximum_bytes_billed=50_000_000_000,
+        bigquery_client=bq,
+        storage_client=gcs,
+    )
+
+    assert bq.queries[0][2].maximum_bytes_billed == 50_000_000_000
+    assert bq.queries[1][2].maximum_bytes_billed == 50_000_000_000
+
+
+def test_landing_workflow_rejects_non_positive_bytes_billed_cap():
+    with pytest.raises(ValueError, match="positive integer"):
+        land_ga4_source_to_gcs(
+            project="commerceiq-ecommerce-analytics",
+            bucket="commerceiq-raw-data",
+            maximum_bytes_billed=0,
+        )
