@@ -51,7 +51,7 @@ The command:
 3. Writes Snappy-compressed Parquet objects under
    `gs://bucket/prefix/ga4/events_YYYYMMDD_YYYYMMDD/`.
 4. Creates or updates `commerceiq_raw.ga4_events_gcs` as a Parquet external
-   table with schema autodetection.
+   table using the schema embedded in the Parquet files.
 5. Verifies row count and source suffix range, and confirms that Parquet
    objects exist.
 6. Repoints `commerceiq_raw.ga4_events_source` to the external table.
