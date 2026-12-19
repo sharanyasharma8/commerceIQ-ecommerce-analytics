@@ -76,21 +76,37 @@ For the GCS-backed raw landing and the repeatable BigQuery staging performance c
 ```text
 Public GA4 events_*
        |
-       v
-Event and event-item staging
-       |
-       v
+       +--------------------------+
+       |                          |
+       v                          v
+BigQuery raw-source view    Optional Cloud Storage
+(default source)            Snappy Parquet snapshot
+       |                          |
+       |                    BigQuery external table
+       |                          |
+       +-----------+--------------+
+                   |
+                   v
+        Configurable raw-source view
+                   |
+                   v
+      Partitioned and clustered staging
+                   |
+                   v
 Sessions, transactions, transaction items,
 customer purchases and product dimension
-       |
-       v
+                   |
+                   v
 Six frozen v1.0 BigQuery marts plus one additive v1.1 funnel-segmentation mart
-       |
-       +----------------------+----------------------+
-       |                      |                      |
-       v                      v                      v
-Python investigations   Weekly reporting      Power BI report
-and experiment methods  and reconciliations    and semantic model
+                   |
+       +-----------+--------------------+
+       |                                |
+       v                                v
+Python investigations             Power BI report
+and experiment methods            and semantic model
+
+Baseline staging + parity checks + BigQuery job metrics
+validate the query-optimisation work.
 ```
 
 ## Metric and data-quality safeguards
