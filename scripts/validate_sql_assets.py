@@ -442,7 +442,7 @@ def validate_source_and_performance_layer() -> None:
         and "google-github-actions/auth@v3" in runtime_workflow
         and "id-token: write" in runtime_workflow
         and "maximum-bytes-billed" in runtime_workflow
-        and "actions/upload-artifact@v4" in runtime_workflow,
+        and "actions/upload-artifact@v7" in runtime_workflow,
         "Manual runtime workflow must use keyless OIDC auth, a bytes cap and upload evidence.",
     )
     check(
@@ -453,7 +453,7 @@ def validate_source_and_performance_layer() -> None:
         "Runtime workflow must check out the project before authentication and use its configured project.",
     )
     check(
-        "Workload Identity Federation" in runtime_guide
+        "federated identity" in runtime_guide
         and "CLOUD_IDENTITY_PROVIDER" in runtime_guide
         and "CLOUD_SERVICE_ACCOUNT" in runtime_guide
         and "attribute.repository_id" in runtime_guide
