@@ -143,6 +143,15 @@ def _parity_values(rows: list[Any]) -> dict[str, int]:
     return values
 
 
+def _write_report(output: Path, report: dict[str, Any]) -> None:
+    (output / "staging_benchmark.json").write_text(
+        json.dumps(report, indent=2, sort_keys=True), encoding="utf-8"
+    )
+    (output / "staging_benchmark.md").write_text(
+        _markdown_report(report), encoding="utf-8"
+    )
+
+
 def _markdown_report(report: dict[str, Any]) -> str:
     lines = [
         "# CommerceIQ BigQuery staging benchmark",
@@ -254,20 +263,32 @@ def run_staging_benchmark(
         "filtered_reads": "not_run",
     }
 
-    if source_mode == "public":
+    _write_report(output, report)
+
+    for dataset_name in ("commerceiq_raw", "commerceiq_staging"):
+        dataset_id = f"{project}.{dataset_name}"
         dataset_setup_sql = (
-            f"CREATE SCHEMA IF NOT EXISTS `{project}.commerceiq_raw` "
+            f"CREATE SCHEMA IF NOT EXISTS `{dataset_id}` "
             f"OPTIONS(location = '{location}')"
         )
-        setup_job, _ = _execute(
+        job, _ = _execute(
             client,
             dataset_setup_sql,
             location,
-            "raw_dataset_setup",
+            f"{dataset_name}_setup",
             query_job_config_factory,
             maximum_bytes_billed,
         )
-        report["jobs"].append(_job_metrics(setup_job, "raw_dataset_setup"))
+        report["jobs"].append(_job_metrics(job, f"{dataset_name}_setup"))
+        dataset = client.get_dataset(dataset_id)
+        actual_location = (getattr(dataset, "location", None) or "").upper()
+        if actual_location != location.upper():
+            raise RuntimeError(
+                f"Dataset {dataset_id} is in {actual_location}, not {location.upper()}."
+            )
+        _write_report(output, report)
+
+    if source_mode == "public":
         public_view_sql = f"""CREATE OR REPLACE VIEW `{project}.commerceiq_raw.ga4_events_source` AS
 SELECT
   _TABLE_SUFFIX AS source_table_suffix,
@@ -283,6 +304,7 @@ FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS source_r
         )
         report["jobs"].append(_job_metrics(view_job, "public_source_view"))
         report["source_view_definition"] = "public GA4 wildcard source"
+        _write_report(output, report)
     else:
         external_table_id = f"{project}.commerceiq_raw.ga4_events_gcs"
         source_view_id = f"{project}.commerceiq_raw.ga4_events_source"
@@ -297,6 +319,7 @@ FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS source_r
                 "Run scripts/land_ga4_source_to_gcs.py before the GCS benchmark."
             )
         report["source_view_definition"] = external_table_id
+        _write_report(output, report)
 
     for phase, query in (
         ("baseline_build", baseline_sql),
@@ -312,6 +335,7 @@ FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS source_r
                 maximum_bytes_billed,
             )
         )
+        _write_report(output, report)
 
     for phase, query in (
         ("baseline_build", baseline_sql),
@@ -326,6 +350,7 @@ FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS source_r
             maximum_bytes_billed,
         )
         report["jobs"].append(_job_metrics(job, phase))
+        _write_report(output, report)
 
     parity_job, parity_rows = _execute(
         client,
@@ -344,6 +369,8 @@ FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS source_r
         and parity["baseline_only_rows"] == 0
         and parity["mismatched_rows"] == 0
     )
+
+    _write_report(output, report)
 
     if report["parity_passed"]:
         for phase, query in (
@@ -367,25 +394,24 @@ FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS source_r
                 maximum_bytes_billed,
             )
             report["jobs"].append(_job_metrics(job, phase))
+            _write_report(output, report)
         report["filtered_reads"] = "completed"
     else:
         report["filtered_reads"] = "skipped_due_to_parity_failure"
 
-    json_path = output / "staging_benchmark.json"
-    markdown_path = output / "staging_benchmark.md"
-    json_path.write_text(json.dumps(report, indent=2, sort_keys=True), encoding="utf-8")
-    markdown_path.write_text(_markdown_report(report), encoding="utf-8")
+    _write_report(output, report)
 
     if not report["parity_passed"]:
         raise ParityError(
-            f"Staging parity failed. Results were written to {json_path} and {markdown_path}."
+            f"Staging parity failed. Results were written to "
+            f"{output / 'staging_benchmark.json'} and {output / 'staging_benchmark.md'}."
         )
     return report
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run the CommerceIQ baseline/optimized BigQuery staging benchmark."
+        description="Run the baseline and optimised staging benchmark."
     )
     parser.add_argument("--project", required=True)
     parser.add_argument("--location", default="US")
