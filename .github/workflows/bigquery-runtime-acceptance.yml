@@ -56,8 +56,13 @@ jobs:
           MAXIMUM_BYTES_BILLED: ${{ inputs.maximum_bytes_billed }}
           WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          PROJECT_ID: ${{ inputs.project_id }}
         run: |
           set -euo pipefail
+          if [[ "$PROJECT_ID" != "commerceiq-ecommerce-analytics" ]]; then
+            echo "::error::This workflow is configured for the commerceiq-ecommerce-analytics project."
+            exit 1
+          fi
           if [[ -z "$WIF_PROVIDER" || -z "$SERVICE_ACCOUNT" ]]; then
             echo "::error::Configure GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_SERVICE_ACCOUNT variables in the gcp-runtime GitHub Environment."
             exit 1
@@ -76,7 +81,10 @@ jobs:
           fi
           mkdir -p artifacts/bigquery-runtime
 
-      - name: Authenticate to Google Cloud using Workload Identity Federation
+      - name: Check out the project
+        uses: actions/checkout@v4
+
+      - name: Authenticate using Workload Identity Federation
         id: auth
         uses: google-github-actions/auth@v3
         with:
