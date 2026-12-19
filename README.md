@@ -130,7 +130,7 @@ The exact names, types, grains and semantics of the six original marts are defin
 
 ### 1. Profile the source
 
-Run `sql/97_profile_all.sql` (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records. Review query estimates before execution and preserve all five result sets. This step reads the public source and does not build or modify the curated tables.
+Run `sql/97_profile_all.sql` (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/sql/97_profile_all.sql) to inspect the source schema, event coverage, identifiers, nested parameters, item fields and exact duplicate records. Review query estimates before execution and preserve all seven result sets. This step reads the public source and does not build or modify the curated tables.
 
 ### 2. Build the BigQuery tables
 
