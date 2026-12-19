@@ -1,5 +1,5 @@
--- Compare all staging columns, including nested item arrays, by deterministic event_id.
--- Run after both 00_baseline_stg_events.sql and the optimized stg_events.sql.
+-- Compare all output fields by event ID.
+-- Run after both staging builds.
 WITH baseline AS (
   SELECT event_id, TO_JSON_STRING(source_row) AS row_json
   FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events_baseline` AS source_row
