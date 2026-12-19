@@ -27,6 +27,11 @@ Product, customer RFM and device tables are full-window snapshots. They are not 
 - `validation/`: independent BigQuery SQL and DAX reconciliation references.
 - `screenshots/`: final visual evidence location.
 
+
+## Presentation and visual evidence
+
+The four-page report is part of the wider CommerceIQ portfolio story. See [the project presentation guide](../docs/portfolio_presentation.md) for the project narrative and metric interpretation boundaries. The `screenshots/` folder intentionally documents the capture procedure; genuine page screenshots and a refreshed PBIX must come from Power BI Desktop after a successful refresh and visual review.
+
 ## Open and refresh
 
 Open `CommerceIQ.pbip` in the current 64-bit Power BI Desktop. The model parameters are preconfigured:
