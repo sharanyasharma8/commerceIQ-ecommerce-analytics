@@ -24,7 +24,7 @@ The warehouse has 15 transformation models: two staging, six intermediate, six f
 
 ### 4. SQL performance and correctness
 
-The event staging table is partitioned by event date and clustered by event name, user pseudonymous ID and GA session ID. Exact duplicate rows are grouped using a compact SHA-256 fingerprint, but duplicate multiplicity is reconstructed with stable ordinal IDs. Required event parameters are extracted in one correlated UNNEST aggregation. The repository retains the original staging logic as a baseline, compares every output field by event ID and includes a BigQuery job-statistics query. Runtime parity and performance values must come from actual BigQuery jobs; do not claim a speedup before the benchmark is run.
+The event staging table is partitioned by event date and clustered by event name, user pseudonymous ID and GA session ID. Exact duplicate rows are grouped using a compact SHA-256 fingerprint, but duplicate multiplicity is reconstructed with stable ordinal IDs. Required event parameters are extracted in one correlated UNNEST aggregation. The repository retains the original staging logic as a baseline, compares every output field by event ID and includes a BigQuery job-statistics query. A manual GitHub Actions runtime workflow now runs the comparison with keyless GCP authentication, a per-query bytes-billed cap, a parity gate and a downloadable evidence artifact. Runtime parity and performance values must come from actual BigQuery jobs; do not claim a speedup before the benchmark is run.
 
 ### 5. Python analytics
 
