@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.run_staging_benchmark import (
+from commerceiq.benchmarking.staging import (
     _parity_passed,
     _parity_values,
     _read_sql,
