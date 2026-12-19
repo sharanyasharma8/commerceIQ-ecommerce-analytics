@@ -1,8 +1,5 @@
--- Baseline implementation retained for a reproducible comparison with stg_events.sql.
--- Uses the same configured raw-source view, source window and output columns.
--- This intentionally keeps the original full-row duplicate partition and
--- separate nested event-parameter scans. It writes to a separate table so
--- the baseline and optimized outputs can coexist for parity and benchmarks.
+-- Baseline staging query for comparison with the optimised model.
+-- Keeps the original duplicate ordering and separate parameter scans.
 CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_staging.stg_events_baseline`
 OPTIONS(description = 'Unoptimized baseline copy of event staging for query-performance comparison.') AS
 WITH source_rows AS (
