@@ -62,7 +62,7 @@ def generate_experiment_data(
     )
     add_to_cart = rng.binomial(1, cart_probabilities, size=n_users).astype(int)
 
-    # The synthetic purchase guardrail is deliberately independent of assignment.
+    # Keep the guardrail independent of assignment.
     purchase = rng.binomial(1, purchase_conversion_rate, size=n_users).astype(int)
     purchase_revenue = rng.lognormal(
         mean=np.log(mean_revenue_per_purchase) - (revenue_sigma**2) / 2,
