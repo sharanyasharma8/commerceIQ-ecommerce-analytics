@@ -49,6 +49,19 @@ The comparison is also available as three SQL files:
 
 After both builds, sql/96_performance/01_staging_job_metrics.sql reads BigQuery job metadata for bytes processed and billed, slot milliseconds, elapsed time, and cache status.
 
+## Authenticated BigQuery run from GitHub Actions
+
+The repository includes a public-source-only manual workflow at `.github/workflows/bigquery-staging-benchmark.yml`. After the workflow and benchmark code are merged to the default branch, run it from GitHub Actions using:
+
+- Project: `commerceiq-ecommerce-analytics`.
+- Location: `US`.
+- Per-query bytes-billed limit: choose a value appropriate for the project; the workflow refuses values above 1 TB.
+- Workload identity: configure the existing `cloud-runtime` environment with `CLOUD_IDENTITY_PROVIDER` and `CLOUD_SERVICE_ACCOUNT`.
+
+The workflow authenticates through Workload Identity Federation, runs the baseline and optimized staging SQL against the public GA4 source, enforces full-row parity before filtered-read comparisons, and uploads JSON/Markdown evidence. It does not create or use a Cloud Storage bucket, Parquet snapshot, new data source, or additional infrastructure. It does create two temporary tables inside the existing staging dataset: `stg_events_baseline` and `stg_events_optimized_benchmark`.
+
+A successful workflow run is the required evidence for output parity and live BigQuery performance. Do not merge the optimized staging model or claim a speedup until the resulting artifact shows zero row/field mismatches and contains actual job IDs, bytes processed/billed, slot time, and elapsed time. Remove both temporary tables after retaining the artifact if storage is constrained.
+
 ## Interpretation
 
 Compare full-table build metrics separately from filtered-read metrics. Partitioning and clustering may improve eligible downstream filters; they do not guarantee a faster full-table build. Consolidated parameter extraction and duplicate grouping are hypotheses to measure, not established improvements.
