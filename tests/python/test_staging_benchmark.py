@@ -39,6 +39,17 @@ class FakeBigQueryClient:
         self.estimate = estimate
         self.calls = []
 
+    def get_table(self, table_id):
+        if table_id.endswith(".ga4_events_gcs"):
+            return type("ExternalTable", (), {"external_data_configuration": object()})()
+        if table_id.endswith(".ga4_events_source"):
+            return type(
+                "SourceView",
+                (),
+                {"view_query": "SELECT * FROM `commerceiq-ecommerce-analytics.commerceiq_raw.ga4_events_gcs`"},
+            )()
+        raise KeyError(table_id)
+
     def query(self, query, location, job_config):
         phase = job_config.labels["phase"]
         self.calls.append(
@@ -81,6 +92,8 @@ def test_benchmark_runs_parity_gate_then_identical_uncached_filtered_reads(tmp_p
     assert report["parity_passed"] is True
     assert report["filtered_reads"] == "completed"
     assert [call["phase"] for call in client.calls if not call["config"].dry_run] == [
+        "raw_dataset_setup",
+        "public_source_view",
         "baseline_build",
         "optimized_build",
         "parity",
@@ -103,7 +116,8 @@ def test_benchmark_runs_parity_gate_then_identical_uncached_filtered_reads(tmp_p
     assert (tmp_path / "staging_benchmark.md").is_file()
     saved = json.loads((tmp_path / "staging_benchmark.json").read_text())
     assert saved["parity_passed"] is True
-    assert len(saved["jobs"]) == 5
+    assert len(saved["jobs"]) == 7
+    assert saved["source_view_definition"] == "public GA4 wildcard source"
 
 
 def test_benchmark_stops_filtered_reads_when_parity_fails(tmp_path):
@@ -123,7 +137,13 @@ def test_benchmark_stops_filtered_reads_when_parity_fails(tmp_path):
     assert saved["parity_passed"] is False
     assert saved["filtered_reads"] == "skipped_due_to_parity_failure"
     actual_phases = [call["phase"] for call in client.calls if not call["config"].dry_run]
-    assert actual_phases == ["baseline_build", "optimized_build", "parity"]
+    assert actual_phases == [
+        "raw_dataset_setup",
+        "public_source_view",
+        "baseline_build",
+        "optimized_build",
+        "parity",
+    ]
 
 
 def test_benchmark_cost_preflight_stops_before_build_when_estimate_exceeds_cap(tmp_path):
@@ -153,6 +173,50 @@ def test_benchmark_rejects_invalid_read_windows(tmp_path, start, end):
             sql_root="sql",
             read_start_date=start,
             read_end_date=end,
+            maximum_bytes_billed=5000,
+            query_job_config_factory=FakeConfig,
+        )
+
+
+def test_gcs_source_mode_requires_the_view_to_reference_the_verified_external_table(tmp_path):
+    client = FakeBigQuery()
+    report = run_staging_benchmark(
+        client=client,
+        project="commerceiq-ecommerce-analytics",
+        location="US",
+        source_mode="gcs_snapshot",
+        output_dir=tmp_path,
+        sql_root="sql",
+        read_start_date="2021-01-01",
+        read_end_date="2021-01-31",
+        maximum_bytes_billed=5000,
+        query_job_config_factory=FakeConfig,
+    )
+    assert report["source_view_definition"].endswith(".ga4_events_gcs")
+    assert any(call["phase"] == "baseline_build" for call in client.calls)
+    assert not any(call["phase"] == "public_source_view" for call in client.calls)
+
+
+def test_gcs_source_mode_rejects_a_public_source_view(tmp_path):
+    class PublicSourceClient(FakeBigQuery):
+        def get_table(self, table_id):
+            if table_id.endswith(".ga4_events_gcs"):
+                return type("ExternalTable", (), {"external_data_configuration": object()})()
+            if table_id.endswith(".ga4_events_source"):
+                return type("SourceView", (), {"view_query": "SELECT * FROM public_source"})()
+            raise KeyError(table_id)
+
+    client = PublicSourceClient()
+    with pytest.raises(RuntimeError, match="does not reference ga4_events_gcs"):
+        run_staging_benchmark(
+            client=client,
+            project="commerceiq-ecommerce-analytics",
+            location="US",
+            source_mode="gcs_snapshot",
+            output_dir=tmp_path,
+            sql_root="sql",
+            read_start_date="2021-01-01",
+            read_end_date="2021-01-31",
             maximum_bytes_billed=5000,
             query_job_config_factory=FakeConfig,
         )
