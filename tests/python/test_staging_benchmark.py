@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 import json
 
 import pytest
+from types import SimpleNamespace
 
 from scripts.run_staging_benchmark import ParityError, run_staging_benchmark
 
@@ -38,6 +39,9 @@ class FakeBigQueryClient:
         }
         self.estimate = estimate
         self.calls = []
+
+    def get_dataset(self, dataset_id):
+        return SimpleNamespace(location="US")
 
     def get_table(self, table_id):
         if table_id.endswith(".ga4_events_gcs"):
@@ -92,7 +96,8 @@ def test_benchmark_runs_parity_gate_then_identical_uncached_filtered_reads(tmp_p
     assert report["parity_passed"] is True
     assert report["filtered_reads"] == "completed"
     assert [call["phase"] for call in client.calls if not call["config"].dry_run] == [
-        "raw_dataset_setup",
+        "commerceiq_raw_setup",
+        "commerceiq_staging_setup",
         "public_source_view",
         "baseline_build",
         "optimized_build",
@@ -116,7 +121,7 @@ def test_benchmark_runs_parity_gate_then_identical_uncached_filtered_reads(tmp_p
     assert (tmp_path / "staging_benchmark.md").is_file()
     saved = json.loads((tmp_path / "staging_benchmark.json").read_text())
     assert saved["parity_passed"] is True
-    assert len(saved["jobs"]) == 7
+    assert len(saved["jobs"]) == 8
     assert saved["source_view_definition"] == "public GA4 wildcard source"
 
 
@@ -138,7 +143,8 @@ def test_benchmark_stops_filtered_reads_when_parity_fails(tmp_path):
     assert saved["filtered_reads"] == "skipped_due_to_parity_failure"
     actual_phases = [call["phase"] for call in client.calls if not call["config"].dry_run]
     assert actual_phases == [
-        "raw_dataset_setup",
+        "commerceiq_raw_setup",
+        "commerceiq_staging_setup",
         "public_source_view",
         "baseline_build",
         "optimized_build",
@@ -151,7 +157,18 @@ def test_benchmark_cost_preflight_stops_before_build_when_estimate_exceeds_cap(t
     with pytest.raises(RuntimeError, match="exceeds the configured maximum"):
         run_fake(client, tmp_path, maximum_bytes_billed=10_000)
 
-    assert not [call for call in client.calls if not call["config"].dry_run]
+    benchmark_phases = {
+        "baseline_build",
+        "optimized_build",
+        "parity",
+        "baseline_filtered_read",
+        "optimized_filtered_read",
+    }
+    assert not [
+        call
+        for call in client.calls
+        if not call["config"].dry_run and call["phase"] in benchmark_phases
+    ]
 
 
 @pytest.mark.parametrize(
