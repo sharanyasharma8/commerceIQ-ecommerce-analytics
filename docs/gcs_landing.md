@@ -42,7 +42,8 @@ python scripts/land_ga4_source_to_gcs.py `
   --prefix commerceiq/raw `
   --start-date 2020-11-01 `
   --end-date 2021-01-31 `
-  --location US
+  --location US `
+  --maximum-bytes-billed 100000000000
 ```
 
 The command:
