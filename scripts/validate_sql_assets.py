@@ -358,6 +358,10 @@ def validate_source_and_performance_layer() -> None:
     performance = read_text("sql/96_performance/01_staging_job_metrics.sql")
     baseline = read_text("sql/96_performance/00_baseline_stg_events.sql")
     parity = read_text("sql/96_performance/02_staging_parity.sql")
+    benchmark = read_text("scripts/run_staging_benchmark.py")
+    benchmark_test = read_text("tests/python/test_staging_benchmark.py")
+    runtime_workflow = read_text(".github/workflows/bigquery-runtime-acceptance.yml")
+    runtime_guide = read_text("docs/gcp_runtime_acceptance.md")
 
     source_view = "commerceiq_raw.ga4_events_source"
     check(source_view in setup, "Setup must define the configurable raw-source view.")
@@ -411,6 +415,48 @@ def validate_source_and_performance_layer() -> None:
         and "mismatched_rows" in parity
         and "TO_JSON_STRING(source_row)" in parity,
         "Performance parity query must compare all source columns by event ID.",
+    )
+    check(
+        "dry_run=True" in benchmark
+        and "maximum_bytes_billed" in benchmark
+        and "use_query_cache=False" in benchmark
+        and "baseline_row_count" in benchmark
+        and "mismatched_rows" in benchmark
+        and "skipped_due_to_parity_failure" in benchmark,
+        "Executable benchmark must preflight bytes, disable cache and fail closed on parity.",
+    )
+    check(
+        "CREATE OR REPLACE VIEW" in benchmark
+        and "ga4_events_gcs" in benchmark
+        and "source_mode == \"public\"" in benchmark,
+        "Benchmark must enforce the selected public or verified GCS source mode.",
+    )
+    check(
+        "test_benchmark_stops_filtered_reads_when_parity_fails" in benchmark_test
+        and "test_benchmark_cost_preflight_stops_before_build" in benchmark_test
+        and "test_gcs_source_mode_rejects_a_public_source_view" in benchmark_test,
+        "Runtime benchmark must test parity gating, cost preflight and GCS source selection.",
+    )
+    check(
+        "workflow_dispatch" in runtime_workflow
+        and "google-github-actions/auth@v3" in runtime_workflow
+        and "id-token: write" in runtime_workflow
+        and "maximum-bytes-billed" in runtime_workflow
+        and "actions/upload-artifact@v4" in runtime_workflow,
+        "Manual runtime workflow must use keyless OIDC auth, a bytes cap and upload evidence.",
+    )
+    check(
+        "Workload Identity Federation" in runtime_guide
+        and "GCP_WORKLOAD_IDENTITY_PROVIDER" in runtime_guide
+        and "GCP_SERVICE_ACCOUNT" in runtime_guide
+        and "Power BI steps that remain local" in runtime_guide,
+        "Runtime guide must document keyless GCP bootstrap and remaining Desktop steps.",
+    )
+    check(
+        "maximum_bytes_billed" in landing
+        and "QueryJobConfig" in landing
+        and "--maximum-bytes-billed" in landing,
+        "GCS export and verification jobs must support a BigQuery bytes-billed cap.",
     )
 
 
