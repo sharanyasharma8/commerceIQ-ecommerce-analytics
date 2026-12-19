@@ -1,0 +1,142 @@
+name: BigQuery runtime acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: Google Cloud project that owns the CommerceIQ datasets
+        required: true
+        default: commerceiq-ecommerce-analytics
+        type: string
+      source_mode:
+        description: Use the public GA4 wildcard source or first create a new GCS snapshot
+        required: true
+        default: public
+        type: choice
+        options:
+          - public
+          - gcs_snapshot
+      bucket:
+        description: Required for gcs_snapshot mode. Bucket must be in the BigQuery dataset location.
+        required: false
+        type: string
+      prefix:
+        description: GCS object prefix for versioned GA4 snapshots
+        required: true
+        default: commerceiq/raw
+        type: string
+      maximum_bytes_billed:
+        description: Maximum BigQuery bytes billed per SQL job (default 100 GB)
+        required: true
+        default: "100000000000"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commerceiq-bigquery-runtime
+  cancel-in-progress: false
+
+jobs:
+  runtime-acceptance:
+    name: GCS landing and BigQuery staging benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: gcp-runtime
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check dispatch configuration
+        shell: bash
+        env:
+          SOURCE_MODE: ${{ inputs.source_mode }}
+          BUCKET: ${{ inputs.bucket }}
+          MAXIMUM_BYTES_BILLED: ${{ inputs.maximum_bytes_billed }}
+          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$WIF_PROVIDER" || -z "$SERVICE_ACCOUNT" ]]; then
+            echo "::error::Configure GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_SERVICE_ACCOUNT variables in the gcp-runtime GitHub Environment."
+            exit 1
+          fi
+          if [[ "$SOURCE_MODE" == "gcs_snapshot" && -z "$BUCKET" ]]; then
+            echo "::error::A GCS bucket is required when source_mode is gcs_snapshot."
+            exit 1
+          fi
+          if ! [[ "$MAXIMUM_BYTES_BILLED" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::maximum_bytes_billed must be a positive integer."
+            exit 1
+          fi
+          if (( MAXIMUM_BYTES_BILLED > 1000000000000 )); then
+            echo "::error::The per-query bytes-billed cap cannot exceed 1 TB."
+            exit 1
+          fi
+          mkdir -p artifacts/bigquery-runtime
+
+      - name: Authenticate to Google Cloud using Workload Identity Federation
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ inputs.project_id }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ inputs.project_id }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CommerceIQ cloud dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[cloud]"
+
+      - name: Land a versioned GA4 snapshot in Cloud Storage
+        if: ${{ inputs.source_mode == 'gcs_snapshot' }}
+        env:
+          BIGQUERY_PROJECT: ${{ inputs.project_id }}
+          BUCKET: ${{ inputs.bucket }}
+          PREFIX: ${{ inputs.prefix }}
+        run: |
+          set -euo pipefail
+          python scripts/land_ga4_source_to_gcs.py \
+            --project "$BIGQUERY_PROJECT" \
+            --bucket "$BUCKET" \
+            --prefix "$PREFIX" \
+            --start-date 2020-11-01 \
+            --end-date 2021-01-31 \
+            --location US \
+            > artifacts/bigquery-runtime/gcs_manifest.json
+          cat artifacts/bigquery-runtime/gcs_manifest.json
+
+      - name: Run staging parity and performance benchmark
+        env:
+          BIGQUERY_PROJECT: ${{ inputs.project_id }}
+          SOURCE_MODE: ${{ inputs.source_mode }}
+          MAXIMUM_BYTES_BILLED: ${{ inputs.maximum_bytes_billed }}
+        run: |
+          set -euo pipefail
+          python scripts/run_staging_benchmark.py \
+            --project "$BIGQUERY_PROJECT" \
+            --location US \
+            --source-mode "$SOURCE_MODE" \
+            --maximum-bytes-billed "$MAXIMUM_BYTES_BILLED" \
+            --output-dir artifacts/bigquery-runtime
+
+      - name: Upload runtime acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: commerceiq-bigquery-runtime-${{ github.run_id }}
+          path: artifacts/bigquery-runtime/
+          if-no-files-found: warn
+          retention-days: 30
