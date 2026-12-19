@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- A Google Cloud project with BigQuery enabled and permission to create datasets/tables.
+- A cloud project with BigQuery enabled and permission to create datasets/tables.
 - Permission to query the public BigQuery sample dataset.
 - BigQuery Standard SQL enabled in the query editor.
 - Output datasets created in the same BigQuery location as the public source dataset.
@@ -68,7 +68,7 @@ slot time and duration. Static SQL checks do not establish a measured gain.
 
 ## One-run build for the current CommerceIQ project
 
-For the portfolio project configured in Google Cloud project `commerceiq-ecommerce-analytics`, use `sql/99_build_all.sql` as the primary build entry point. It creates the three project datasets in the US location and builds the two staging tables, six intermediate tables, and seven marts in dependency order. The six original marts remain the frozen v1.0 contract; the seventh is the additive v1.1 funnel-segmentation mart. The project ID is already filled in; no global find-and-replace is required.
+For the portfolio project configured in cloud project `commerceiq-ecommerce-analytics`, use `sql/99_build_all.sql` as the primary build entry point. It creates the three project datasets in the US location and builds the two staging tables, six intermediate tables, and seven marts in dependency order. The six original marts remain the frozen v1.0 contract; the seventh is the additive v1.1 funnel-segmentation mart. The project ID is already filled in; no global find-and-replace is required.
 
 Open the file in BigQuery Studio, select the full script, and run it once using GoogleSQL. The script uses `CREATE OR REPLACE TABLE` and is safe to rerun. It creates the raw, staging, intermediate and marts datasets, then creates the public-source view only if it does not already exist. A GCS-backed view created by the landing CLI is therefore preserved. Do not run the individual model files as well unless you are debugging a specific model. The modular SQL files remain the source definitions; update the one-run script whenever those definitions change.
 
