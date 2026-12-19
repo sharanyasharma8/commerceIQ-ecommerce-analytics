@@ -9,7 +9,7 @@ The implementation branch now adds an optional versioned Cloud Storage landing r
 
 The optimised staging model is date-partitioned and clustered, groups exact duplicate source rows by compact SHA-256 fingerprints while preserving multiplicity, and consolidates nested event-parameter extraction. The baseline, all-column parity query and BigQuery job-statistics query are committed. No measured runtime improvement is claimed until the BigQuery jobs have run and parity has passed.
 
-The repository's latest previously completed validation before the versioned-snapshot hardening reported 73 Python tests on Python 3.10, 3.11 and 3.12, plus 205 static SQL source checks. The versioned-snapshot hardening added further Python tests; use the current [PR #12 checks](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/12) for the latest result. CI checks validate source and test behavior, not live GCP execution.
+The current versioned-snapshot implementation passed CI on code revision `e291e5d`: 74 Python tests passed on Python 3.10, 3.11 and 3.12, and 205 static SQL source checks passed. See [Python CI run 50472631196](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631196) and [SQL validation run 50472631219](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631219). CI validates code and source structure, not live GCP execution.
 
 
 ### Release decision
