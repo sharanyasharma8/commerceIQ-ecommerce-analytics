@@ -242,6 +242,7 @@ def run_staging_benchmark(
         "project": project,
         "location": location,
         "source_mode": source_mode,
+        "source_view": f"{project}.commerceiq_raw.ga4_events_source",
         "source_window": "2020-11-01 through 2021-01-31",
         "read_window": f"{start.isoformat()} through {end.isoformat()}",
         "maximum_bytes_billed_per_query": maximum_bytes_billed,
@@ -252,6 +253,50 @@ def run_staging_benchmark(
         "parity_passed": False,
         "filtered_reads": "not_run",
     }
+
+    if source_mode == "public":
+        dataset_setup_sql = (
+            f"CREATE SCHEMA IF NOT EXISTS `{project}.commerceiq_raw` "
+            f"OPTIONS(location = '{location}')"
+        )
+        setup_job, _ = _execute(
+            client,
+            dataset_setup_sql,
+            location,
+            "raw_dataset_setup",
+            query_job_config_factory,
+            maximum_bytes_billed,
+        )
+        report["jobs"].append(_job_metrics(setup_job, "raw_dataset_setup"))
+        public_view_sql = f"""CREATE OR REPLACE VIEW `{project}.commerceiq_raw.ga4_events_source` AS
+SELECT
+  _TABLE_SUFFIX AS source_table_suffix,
+  source_record AS source_record
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS source_record"""
+        view_job, _ = _execute(
+            client,
+            public_view_sql,
+            location,
+            "public_source_view",
+            query_job_config_factory,
+            maximum_bytes_billed,
+        )
+        report["jobs"].append(_job_metrics(view_job, "public_source_view"))
+        report["source_view_definition"] = "public GA4 wildcard source"
+    else:
+        external_table_id = f"{project}.commerceiq_raw.ga4_events_gcs"
+        source_view_id = f"{project}.commerceiq_raw.ga4_events_source"
+        external_table = client.get_table(external_table_id)
+        source_view = client.get_table(source_view_id)
+        view_query = getattr(source_view, "view_query", None) or ""
+        if not getattr(external_table, "external_data_configuration", None):
+            raise RuntimeError("The GCS source table is not a BigQuery external table.")
+        if "ga4_events_gcs" not in view_query:
+            raise RuntimeError(
+                "The raw-source view does not reference ga4_events_gcs. "
+                "Run scripts/land_ga4_source_to_gcs.py before the GCS benchmark."
+            )
+        report["source_view_definition"] = external_table_id
 
     for phase, query in (
         ("baseline_build", baseline_sql),
