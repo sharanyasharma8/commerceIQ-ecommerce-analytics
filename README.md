@@ -235,9 +235,9 @@ Authenticate through the native Google BigQuery connector, refresh all seven tab
 ## Verification status
 
 - The original 13-table BigQuery warehouse build was reported successful in the configured Sandbox project on 6 December 2026. The v1.1 funnel-segmentation extension is separate and still requires its focused live build.
-- Python CI passed 73 tests on Python 3.10, 3.11 and 3.12 on the previously completed GCS/SQL feature revision. The later versioned-snapshot hardening added another dedicated unit test; the latest CI run on PR #12 is the authoritative current result.
-- SQL source validation passed 205 static checks, covering 15 model builds, six profilers, 25 data-quality checks, the 66-column v1.0 contract and the 14-column v1.1 extension. This validates checked-in SQL structure; it does not run BigQuery.
-- The Power BI source project defines seven imported mart tables, two date dimensions, five date relationships, 53 explicit measures, four pages and 39 visuals. Prior source validation reported 767 checks. Power BI Desktop refresh, DAX execution, visual review, genuine screenshots and PBIX export remain separate runtime acceptance steps.
-- Live GCS export, external-table verification, warehouse profiling, SQL parity and before/after job metrics still require authenticated GCP execution. No performance percentage is claimed without those results.
+- **Python CI:** 74 tests passed on each of Python 3.10, 3.11 and 3.12. Ruff, compilation, fixture-backed CLI smoke tests and optional BigQuery/Cloud Storage dependency imports passed on code revision `e291e5d`. [PR run 50472631196](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631196).
+- **SQL source validation:** 205 static checks passed, covering 15 model builds, six profilers, 25 data-quality checks, the 66-column v1.0 contract and the 14-column v1.1 extension. [PR run 50472631219](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631219). No BigQuery query was executed by this workflow.
+- **Power BI source definition:** seven imported mart tables, two date dimensions, five date relationships, 53 explicit measures, four pages and 39 visuals. Prior source validation reported 767 checks. Power BI Desktop refresh, DAX execution, visual review, genuine screenshots and PBIX export remain separate runtime acceptance steps.
+- **Live acceptance remains open:** GCS export, external-table verification, live warehouse profiling, the focused v1.1 build, staging parity and before/after BigQuery job metrics require authenticated GCP execution. No measured performance percentage is claimed.
 
 No runtime result is substituted with a fixture value, estimate or manually invented screenshot.
