@@ -446,8 +446,8 @@ def validate_source_and_performance_layer() -> None:
         "Manual runtime workflow must use keyless OIDC auth, a bytes cap and upload evidence.",
     )
     check(
-        "actions/checkout@v4" in runtime_workflow
-        and runtime_workflow.index("actions/checkout@v4")
+        "actions/checkout@v7" in runtime_workflow
+        and runtime_workflow.index("actions/checkout@v7")
         < runtime_workflow.index("google-github-actions/auth@v3")
         and "commerceiq-ecommerce-analytics" in runtime_workflow,
         "Runtime workflow must check out the project before authentication and use its configured project.",
