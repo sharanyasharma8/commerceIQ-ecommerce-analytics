@@ -98,12 +98,15 @@ def land_ga4_source_to_gcs(
     end_date: str = "2021-01-31",
     location: str = "US",
     snapshot_id: str | None = None,
+    maximum_bytes_billed: int | None = None,
     bigquery_client: Any | None = None,
     storage_client: Any | None = None,
 ) -> dict[str, Any]:
     """Export to a unique snapshot, verify it, then switch the stable raw-source view."""
     if not project or not re.fullmatch(r"[A-Za-z0-9-]+", project):
         raise ValueError("project must be a valid Google Cloud project ID")
+    if maximum_bytes_billed is not None and maximum_bytes_billed <= 0:
+        raise ValueError("maximum_bytes_billed must be a positive integer")
     run_snapshot_id = snapshot_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     paths = build_landing_paths(
         bucket, prefix, start_date, end_date, snapshot_id=run_snapshot_id
@@ -141,7 +144,15 @@ def land_ga4_source_to_gcs(
     export_sql = build_export_sql(
         paths["parquet_uri"], paths["start_suffix"], paths["end_suffix"]
     )
-    export_job = bq.query(export_sql, location=location)
+    export_config = (
+        bigquery.QueryJobConfig(maximum_bytes_billed=maximum_bytes_billed)
+        if maximum_bytes_billed is not None
+        else None
+    )
+    if export_config is None:
+        export_job = bq.query(export_sql, location=location)
+    else:
+        export_job = bq.query(export_sql, location=location, job_config=export_config)
     export_job.result()
 
     parquet_objects = [
@@ -173,7 +184,10 @@ def land_ga4_source_to_gcs(
   MAX(source_table_suffix) AS last_source_table_suffix
 FROM `{validation_table_id}`
 WHERE source_table_suffix BETWEEN '{paths["start_suffix"]}' AND '{paths["end_suffix"]}'"""
-        count_job = bq.query(count_sql, location=location)
+        if export_config is None:
+            count_job = bq.query(count_sql, location=location)
+        else:
+            count_job = bq.query(count_sql, location=location, job_config=export_config)
         count_rows = list(count_job.result())
         if not count_rows:
             raise RuntimeError("GCS external-table verification returned no result row")
@@ -265,6 +279,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--start-date", default="2020-11-01")
     parser.add_argument("--end-date", default="2021-01-31")
     parser.add_argument("--location", default="US")
+    parser.add_argument("--maximum-bytes-billed", type=int)
     args = parser.parse_args(argv)
     if not args.project:
         parser.error("Set BIGQUERY_PROJECT or pass --project")
@@ -277,6 +292,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             start_date=args.start_date,
             end_date=args.end_date,
             location=args.location,
+            maximum_bytes_billed=args.maximum_bytes_billed,
         )
     except Exception as exc:
         print(f"Cloud Storage landing failed: {exc}", file=sys.stderr)
