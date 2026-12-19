@@ -2,7 +2,7 @@
 
 Data status: The analysis method and report generator are implemented. Source-backed numerical results are pending execution against the materialised `mart_product_performance` table. No fixture values are presented as historical sample findings.
 
-## Business question
+## Learning question
 
 Do products with more item-level product-view engagement also show more add-to-cart activity, and which products warrant review?
 
@@ -36,10 +36,10 @@ Pending execution against the actual curated mart. The report generator produces
 - The v1.0 mart does not publish a price-band dimension.
 - Product inventory, pricing, traffic intent and category mix can confound volume associations.
 
-## Business interpretation
+## What the results suggest
 
 The item-row count relationship can identify diagnostic candidates, but it is not a probability of carting or a conversion lift. It cannot support a causal claim.
 
-## Practical recommendation
+## Next check
 
 Use source counts and exposure context to identify high-engagement products with unusually low cart activity. Review stock, variants, price and traffic composition. A denominator-aligned product conversion metric requires an explicitly defined addition to the data contract.
