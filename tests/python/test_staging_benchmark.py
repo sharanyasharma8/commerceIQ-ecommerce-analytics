@@ -83,16 +83,25 @@ def test_parity_values_normalize_null_counters_to_zero() -> None:
     }
 
 
-def test_benchmark_redirects_create_table_to_sibling_not_canonical() -> None:
-    original = (
+def test_benchmark_candidate_targets_sibling_not_canonical() -> None:
+    candidate = (
+        "CREATE OR REPLACE TABLE "
+        "`commerceiq-project.commerceiq_staging.stg_events_optimized_benchmark` AS SELECT 1"
+    )
+    safe_sql = _benchmark_staging_sql(candidate, "commerceiq-project")
+    assert safe_sql == candidate
+    assert "`commerceiq-project.commerceiq_staging.stg_events`" not in safe_sql
+
+
+def test_benchmark_candidate_rejects_canonical_table_target() -> None:
+    unsafe = (
         "CREATE OR REPLACE TABLE "
         "`commerceiq-project.commerceiq_staging.stg_events` AS SELECT 1"
     )
-    redirected = _benchmark_staging_sql(original, "commerceiq-project")
-    assert "`commerceiq-project.commerceiq_staging.stg_events_optimized_benchmark`" in redirected
-    assert "`commerceiq-project.commerceiq_staging.stg_events`" not in redirected
+    with pytest.raises(ValueError, match="must not target the canonical"):
+        _benchmark_staging_sql(unsafe, "commerceiq-project")
 
 
-def test_benchmark_target_redirect_fails_closed_for_unexpected_sql() -> None:
-    with pytest.raises(ValueError, match="expected canonical target"):
+def test_benchmark_candidate_rejects_unexpected_sql() -> None:
+    with pytest.raises(ValueError, match="does not target the benchmark table"):
         _benchmark_staging_sql("SELECT 1", "commerceiq-project")
