@@ -52,8 +52,7 @@ hashed AS (
   FROM serialized
 ),
 deduplicated AS (
-  -- SHA-256 keeps the shuffle/grouping key compact instead of carrying the full
-  -- serialized GA4 row through the duplicate grouping operation.
+  -- Group by a compact fingerprint.
   SELECT
     source_table_suffix,
     event_fingerprint,
