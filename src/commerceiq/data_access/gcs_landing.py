@@ -1,4 +1,4 @@
-"""Optional Cloud Storage landing for the public GA4 sample."""
+"""Optional versioned Cloud Storage landing for the public GA4 sample."""
 
 from __future__ import annotations
 
@@ -7,11 +7,12 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Sequence
 
 _BUCKET_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$")
 _PREFIX_RE = re.compile(r"^[A-Za-z0-9._/-]+$")
+_SNAPSHOT_RE = re.compile(r"^[A-Za-z0-9_]{1,40}$")
 
 
 def _suffix(value: str) -> str:
@@ -21,8 +22,14 @@ def _suffix(value: str) -> str:
         raise ValueError(f"Date must use YYYY-MM-DD format: {value!r}") from exc
 
 
-def build_landing_paths(bucket: str, prefix: str, start_date: str, end_date: str) -> dict[str, str]:
-    """Validate input and build deterministic Parquet/manifest object paths."""
+def build_landing_paths(
+    bucket: str,
+    prefix: str,
+    start_date: str,
+    end_date: str,
+    snapshot_id: str | None = None,
+) -> dict[str, str]:
+    """Validate input and build a version-specific Parquet/manifest object path."""
     if not isinstance(bucket, str) or not _BUCKET_RE.fullmatch(bucket):
         raise ValueError("bucket must be a valid lowercase Cloud Storage bucket name")
     clean_prefix = prefix.strip("/") if isinstance(prefix, str) else ""
@@ -37,11 +44,16 @@ def build_landing_paths(bucket: str, prefix: str, start_date: str, end_date: str
     end_suffix = _suffix(end_date)
     if start_suffix > end_suffix:
         raise ValueError("start_date must be on or before end_date")
+    if snapshot_id is not None and not _SNAPSHOT_RE.fullmatch(snapshot_id):
+        raise ValueError("snapshot_id must contain 1-40 letters, digits or underscores")
 
     object_prefix = f"{clean_prefix}/ga4/events_{start_suffix}_{end_suffix}"
+    if snapshot_id:
+        object_prefix = f"{object_prefix}/{snapshot_id}"
     return {
         "start_suffix": start_suffix,
         "end_suffix": end_suffix,
+        "snapshot_id": snapshot_id or "",
         "object_prefix": object_prefix,
         "parquet_uri": f"gs://{bucket}/{object_prefix}/part-*.parquet",
         "manifest_uri": f"gs://{bucket}/{object_prefix}/manifest.json",
@@ -51,7 +63,11 @@ def build_landing_paths(bucket: str, prefix: str, start_date: str, end_date: str
 
 def build_export_sql(parquet_uri: str, start_suffix: str, end_suffix: str) -> str:
     """Build a bounded Parquet export preserving the nested GA4 source record."""
-    if not parquet_uri.startswith("gs://") or not parquet_uri.endswith("*.parquet") or parquet_uri.count("*") != 1:
+    if (
+        not parquet_uri.startswith("gs://")
+        or not parquet_uri.endswith("*.parquet")
+        or parquet_uri.count("*") != 1
+    ):
         raise ValueError("parquet_uri must be a wildcard Parquet URI in Cloud Storage")
     if not re.fullmatch(r"\d{8}", start_suffix) or not re.fullmatch(r"\d{8}", end_suffix):
         raise ValueError("GA4 date suffixes must contain exactly eight digits")
@@ -81,13 +97,17 @@ def land_ga4_source_to_gcs(
     start_date: str = "2020-11-01",
     end_date: str = "2021-01-31",
     location: str = "US",
+    snapshot_id: str | None = None,
     bigquery_client: Any | None = None,
     storage_client: Any | None = None,
 ) -> dict[str, Any]:
-    """Export GA4 to GCS, verify the external table, then switch the raw-source view."""
+    """Export to a unique snapshot, verify it, then switch the stable raw-source view."""
     if not project or not re.fullmatch(r"[A-Za-z0-9-]+", project):
         raise ValueError("project must be a valid Google Cloud project ID")
-    paths = build_landing_paths(bucket, prefix, start_date, end_date)
+    run_snapshot_id = snapshot_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    paths = build_landing_paths(
+        bucket, prefix, start_date, end_date, snapshot_id=run_snapshot_id
+    )
 
     try:
         from google.api_core.exceptions import NotFound
@@ -124,26 +144,33 @@ def land_ga4_source_to_gcs(
     export_job = bq.query(export_sql, location=location)
     export_job.result()
 
-    external_table_id = f"{project}.commerceiq_raw.ga4_events_gcs"
+    parquet_objects = [
+        blob.name
+        for blob in gcs.list_blobs(bucket, prefix=paths["object_prefix"])
+        if blob.name.endswith(".parquet")
+    ]
+    if not parquet_objects:
+        raise RuntimeError("BigQuery export completed but no Parquet objects were found in GCS")
+
     external_config = bigquery.ExternalConfig("PARQUET")
     external_config.source_uris = [paths["parquet_uri"]]
     external_config.max_bad_records = 0
-    try:
-        external_table = bq.get_table(external_table_id)
-        external_table.external_data_configuration = external_config
-        external_table.description = "GA4 Parquet source snapshot in Cloud Storage."
-        bq.update_table(external_table, ["external_data_configuration", "description"])
-    except NotFound:
-        external_table = bigquery.Table(external_table_id)
-        external_table.external_data_configuration = external_config
-        external_table.description = "GA4 Parquet source snapshot in Cloud Storage."
-        bq.create_table(external_table)
+
+    # Verify the new immutable snapshot before changing the stable table/view.
+    validation_suffix = run_snapshot_id.replace("-", "_")
+    validation_table_id = (
+        f"{project}.commerceiq_raw.ga4_events_validation_{validation_suffix}"
+    )
+    validation_table = bigquery.Table(validation_table_id)
+    validation_table.external_data_configuration = external_config
+    validation_table.description = "Temporary validation table for a versioned GA4 GCS snapshot."
+    bq.create_table(validation_table)
 
     count_sql = f"""SELECT
   COUNT(*) AS row_count,
   MIN(source_table_suffix) AS first_source_table_suffix,
   MAX(source_table_suffix) AS last_source_table_suffix
-FROM `{external_table_id}`
+FROM `{validation_table_id}`
 WHERE source_table_suffix BETWEEN '{paths["start_suffix"]}' AND '{paths["end_suffix"]}'"""
     count_job = bq.query(count_sql, location=location)
     count_rows = list(count_job.result())
@@ -158,12 +185,17 @@ WHERE source_table_suffix BETWEEN '{paths["start_suffix"]}' AND '{paths["end_suf
     if first_suffix < paths["start_suffix"] or last_suffix > paths["end_suffix"]:
         raise RuntimeError("External-table suffixes fall outside the requested date window")
 
-    parquet_objects = [
-        blob.name for blob in gcs.list_blobs(bucket, prefix=paths["object_prefix"])
-        if blob.name.endswith(".parquet")
-    ]
-    if not parquet_objects:
-        raise RuntimeError("BigQuery export completed but no Parquet objects were found in GCS")
+    external_table_id = f"{project}.commerceiq_raw.ga4_events_gcs"
+    try:
+        external_table = bq.get_table(external_table_id)
+        external_table.external_data_configuration = external_config
+        external_table.description = "Latest verified GA4 Parquet source snapshot in Cloud Storage."
+        bq.update_table(external_table, ["external_data_configuration", "description"])
+    except NotFound:
+        external_table = bigquery.Table(external_table_id)
+        external_table.external_data_configuration = external_config
+        external_table.description = "Latest verified GA4 Parquet source snapshot in Cloud Storage."
+        bq.create_table(external_table)
 
     source_view_id = f"{project}.commerceiq_raw.ga4_events_source"
     view_query = f"SELECT source_table_suffix, source_record FROM `{external_table_id}`"
@@ -178,8 +210,15 @@ WHERE source_table_suffix BETWEEN '{paths["start_suffix"]}' AND '{paths["end_suf
         source_view.view_use_legacy_sql = False
         bq.create_table(source_view)
 
+    cleanup_warning = None
+    try:
+        bq.delete_table(validation_table_id, not_found_ok=True)
+    except Exception as exc:  # The verified snapshot remains usable if cleanup is denied.
+        cleanup_warning = str(exc)[:500]
+
     manifest: dict[str, Any] = {
         "source": "bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*",
+        "snapshot_id": run_snapshot_id,
         "date_window": {
             "start": start_date,
             "end": end_date,
@@ -200,6 +239,7 @@ WHERE source_table_suffix BETWEEN '{paths["start_suffix"]}' AND '{paths["end_suf
         "verification_job_id": count_job.job_id,
         "bigquery_location": location,
         "bucket_location": bucket_handle.location,
+        "validation_table_cleanup_warning": cleanup_warning,
     }
     bucket_handle.blob(paths["manifest_object"]).upload_from_string(
         json.dumps(manifest, indent=2, sort_keys=True),
@@ -210,7 +250,7 @@ WHERE source_table_suffix BETWEEN '{paths["start_suffix"]}' AND '{paths["end_suf
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Land the public GA4 sample in Cloud Storage as Parquet."
+        description="Land the public GA4 sample in Cloud Storage as a versioned Parquet snapshot."
     )
     parser.add_argument("--project", default=os.getenv("BIGQUERY_PROJECT"))
     parser.add_argument("--bucket", required=True)
