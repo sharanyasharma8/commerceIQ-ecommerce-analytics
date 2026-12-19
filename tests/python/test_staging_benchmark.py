@@ -1,8 +1,12 @@
 import json
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.run_staging_benchmark import ParityError, run_staging_benchmark
 
