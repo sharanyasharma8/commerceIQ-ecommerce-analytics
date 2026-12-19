@@ -44,7 +44,6 @@ In Transform data → Edit parameters, confirm these values. The billing project
 
 Do not place passwords, access tokens or credential files in the repository.
 
-Microsoft connector documentation: Link: https://learn.microsoft.com/power-query/connectors/googlebigquery
 
 ## Prepare the v1.1 table
 
