@@ -127,7 +127,6 @@ def land_ga4_source_to_gcs(
     external_table_id = f"{project}.commerceiq_raw.ga4_events_gcs"
     external_config = bigquery.ExternalConfig("PARQUET")
     external_config.source_uris = [paths["parquet_uri"]]
-    external_config.autodetect = True
     external_config.max_bad_records = 0
     try:
         external_table = bq.get_table(external_table_id)
