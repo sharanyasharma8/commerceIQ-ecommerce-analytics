@@ -4,20 +4,37 @@
 
 ### Release decision
 
-Runtime data-quality acceptance: UNAVAILABLE: current BigQuery result values are not present in the recorded execution evidence. No result counts, revenue totals, key-coverage values, mart uniqueness outcomes, or live schema outputs are claimed here. The SQL foundation is statically checked, but the completion criterion requires measured result values.
+**Runtime data-quality acceptance: UNAVAILABLE.** PR #8 and PR #9 have been integrated into `main`, but no current BigQuery result sets or query job IDs are recorded. No source counts, revenue totals, key-coverage values, mart uniqueness outcomes or live schemas are claimed.
 
 The 13 model tables were previously reported as materialized successfully in the user's BigQuery Sandbox project on 2026-12-06. Do not rebuild them for this final validation pass. The latest strengthened validation batch must be run against those existing tables. The additive funnel-segmentation bridge and mart are not part of that historical materialization record and require the focused build before their checks can run.
+
+### Runtime access limitation
+
+The current execution host is Linux. It has no Windows Power BI Desktop, Google Cloud CLI (`gcloud`), BigQuery CLI (`bq`), PowerShell, Google Application Default Credentials files, or installed Python BigQuery/auth client libraries. The provider-native BigQuery integration is not available to this session. No BigQuery job has been submitted from this environment, so no source profile, focused build or validation result can be claimed.
+
+The shortest required external action is to run the documented profile, focused build and validation scripts in BigQuery Studio under project `commerceiq-ecommerce-analytics`, retain the real job IDs and all result sets, then use an authenticated Windows Power BI Desktop session to refresh the seven imported tables, execute the DAX reconciliation queries, capture the four rendered pages and save the genuine PBIX.
+
+### Implementation integration and automated checks
+
+PR #8 merged into `main` at `9e81f0dae5e298da9b8865392915c3c2741c84cd`. PR #9 merged at `1936adbbb7337c6e4f09398aaf8180426ce524f3`.
+
+The merged-main workflows passed:
+- [185 SQL source checks](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50499162310).
+- [62 Python tests on Python 3.10, 3.11 and 3.12](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50499162317).
+- [767 Power BI source checks](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50499162390).
+
+These checks verify source consistency and automated tests. They do not execute BigQuery, produce historical Python findings or refresh Power BI Desktop.
 
 ### One-time execution path: validate existing marts
 
 In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location:
 
-1. For the existing warehouse, run `sql/97_profile_all.sql` once. It now contains six profiler modules. The new funnel-segmentation profiler returns separate metadata and value-coverage result sets, so inspect all seven result sets. The metadata-only inventories remain metadata-only; value queries retain the fixed 2020-11-01 through 2021-01-31 window.
-2. For the additive extension, run `sql/99_build_funnel_segment_performance.sql` once. It creates only `int_session_funnel_segments` and `mart_funnel_segment_performance`; it does not rebuild the original 13 tables.
-3. Run `sql/98_validate_all.sql` once. It executes the four fixture assertions and the 25 numbered validation queries against the existing warehouse plus the newly built extension. The validation batch includes source-reconciliation checks and may scan the three-month public source window; review the bytes-processed estimate before running.
-4. In BigQuery's All results panel, inspect every returned result set. Copy/export the actual rows, and record the query job IDs. Do not rely only on the overall “Query completed” indicator.
+1. For the existing warehouse, run **`sql/97_profile_all.sql`** once. It now contains six profiler modules. The new funnel-segmentation profiler returns separate metadata and value-coverage result sets, so inspect all seven result sets. The metadata-only inventories remain metadata-only; value queries retain the fixed 2020-11-01 through 2021-01-31 window.
+2. For the additive extension, run **`sql/99_build_funnel_segment_performance.sql`** once. It creates only `int_session_funnel_segments` and `mart_funnel_segment_performance`; it does not rebuild the original 13 tables.
+3. Run **`sql/98_validate_all.sql`** once. It executes the four fixture assertions and the 25 numbered validation queries against the existing warehouse plus the newly built extension. The validation batch includes source-reconciliation checks and may scan the three-month public source window; review the bytes-processed estimate before running.
+4. In BigQuery's **All results** panel, inspect every returned result set. Copy/export the actual rows, and record the query job IDs. Do not rely only on the overall “Query completed” indicator.
 
-Do not run `sql/99_build_all.sql` for this pass. That file is the initial/rebuild entry point, not a validation step.
+Do **not** run `sql/99_build_all.sql` for this pass. That file is the initial/rebuild entry point, not a validation step.
 
 ### Current evidence register
 
@@ -47,29 +64,29 @@ Do not run `sql/99_build_all.sql` for this pass. That file is the initial/rebuil
 - All 25 query bodies in `sql/98_validate_all.sql` match their standalone files after substituting `YOUR_GCP_PROJECT` with `commerceiq-ecommerce-analytics`.
 - The validation batch contains one event/item fixture with four assertions and exactly 25 numbered tests.
 - The frozen v1.0 contract contains 66 mart column/type tuples and matches the schema-contract test without changing any consumer-facing names or types.
-- The SQL assets are checked by GitHub Actions. The prior main-branch run passed 125 static checks against the original 13 model builds, five profilers, 20 tests and six-mart 66-column v1.0 contract: baseline SQL source validation run (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544949). It predates this extension. The current pull-request SQL workflow passed 185 static source checks across 15 model builds, six profiler modules, the fixture, 25 validation queries, the original 66-column v1.0 contract and the 14-column v1.1 extension: PR SQL source validation run (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47700841794). The job log explicitly states that no BigQuery query was executed. These checks validate source structure and consistency only; they do not establish live data-quality results.
+- The merged-main SQL source workflow passed **185 static source checks** across 15 model builds, six profiler modules, the fixture, 25 validation queries, the unchanged 66-column v1.0 contract and the 14-column v1.1 extension: [SQL source validation run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50499162310). The job log explicitly states that no BigQuery query was executed. These checks validate source structure and consistency only; they do not establish live data-quality results.
 
-- Cross-layer automated checks passed on source snapshot `7151b5e910ed1edf81f13eb5835d1496997c99cf`. The subsequent commits changed only release-documentation text and evidence links, not SQL, Python or Power BI source files: Python reported 62 tests passed on each of Python 3.10, 3.11 and 3.12, and Power BI source validation reported 671 checks passed across six mart schemas, two date dimensions, four relationships, 43 measures, four pages and 36 visuals. See the Python run (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544907) and Power BI run (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544844). These checks validate the code, fixtures and source definitions. They do not execute the BigQuery profiling/validation queries or refresh and render the report in Power BI Desktop.
+- On the merged `main` head, Python CI passed **62 tests on each of Python 3.10, 3.11 and 3.12**: [Python run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50499162317). Power BI source validation passed **767 checks** for the six v1.0 marts, v1.1 extension, two date dimensions, five relationships, 53 explicit measures, four pages and 39 visuals: [Power BI run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50499162390). These checks validate code, fixtures and source definitions. They do not execute BigQuery profiling/validation queries or refresh and render the report in Power BI Desktop.
 
 ### Result classification rules
 
-- PASS: the specific check returned the expected values under its documented rule. Empty exception-only result sets are PASS only after the query was actually executed.
-- FAIL: stop release acceptance for the affected output until the cause is corrected and the check rerun.
-- WARN: preserve and quantify missing identifiers, duplicate IDs, or source-quality limitations; do not silently impute or suppress them.
-- REVIEW: investigate item/order revenue differences and other ambiguous source semantics; do not force equality without an evidenced business rule.
-- UNAVAILABLE: the query has not been run or its result set/job evidence is absent. It is not a PASS.
+- **PASS:** the specific check returned the expected values under its documented rule. Empty exception-only result sets are PASS only after the query was actually executed.
+- **FAIL:** stop release acceptance for the affected output until the cause is corrected and the check rerun.
+- **WARN:** preserve and quantify missing identifiers, duplicate IDs, or source-quality limitations; do not silently impute or suppress them.
+- **REVIEW:** investigate item/order revenue differences and other ambiguous source semantics; do not force equality without an evidenced business rule.
+- **UNAVAILABLE:** the query has not been run or its result set/job evidence is absent. It is not a PASS.
 
 
 
 
 ## Funnel-segmentation extension v1.1
 
-Implementation status: SQL and documentation are added on the focused branch.  
-Runtime status: UNAVAILABLE in this session. No live source schema result, category coverage, acquisition coverage, segment table, validation result, reconciliation value, or BigQuery job ID is claimed.
+**Implementation status:** SQL and documentation are added on the focused branch.  
+**Runtime status:** **UNAVAILABLE** in this session. No live source schema result, category coverage, acquisition coverage, segment table, validation result, reconciliation value, or BigQuery job ID is claimed.
 
 ### Attribution and source-field scope
 
-The existing staging model maps GA4 `traffic_source.source` and `traffic_source.medium` to `first_user_source` and `first_user_medium`. Google documents `traffic_source` as the source that first acquired the user. It does not change when the user later arrives from another campaign, so these new mart dimensions are explicitly first-user dimensions, not session attribution. See the GA4 BigQuery export schema (Link: https://support.google.com/analytics/answer/7029846).
+The existing staging model maps GA4 `traffic_source.source` and `traffic_source.medium` to `first_user_source` and `first_user_medium`. Google documents `traffic_source` as the source that first acquired the user. It does not change when the user later arrives from another campaign, so these new mart dimensions are explicitly first-user dimensions, not session attribution. See the [GA4 BigQuery export schema](https://support.google.com/analytics/answer/7029846).
 
 The added source profiler inventories primary and optional item category paths, device paths, first-user traffic-source paths, and optional collected-event/session-last-click paths across the exact 2020-11-01 through 2021-01-31 daily tables. It also measures actual value coverage for `items.item_category`, device category, first-user source/medium, and event-parameter source/medium candidates. Optional paths are reported from metadata rather than referenced directly by the model. The mart uses only the existing staged primary category, device category and first-user source/medium fields.
 
@@ -89,7 +106,7 @@ The original six-mart v1.0 contract remains 66 columns and is unchanged. The ext
 
 ### Single required runtime action
 
-The connected BigQuery query runtime is not available in this session. Do not rerun the full warehouse build. In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location. Run the profile batch first, then the focused extension build, then the validation batch. Preserve the job ID for each script and all seven profile result sets, four fixture assertion outcomes, and 25 validation result sets. Attach or export those actual results for review.
+No authenticated BigQuery query execution is recorded for this release pass. Do not rerun the full warehouse build. In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location. Run the profile batch first, then the focused extension build, then the validation batch. Preserve the job ID for each script and all seven profile result sets, four fixture assertion outcomes, and 25 validation result sets. Attach or export those actual results for review.
 
 ### Extension evidence register
 
@@ -148,11 +165,11 @@ The connected BigQuery query runtime is not available in this session. Do not re
 
 | Date | Build script | Build result | Validation script | Validation result | Job IDs | Data-quality outputs |
 |---|---|---|---|---|---|---|
-| 2026-12-06 | `sql/99_build_all.sql` | SUCCESS recorded; 16 statements (3 dataset declarations + 13 table builds) | `sql/98_validate_all.sql` | Query completed recorded; result sets not reviewed | Not present in repository evidence | Pending review; no PASS/FAIL statuses or source counts claimed |
+| 2026-12-06 | `sql/99_build_all.sql` | User-reported SUCCESS; 3 dataset declarations + 13 original table builds | `sql/98_validate_all.sql` | Query completion reported; results not reviewed | Historical job IDs not present | No data-quality PASS/FAIL outcomes accepted |
 
 ## Triage rules
 
-- FAIL: stop use of the affected mart until resolved or an evidenced source exception is documented.
-- WARN: quantify and disclose; do not silently drop or impute source data.
-- REVIEW: investigate the difference and source semantics. In particular, item-level revenue need not equal order-level revenue.
-- PASS: the specific check passed under its stated rule; it does not prove semantic completeness of all upstream data.
+- **FAIL:** stop use of the affected mart until resolved or an evidenced source exception is documented.
+- **WARN:** quantify and disclose; do not silently drop or impute source data.
+- **REVIEW:** investigate the difference and source semantics. In particular, item-level revenue need not equal order-level revenue.
+- **PASS:** the specific check passed under its stated rule; it does not prove semantic completeness of all upstream data.
