@@ -1,168 +1,94 @@
-# Data quality report
+# Data quality and runtime status
 
-## Runtime acceptance status: 19 December 2026
+## Current status
 
+The original 13 table warehouse build was reported successful on 6 December 2026. It completed 16 statements, including three dataset declarations and 13 table builds.
 
-### Engineering changes recorded on 19 December 2026
+The two version 1.1 funnel segment tables were added later. They still need a focused build and live checks.
 
-The implementation branch now adds an optional versioned Cloud Storage landing route and a repeatable BigQuery staging-performance comparison. Each GCS run exports to a unique UTC snapshot folder, verifies the snapshot through a temporary external table, then updates the stable external table and raw-source view. Failed verification removes the temporary external-table metadata and does not switch the source view. The public BigQuery source remains the default when GCS landing is not run.
+The repository contains 25 SQL checks and an event item grain fixture. Automated validation checks the SQL source and the test structure. It does not run the warehouse queries.
 
-The optimised staging model is date-partitioned and clustered, groups exact duplicate source rows by compact SHA-256 fingerprints while preserving multiplicity, and consolidates nested event-parameter extraction. The baseline, all-column parity query and BigQuery job-statistics query are committed. No measured runtime improvement is claimed until the BigQuery jobs have run and parity has passed.
+No live counts, revenue totals, coverage rates, duplicate counts or parity results are recorded here until the queries have been run and their outputs reviewed.
 
-The current versioned-snapshot implementation passed CI on code revision `e291e5d`: 74 Python tests passed on Python 3.10, 3.11 and 3.12, and 205 static SQL source checks passed. See [Python CI run 50472631196](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631196) and [SQL validation run 50472631219](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631219). CI validates code and source structure, not live GCP execution.
+## Run the checks
 
+Use the project `commerceiq-ecommerce-analytics` and the US location.
 
-### Release decision
+1. Run `sql/97_profile_all.sql` to inspect the source tables and values.
+2. Run `sql/99_build_funnel_segment_performance.sql` to create the two version 1.1 tables.
+3. Run `sql/98_validate_all.sql` to execute the event item fixture and all 25 checks.
+4. Review every result set. Save the job IDs and the returned values.
 
-Runtime data-quality acceptance: UNAVAILABLE: current BigQuery result values are not present in the recorded execution evidence. No result counts, revenue totals, key-coverage values, mart uniqueness outcomes, or live schema outputs are claimed here. The SQL foundation is statically checked, but the completion criterion requires measured result values.
+Do not rerun `sql/99_build_all.sql` for this validation pass. It rebuilds all 15 models.
 
-The 13 model tables were previously reported as materialized successfully in the user's BigQuery Sandbox project on 2026-12-06. Do not rebuild them for this final validation pass. The latest strengthened validation batch must be run against those existing tables. The additive funnel-segmentation bridge and mart are not part of that historical materialization record and require the focused build before their checks can run.
+## Data quality checks
 
-### One-time execution path: validate existing marts
+| Check | Purpose |
+|---|---|
+| 01 | Find transaction IDs used by more than one purchase event. Review these as warnings. |
+| 02 | Measure missing user, session and transaction identifiers. |
+| 03 | Find invalid product identifiers and quantities. |
+| 04 | Compare source purchase revenue with canonical transactions and daily totals. |
+| 05 | Check event and item row counts and revenue grain. |
+| 06 | Check identified session reach across funnel stages. |
+| 07 | Check cohort months, retention values and denominators. |
+| 08 | Find invalid financial values and missing amounts. |
+| 09 | Check the logical key for each original mart. |
+| 10 | Check the 66 column version 1.0 mart contract. |
+| 11 | Compare the exact user and session key sets. |
+| 12 | Report timestamp ties and funnel stage order issues. |
+| 13 | Report conflicting product names, brands and categories. |
+| 14 | Compare source and model transaction identifiers. |
+| 15 | Check cohort and observed window RFM calculations. |
+| 16 | Check event dates and the source date window. |
+| 17 | Check item parent keys and item offsets. |
+| 18 | Compare item revenue with order revenue. A difference needs review. |
+| 19 | Check that every source field used by the models exists. |
+| 20 | Report repeated event parameter keys. |
+| 21 | Check the 14 column version 1.1 mart contract. |
+| 22 | Check the session category pair and segment mart grain. |
+| 23 | Check category attribution and missing categories. |
+| 24 | Check segment counts and rate calculations. |
+| 25 | Reconcile distinct sessions and funnel stages to the original funnel. |
 
-In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location:
+The event item fixture shows why event revenue must not be summed after item rows are expanded. It uses a small controlled example and is not a source data result.
 
-1. For the existing warehouse, run `sql/97_profile_all.sql` once. It now contains six profiler modules. The new funnel-segmentation profiler returns separate metadata and value-coverage result sets, so inspect all seven result sets. The metadata-only inventories remain metadata-only; value queries retain the fixed 2020-11-01 through 2021-01-31 window.
-2. For the additive extension, run `sql/99_build_funnel_segment_performance.sql` once. It creates only `int_session_funnel_segments` and `mart_funnel_segment_performance`; it does not rebuild the original 13 tables.
-3. Run `sql/98_validate_all.sql` once. It executes the four fixture assertions and the 25 numbered validation queries against the existing warehouse plus the newly built extension. The validation batch includes source-reconciliation checks and may scan the three-month public source window; review the bytes-processed estimate before running.
-4. In BigQuery's All results panel, inspect every returned result set. Copy/export the actual rows, and record the query job IDs. Do not rely only on the overall “Query completed” indicator.
+## Result rules
 
-Do not run `sql/99_build_all.sql` for this pass. That file is the initial/rebuild entry point, not a validation step.
+- PASS means the query returned the expected result.
+- FAIL means the affected model or metric needs to be corrected.
+- WARN means the source contains a condition that should be measured and disclosed.
+- REVIEW means the values need an explanation before they can be used.
+- UNAVAILABLE means the query has not run or the result was not saved.
 
-### Current evidence register
+A successful query job does not mean every data quality check passed. Empty exception result sets count as a pass only when the query ran successfully.
 
-| Evidence item | Required evidence | Current status | Actual value |
-|---|---|---|---|
-| Prior model materialization | Build job ID and 16-statement completion record | Recorded historically; job ID not present | 2026-12-06; 3 dataset declarations + 13 table builds; user-reported SUCCESS |
-| Current source profiling | Seven result sets from six profiler modules in `97_profile_all.sql` | UNAVAILABLE | Not executed / results not provided |
-| Current 25-check validation | All 25 validation result sets from `98_validate_all.sql` | UNAVAILABLE | Not rerun after latest strengthening |
-| Source event rows and event names | Event inventory output | UNAVAILABLE | No count claimed |
-| Source item rows and item-field coverage | Nested parameter/item coverage output | UNAVAILABLE | No count claimed |
-| Missing user/session/transaction identifiers | Identifier coverage output | UNAVAILABLE | No percentages or counts claimed |
-| Canonical transaction counts | Transaction coverage and revenue test | UNAVAILABLE | No count claimed |
-| Source → canonical transaction revenue | Validation check 04 | UNAVAILABLE | No totals or difference claimed |
-| Canonical transaction → daily mart revenue | Validation check 04 | UNAVAILABLE | No totals or difference claimed |
-| Source/model session-key equality | Validation check 11 | UNAVAILABLE | No set-difference counts claimed |
-| Source/model transaction-ID equality | Validation check 14 | UNAVAILABLE | No set-difference counts claimed |
-| Item parent, offset, and row preservation | Validation checks 05 and 17 | UNAVAILABLE | No runtime status claimed |
-| Item-versus-order revenue | Validation check 18 | UNAVAILABLE | Must be REVIEW when available amounts differ; UNAVAILABLE when inputs are missing |
-| Six mart logical-key uniqueness | Validation check 09 | UNAVAILABLE | Static SQL reviewed; live duplicate groups not known |
-| Six-mart schema and 66 columns/types | Validation check 10 | Static PASS only | 66 expected contract tuples match the checked-in schema test; live BigQuery schema result not available |
-| Cohort and RFM cutoff/denominators | Validation checks 07 and 15 | UNAVAILABLE | No cohort/RFM result values claimed |
-| Event/item regression fixture | Four ASSERT statements in validation batch | Static PASS only | Fixture code is present; latest runtime assertion completion is not available |
+## Modelling rules
 
-### Static release checks completed on the branch
+Event revenue stays at event or transaction grain. Item revenue stays at item grain. Refunds are checked but are not subtracted from gross purchase revenue.
 
-- Six profiler modules are included in `sql/97_profile_all.sql`. The five original queries retain their methodology, and the new profiler returns two result sets for category/acquisition schema inventory and value coverage.
-- All 25 query bodies in `sql/98_validate_all.sql` match their standalone files after substituting `YOUR_GCP_PROJECT` with `commerceiq-ecommerce-analytics`.
-- The validation batch contains one event/item fixture with four assertions and exactly 25 numbered tests.
-- The frozen v1.0 contract contains 66 mart column/type tuples and matches the schema-contract test without changing any consumer-facing names or types.
-- Historical SQL source validation passed 185 checks on an earlier extension revision (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47700841794). It is superseded by the current PR source-validation run, which passed 205 checks across 15 model builds, six profiler modules, the fixture, 25 validation queries, the original 66-column v1.0 contract, the 14-column v1.1 extension and the GCS/performance source contracts (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631219). The job log explicitly states that no BigQuery query was executed. These checks validate source structure and consistency only; they do not establish live data-quality results.
+A session uses both `user_pseudo_id` and `ga_session_id`. A transaction needs a non empty transaction ID.
 
-- The earlier main-branch cross-layer snapshot `7151b5e910ed1edf81f13eb5835d1496997c99cf` passed 62 Python tests and 671 Power BI source checks. Those historical runs (Python: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544907; Power BI: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47695544844) predate the later seven-table / 53-measure / 39-visual report definition. The later Power BI source validation reported 767 checks (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47702694275). The current PR's Python CI passed 74 tests on each of Python 3.10, 3.11 and 3.12 (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631196). These workflows validate fixtures and source definitions. They do not execute the BigQuery profiling/validation queries or refresh and render the report in Power BI Desktop.
+Funnel measures describe stage reach. They do not prove event order. A session can appear in more than one product category, so category totals are session category pairs rather than unique sessions.
 
-### Result classification rules
+First user source and medium describe how the user was first acquired. They are not session attribution.
 
-- PASS: the specific check returned the expected values under its documented rule. Empty exception-only result sets are PASS only after the query was actually executed.
-- FAIL: stop release acceptance for the affected output until the cause is corrected and the check rerun.
-- WARN: preserve and quantify missing identifiers, duplicate IDs, or source-quality limitations; do not silently impute or suppress them.
-- REVIEW: investigate item/order revenue differences and other ambiguous source semantics; do not force equality without an evidenced business rule.
-- UNAVAILABLE: the query has not been run or its result set/job evidence is absent. It is not a PASS.
+Cohorts use the first purchase observed in the sample window. RFM values describe the same observed window and are not lifetime values.
 
+## Evidence record
 
+| Item | Current status |
+|---|---|
+| Original 13 table build | Reported successful on 6 December 2026 |
+| Six version 1.0 marts | Included in the original build record |
+| Version 1.1 bridge and mart | Focused live build required |
+| Source profiling | Run and review required |
+| 25 SQL checks | Run and review required |
+| GCS snapshot export | Run and inspect the manifest |
+| Staging parity | Run after baseline and optimised staging builds |
+| SQL performance metrics | Capture from actual query jobs |
+| Dashboard refresh | Complete in the desktop report tool |
+| SQL and DAX reconciliation | Run and record actual differences |
+| Screenshots and PBIX | Create after the report is refreshed and reviewed |
 
-
-## Funnel-segmentation extension v1.1
-
-Implementation status: SQL and documentation are added on the focused branch.  
-Runtime status: UNAVAILABLE in this session. No live source schema result, category coverage, acquisition coverage, segment table, validation result, reconciliation value, or BigQuery job ID is claimed.
-
-### Attribution and source-field scope
-
-The existing staging model maps `traffic_source.source` and `traffic_source.medium` to `first_user_source` and `first_user_medium`. These fields describe the source that first acquired the user. They do not change when the user later arrives from another campaign. The new mart dimensions are first-user dimensions, not session attribution.
-
-The added source profiler inventories primary and optional item category paths, device paths, first-user traffic-source paths, and optional collected-event/session-last-click paths across the exact 2020-11-01 through 2021-01-31 daily tables. It also measures actual value coverage for `items.item_category`, device category, first-user source/medium, and event-parameter source/medium candidates. Optional paths are reported from metadata rather than referenced directly by the model. The mart uses only the existing staged primary category, device category and first-user source/medium fields.
-
-### New static test scope
-
-The extension adds five numbered checks after the original 20:
-
-| Check | Purpose | Runtime status |
-|---|---|---|
-| `21_funnel_segment_schema_contract.sql` | Verify all 14 extension columns and BigQuery types. | UNAVAILABLE |
-| `22_funnel_segment_grain.sql` | Check the mart segment key and session-category bridge key for duplicates. | UNAVAILABLE |
-| `23_funnel_segment_category_nulls.sql` | Check source category attribution and preservation of NULL-category segment rows. | UNAVAILABLE |
-| `24_funnel_segment_metric_checks.sql` | Check stage counts, rate calculations, and observed first-user source/medium coverage. | UNAVAILABLE |
-| `25_funnel_segment_reconciliation.sql` | Reconcile distinct sessions and each stage across categories to the original general funnel at event-date/device-category grain. | UNAVAILABLE |
-
-The original six-mart v1.0 contract remains 66 columns and is unchanged. The extension is a separate 14-column v1.1 contract. Category counts are not additive because a session may be associated with more than one primary category. The reconciliation test therefore uses distinct session keys across the category bridge, not a sum of category-level counts.
-
-### Single required runtime action
-
-The connected BigQuery query runtime is not available in this session. Do not rerun the full warehouse build. In BigQuery Studio, select GoogleSQL, project `commerceiq-ecommerce-analytics`, and the existing US dataset location. Run the profile batch first, then the focused extension build, then the validation batch. Preserve the job ID for each script and all seven profile result sets, four fixture assertion outcomes, and 25 validation result sets. Attach or export those actual results for review.
-
-### Extension evidence register
-
-| Evidence item | Required evidence | Current status | Actual value |
-|---|---|---|---|
-| Source schema paths | Metadata result for item categories, devices, first-user, collected-event and session-last-click fields | UNAVAILABLE | Not executed |
-| Category/device/acquisition coverage | Value-coverage result from the new profiler | UNAVAILABLE | No counts or rates claimed |
-| Focused model build | BigQuery job ID and successful creation of the two extension tables | UNAVAILABLE | Not executed; SQL CI validates source text only |
-| Extension schema | 14-column INFORMATION_SCHEMA test | Static PASS only | 14 expected column/type tuples checked in source validation; live table schema remains UNAVAILABLE |
-| Segment logical grain | Unique mart dimension key and unique session-category pair | UNAVAILABLE | Not executed |
-| Category attribution and NULLs | Source-category anti-join and NULL-category segment count comparison | UNAVAILABLE | Not executed |
-| Stage counts and rates | Non-negative counts, stage reach bounded by sessions, exact SAFE_DIVIDE rate results | UNAVAILABLE | Not executed |
-| First-user acquisition coverage | Non-null source and medium counts over identified sessions | UNAVAILABLE | No coverage values claimed |
-| General funnel reconciliation | Distinct session and stage counts matched by date/device category | UNAVAILABLE | No comparison values claimed |
-
-## Validation matrix
-
-| Check | Script | Expected behaviour / failure criteria | Execution evidence | Actual result / status |
-|---|---|---|---|---|
-| Live source schema inventory | `00_profiling/00_schema_inventory.sql` | Report nested field paths and coverage across daily event tables. | Not included in recorded validation batch. | Pending execution. |
-| Required source schema gate | `90_tests/19_required_source_field_schema.sql` | Every referenced source field path must exist across the daily source tables. | Prior version ran in the recorded batch; current version now includes float/double event-param fields and requires rerun. | Prior result set not reviewed; current result pending. |
-| Event names, counts, dates | `00_profiling/01_event_inventory.sql` | Actual event names, counts, users, and first/last dates within the source window. | Not included in recorded validation batch. | Pending execution; no event counts claimed. |
-| User/session/transaction/device/acquisition/revenue field coverage | `00_profiling/02_identifier_coverage.sql` | Return observed non-null counts by field family. | Not included in recorded validation batch. | Pending execution. |
-| Parameter and all item-field value coverage | `00_profiling/03_nested_parameter_item_coverage.sql` | Return actual typed parameter values and completeness for all item attributes used by SQL. | Expanded after recorded batch; profiling script not run. | Pending execution. |
-| Exact duplicate source rows | `00_profiling/04_source_duplicate_rows.sql` | Identify identical source records by date table. | Not included in recorded validation batch. | Pending execution. |
-| Duplicate event parameters | `90_tests/20_duplicate_event_parameter_keys.sql` | Report repeated keys within an event; ambiguous values are WARN for review. | Prior version executed in recorded batch; outputs not reviewed. | Result set pending review. |
-| Duplicate transaction identifiers | `90_tests/01_duplicate_transaction_ids.sql` | Report transaction IDs present on multiple purchase events as WARN for investigation; this does not prove duplicate delivery. | Current result set not available. | Pending execution and review; do not classify as FAIL by count alone. |
-| Missing user/session IDs | `90_tests/02_missing_identifiers.sql`, `11_session_key_coverage.sql` | Quantify missing IDs; session model must match the exact complete pair set. | Prior version executed; exact set test strengthened and batch updated. | Current validation pending rerun. |
-| Transaction identifier coverage | `90_tests/14_transaction_identifier_coverage.sql` | Source/model transaction ID sets must match; model key must be unique. Missing/duplicate source IDs WARN. | Prior version executed; exact set test strengthened and batch updated. | Current validation pending rerun. |
-| Product IDs and quantities | `90_tests/03_invalid_product_identifiers.sql` | Negative item quantity FAIL; missing product ID/quantity WARN. | Prior version executed in recorded batch; output not reviewed. | Result set pending review. |
-| Product catalogue consistency | `90_tests/13_product_catalog_consistency.sql` | Report IDs with multiple observed names, brands, or primary categories. | Prior version executed in recorded batch; output not reviewed. | Result set pending review. |
-| Source/model/daily gross revenue reconciliation | `90_tests/04_purchase_revenue_reconciliation.sql` | Source, transaction, and daily mart totals must agree within USD 0.01 under the same canonical event rule. | Prior version executed in recorded batch; output not reviewed. | Actual amounts/delta/status pending. |
-| Item/order revenue diagnostic | `90_tests/18_item_vs_order_revenue_diagnostic.sql` | MATCH within USD 0.01, REVIEW when amounts differ, UNAVAILABLE for null inputs. | Prior version executed in recorded batch; output not reviewed. | Review outcomes pending. |
-| Event/item row preservation | `90_tests/05_event_item_multiplication.sql`, `17_item_grain_integrity.sql` | Event rows/revenue and item-position count must be preserved; each item must have a valid parent and offset. | Prior version executed; item linkage/offset validation strengthened and batch updated. | Current validation pending rerun. |
-| Funnel event reach | `90_tests/06_funnel_event_coverage.sql` | Identified session reach cannot exceed event rows; zero-stage coverage is WARN. | Prior version executed in recorded batch; output not reviewed. | Result set pending review. |
-| Funnel timestamp diagnostics | `90_tests/12_funnel_event_sequence_diagnostics.sql` | Report inversions/ties as WARN; never assert exact device-side order from timestamp ties. | Prior version executed in recorded batch; output not reviewed. | Result set pending review. |
-| Cohort calculations | `90_tests/07_invalid_cohort_calculations.sql`, `15_customer_rfm_cohort_quality.sql` | Cohort rates/denominators/month offsets must reconcile; month-zero retention must be 100%; RFM snapshot/keys/recency/frequency valid. | Prior version executed; cutoff and denominator checks strengthened and batch updated. | Current validation pending rerun. |
-| Financial null/negative checks | `90_tests/08_financial_value_checks.sql` | Negative purchase/refund/item prices or revenue FAIL; null purchase/refund amounts, item revenue, and item prices WARN. USD and local refund nulls are reported separately; refund amounts are diagnostic only. | Prior version executed in recorded batch; output not reviewed. | Result set pending review. |
-| Event-date validity | `90_tests/16_event_date_validity.sql` | Null, unparsable, or out-of-window event dates FAIL. | Prior version executed in recorded batch; output not reviewed. | Result set pending review. |
-| Mart logical grain | `90_tests/09_mart_grain_checks.sql` | All six mart primary logical keys must be unique. | Prior version executed in recorded batch; output not reviewed. | Result set pending review. |
-| Mart schema contract | `90_tests/10_mart_schema_contract.sql` | All 66 expected columns/types exist with no extras. No rows means schema PASS. | Prior version executed in recorded batch; output not reviewed. | Result set pending review. |
-| Event/item revenue multiplication fixture | `95_fixtures/fixture_event_item_grain.sql` | Demonstrate event revenue stays 125 before and after a safe event-grain sum; naïve post-UNNEST sum is 225. | Prior version executed in recorded batch. | Script execution recorded; assertion outcomes not separately retained. |
-
-## Financial and funnel safeguards
-
-1. Event-level purchase revenue remains in `stg_events` and canonical transaction rows. Item-level revenue remains in the event-item and canonical transaction-item models. Never sum event revenue after item unnesting.
-2. Purchase events without transaction IDs remain in event counts and session purchase reach where session IDs exist; they do not create transaction rows or transaction revenue.
-3. Refund value is staged and checked but is not deducted from gross purchase revenue. No net-revenue mart KPI is published.
-4. Sessions use the pair `(user_pseudo_id, ga_session_id)`. Incomplete pairs remain in staging and are not assigned fabricated session keys.
-5. Funnel metrics are overlapping session-stage reach ratios. Timestamp ties and missing batch-order fields prevent exact device-side sequencing.
-6. Cohorts are based on first purchase observed within the short sample window, not lifetime-first; later cohorts are immature/censored.
-7. Product attributes may conflict. The dimension selects the latest non-null values with deterministic tie-breaking; the conflict query reports differences.
-8. RFM is raw observed-window recency, frequency, and monetary value, with no invented score bands.
-
-## Runtime evidence log
-
-| Date | Build script | Build result | Validation script | Validation result | Job IDs | Data-quality outputs |
-|---|---|---|---|---|---|---|
-| 2026-12-06 | `sql/99_build_all.sql` | SUCCESS recorded; 16 statements (3 dataset declarations + 13 table builds) | `sql/98_validate_all.sql` | Query completed recorded; result sets not reviewed | Not present in repository evidence | Pending review; no PASS/FAIL statuses or source counts claimed |
-
-## Triage rules
-
-- FAIL: stop use of the affected mart until resolved or an evidenced source exception is documented.
-- WARN: quantify and disclose; do not silently drop or impute source data.
-- REVIEW: investigate the difference and source semantics. In particular, item-level revenue need not equal order-level revenue.
-- PASS: the specific check passed under its stated rule; it does not prove semantic completeness of all upstream data.
+Record the date, job ID, source mode, date window and actual result for every runtime check. Keep the output files with the release notes. Do not replace missing results with sample values.
