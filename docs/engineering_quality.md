@@ -53,7 +53,7 @@ The latest completed branch checks report:
 - 216 SQL source checks passed across 15 model builds, six profilers, 25 data quality checks and both data contracts.
 - 767 dashboard source checks passed across seven marts, two date dimensions, five relationships, 53 measures, four pages and 39 visuals.
 
-See the [Python tests](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484522), [SQL checks](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484536) and [dashboard checks](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484530).
+The run IDs are 50480484522 for Python, 50480484536 for SQL and 50480484530 for the dashboard.
 
 These checks validate code and source definitions. They do not run the warehouse queries or refresh the dashboard in the desktop tool.
 
