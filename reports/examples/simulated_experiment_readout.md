@@ -1,4 +1,4 @@
-# Simulated experiment readout - recommendation placement
+# Simulated experiment readout
 
 Status: SIMULATED ONLY. The 20,000 user-level observations in this report were generated with seed 42. They are not GA4 events, actual customer behaviour or historical business performance.
 
