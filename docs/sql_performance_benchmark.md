@@ -35,13 +35,13 @@ python scripts/run_staging_benchmark.py \
   --output-dir artifacts/bigquery-runtime
 ~~~
 
-The runner dry-runs both builds first, disables query caching for all submitted jobs, creates two temporary sibling tables (`stg_events_baseline` and `stg_events_optimized_benchmark`) inside the existing staging dataset, then runs the full-row parity query. It does not replace the canonical `stg_events` table. Filtered-read comparisons execute only when row counts match and both anti-join and mismatch counts are zero.
+The runner dry-runs both builds first, disables query caching for all submitted jobs, creates two temporary sibling tables (`stg_events_baseline` and `stg_events_optimized_benchmark`) inside the existing staging dataset, then runs the full-row parity query. The optimized table is generated from the isolated candidate SQL; it does not replace the canonical `stg_events` table or alter the normal build wrapper. Filtered-read comparisons execute only when row counts match and both anti-join and mismatch counts are zero.
 
 The runner writes a machine-readable JSON report and a Markdown summary containing the run parameters, preflight estimates, BigQuery job IDs, and measured job metrics.
 
 ## Manual SQL review
 
-The comparison is also available as three SQL files:
+The comparison is also available as four SQL files:
 
 1. sql/96_performance/00_baseline_stg_events.sql creates a copy of the original transformation.
 2. sql/10_staging/stg_events.sql builds the optimized table.
@@ -66,7 +66,7 @@ A successful workflow run is the required evidence for output parity and live Bi
 
 Compare full-table build metrics separately from filtered-read metrics. Partitioning and clustering may improve eligible downstream filters; they do not guarantee a faster full-table build. Consolidated parameter extraction and duplicate grouping are hypotheses to measure, not established improvements.
 
-Accept the optimization only if baseline and optimized row counts match, optimized-only and baseline-only rows are both zero, full-row mismatches are zero, and the existing SQL source validator and Python tests pass.
+Keep the candidate isolated until baseline and optimized row counts match, optimized-only and baseline-only rows are both zero, full-row mismatches are zero, and the existing SQL source validator and Python tests pass. Only then propose a separate implementation change to the canonical staging model.
 
 Do not publish a speedup or cost reduction until measured values are available. A passing source validator, dry-run estimate, or local unit test is not runtime evidence.
 
