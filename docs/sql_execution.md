@@ -32,11 +32,14 @@ Run `sql/00_setup.sql` only when executing the modular model files individually.
 ## Optional Cloud Storage landing
 
 For a reproducible raw-data landing layer, follow [docs/gcs_landing.md](gcs_landing.md).
-The CLI exports the fixed GA4 window to Snappy Parquet, creates and verifies
-`commerceiq_raw.ga4_events_gcs`, then switches
-`commerceiq_raw.ga4_events_source` to the external table. The standard staging
-build then consumes the landed data without changing the remaining SQL models.
-The profiler continues to inspect the original public source independently.
+Each CLI run exports the fixed GA4 window to Snappy Parquet under a unique UTC
+snapshot folder, verifies it through a temporary external table, then updates
+`commerceiq_raw.ga4_events_gcs` and switches
+`commerceiq_raw.ga4_events_source` only after verification. Older snapshot
+folders remain available until removed by a configured GCS lifecycle policy.
+The standard staging build consumes the latest verified snapshot without
+changing the remaining SQL models. The profiler continues to inspect the
+original public source independently.
 
 ## SQL performance controls
 
