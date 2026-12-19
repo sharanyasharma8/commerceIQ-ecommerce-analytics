@@ -53,7 +53,10 @@ Static validation and CI are not substitutes for BigQuery execution, result revi
 
 ## Automated validation
 
-The latest completed PR checks for the GCS and SQL performance change are linked in [PR #12](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/12). The verified revision at the time of this update reported 73 Python tests passing on Python 3.10, 3.11 and 3.12, plus 205 SQL source checks. Subsequent versioned-snapshot hardening adds tests and has its own CI run; check the PR's latest status before treating those older counts as current.
+The current GCS and SQL performance implementation passed CI on code revision `e291e5d` in [PR #12](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/12):
+
+- **Python CI:** 74 tests passed on Python 3.10, 3.11 and 3.12; Ruff, compilation, CLI smoke tests and optional BigQuery/Cloud Storage dependency imports passed. [Run 50472631196](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631196).
+- **SQL source validation:** 205 checks passed across 15 model builds, six profilers, 25 data-quality checks, the 66-column v1.0 contract and the 14-column v1.1 extension. [Run 50472631219](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631219).
 
 The SQL source check validates model inventory, profiler and test-batch composition, source contracts and performance-layer assets. It explicitly reports that no BigQuery query was executed.
 
