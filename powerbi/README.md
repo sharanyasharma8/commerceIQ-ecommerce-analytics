@@ -42,6 +42,6 @@ Open `CommerceIQ.pbip` in the current 64-bit Power BI Desktop. The model paramet
 | `pDataProjectId` | `commerceiq-ecommerce-analytics` |
 | `pMartsDataset` | `commerceiq_marts` |
 
-Build the additive v1.1 table using `sql/99_build_funnel_segment_performance.sql`, then authenticate through the native Google BigQuery connector and refresh all seven tables. Follow `data_source_and_refresh.md` for the full procedure.
+Build the additive v1.1 table using `sql/99_build_funnel_segment_performance.sql`, then authenticate through the native BigQuery connector and refresh all seven tables. Follow `data_source_and_refresh.md` for the full procedure.
 
 The source project is maintained as PBIP, PBIR and TMDL. The funnel extension counts session-category pairs, keeps first-user source/medium semantics explicit and does not claim sequential stage drop-offs. A genuine refreshed `.pbix` file and rendered page screenshots must be produced after Desktop load, refresh and visual review. Static source validation does not replace those steps.
