@@ -23,7 +23,7 @@ Observed retention and purchase activity differ by cohort age and customer RFM p
 
 1. Preserve the SQL retention rate by cohort and months since first purchase.
 2. Define the descriptive repeat-purchase group as `frequency_transactions > 1`.
-3. Compare descriptive RFM bands: single (1), repeat (2 to 3), frequent (4+) , recent (0 to 30 days), cooling (31 to 60 days), and lapsed (more than 60 days).
+3. Compare descriptive RFM bands: single (1), repeat (2 to 3), frequent (4+), recent (0 to 30 days), cooling (31 to 60 days), and lapsed (more than 60 days).
 4. Report observed-window monetary value only. Do not estimate lifetime value.
 
 ## Numerical results
