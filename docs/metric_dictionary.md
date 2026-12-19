@@ -18,7 +18,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Gross purchase revenue (USD)
 
-- Business definition: Total purchase revenue in USD on canonical identified transactions in the sample window.
+- Definition: Total purchase revenue in USD on canonical identified transactions in the sample window.
 - Formula: SUM(transaction_revenue_usd).
 - Numerator: Sum of canonical transaction ecommerce.purchase_revenue_in_usd.
 - Denominator: Not applicable.
@@ -30,18 +30,18 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Refund value
 
-- Business definition: GA4 ecommerce refund amount observed on refund events.
+- Definition: GA4 ecommerce refund amount observed on refund events.
 - Formula: No aggregate refund KPI is published in the marts.
 - Numerator / denominator: Not applicable in contracted outputs.
 - Source fields: ecommerce.refund_value_in_usd, ecommerce.refund_value, event_name='refund'.
 - Aggregation grain: Event in staging only.
 - Inclusions / exclusions: Retained in stg_events for QA; not subtracted from purchase gross revenue.
 - Null handling: Missing refund amounts remain NULL.
-- Known limitations: The contract does not define net revenue or refund rate. Do not derive either without separately agreed business semantics.
+- Known limitations: The contract does not define net revenue or refund rate. Do not derive either without separately agreed metric rules.
 
 ### Distinct transactions
 
-- Business definition: Number of unique non-empty transaction IDs observed on purchase events.
+- Definition: Number of unique non-empty transaction IDs observed on purchase events.
 - Formula: Row count of int_transactions after one canonical purchase event per transaction ID is selected.
 - Numerator / denominator: Count / not applicable.
 - Source fields: event_name, ecommerce.transaction_id.
@@ -52,7 +52,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Average order value (AOV, USD)
 
-- Business definition: Mean gross USD purchase revenue per canonical transaction with known USD revenue.
+- Definition: Mean gross USD purchase revenue per canonical transaction with known USD revenue.
 - Formula: Gross purchase revenue USD / count of canonical transactions with non-null USD revenue.
 - Numerator: Sum of canonical transaction USD purchase revenue.
 - Denominator: COUNTIF(transaction_revenue_usd IS NOT NULL).
@@ -64,7 +64,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Product item revenue (USD)
 
-- Business definition: Sum of source item-level USD revenue for canonical transaction items.
+- Definition: Sum of source item-level USD revenue for canonical transaction items.
 - Formula: SUM(items.item_revenue_in_usd) over int_transaction_items.
 - Numerator / denominator: Item revenue sum / not applicable.
 - Source fields: items.item_id, items.item_revenue_in_usd.
@@ -77,7 +77,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Product view events and product-view item rows
 
-- Business definition: An event count and an item-row count answering different questions.
+- Definition: An event count and an item-row count answering different questions.
 - Formula: Event count = count of source rows with event_name='view_item'; product item count = count of event-item rows with event_name='view_item' and product ID.
 - Numerator / denominator: Count / not applicable.
 - Source fields: event_name, items.item_id.
@@ -88,7 +88,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Add-to-cart events, item rows, and sessions
 
-- Business definition: Event count, item row count, and identified session reach for add-to-cart.
+- Definition: Event count, item row count, and identified session reach for add-to-cart.
 - Formula: Event count = count of add_to_cart events; product item rows = count of item rows on those events with product ID; session measure = count identified sessions with one or more add_to_cart events.
 - Source fields: event_name='add_to_cart', items.item_id, user_pseudo_id, event_params['ga_session_id'].
 - Aggregation grain: Event date, product ID, or session respectively.
@@ -98,7 +98,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Checkout sessions
 
-- Business definition: Identified sessions containing at least one begin_checkout event.
+- Definition: Identified sessions containing at least one begin_checkout event.
 - Formula: Count sessions with has_begin_checkout=TRUE.
 - Source fields: event_name='begin_checkout' and complete session key.
 - Aggregation grain: Session first-observed date and device segment.
@@ -108,7 +108,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Purchase conversion rate
 
-- Business definition: Share of identified sessions with at least one purchase event.
+- Definition: Share of identified sessions with at least one purchase event.
 - Formula: Purchase sessions / identified sessions.
 - Numerator: Identified sessions where has_purchase=TRUE.
 - Denominator: All identified sessions in the same group.
@@ -120,7 +120,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Funnel stage reach ratios
 
-- Business definition: Ratios between sessions that reached adjacent named stages, regardless of timestamp order.
+- Definition: Ratios between sessions that reached adjacent named stages, regardless of timestamp order.
 - Formulas: View-to-cart = add-to-cart sessions / product-view sessions; cart-to-checkout = checkout sessions / add-to-cart sessions; checkout-to-purchase = purchase sessions / checkout sessions.
 - Numerators / denominators: Distinct identified session counts within the same date/device/OS/browser segment.
 - Source fields: view_item, add_to_cart, begin_checkout, purchase, and the session key.
@@ -133,7 +133,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Repeat purchase rate
 
-- Business definition: Share of identified purchasing customers with two or more canonical transaction IDs in the sample window.
+- Definition: Share of identified purchasing customers with two or more canonical transaction IDs in the sample window.
 - Formula: Count customers with frequency_transactions >= 2 / count customers with frequency_transactions >= 1.
 - Numerator: Identified customer keys with at least two canonical transactions.
 - Denominator: All customer keys with at least one canonical transaction.
@@ -145,7 +145,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Cohort retention
 
-- Business definition: Share of customers whose first canonical purchase observed within the sample window belongs to a cohort month and who also purchase in a given activity month.
+- Definition: Share of customers whose first canonical purchase observed within the sample window belongs to a cohort month and who also purchase in a given activity month.
 - Formula: Retained customers in cohort/activity month / total identified customers in the cohort.
 - Numerator: Distinct cohort customers with one or more canonical transactions in the activity month.
 - Denominator: Distinct customer keys whose first observed sample-window purchase month equals the cohort month.
@@ -157,7 +157,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### Customer monetary value
 
-- Business definition: Historical sum of canonical transaction USD purchase revenue attributed to an identified customer.
+- Definition: Historical sum of canonical transaction USD purchase revenue attributed to an identified customer.
 - Formula: Sum non-null transaction revenue by type-prefixed customer key.
 - Numerator / denominator: Customer revenue sum / not applicable.
 - Source fields: Transaction ID, purchase revenue in USD, customer key.
@@ -168,7 +168,7 @@ This dictionary defines the KPIs exposed by the SQL pipeline. Exact mart names a
 
 ### RFM measures and cutoff
 
-- Business definition: Raw recency, frequency, and monetary inputs for identified purchasers at the maximum valid event date in the source window.
+- Definition: Raw recency, frequency, and monetary inputs for identified purchasers at the maximum valid event date in the source window.
 - Formula: Recency = snapshot date minus last purchase date; frequency = canonical transaction count; monetary = sum of non-null canonical transaction USD purchase revenue.
 - Source fields: Event date, purchase date, transaction ID, transaction revenue, customer key.
 - Aggregation grain: One row per customer.
