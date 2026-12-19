@@ -27,12 +27,14 @@ def _read_sql(sql_root: Path, relative_path: str, project: str) -> str:
 
 
 def _benchmark_staging_sql(optimized_sql: str, project: str) -> str:
-    """Redirect the canonical staging CREATE TABLE to a benchmark-only sibling."""
+    """Require the candidate SQL to target its benchmark-only table directly."""
     canonical_target = f"`{project}.commerceiq_staging.stg_events`"
     benchmark_target = f"`{project}.commerceiq_staging.stg_events_optimized_benchmark`"
-    if canonical_target not in optimized_sql:
-        raise ValueError("Optimized staging SQL does not contain the expected canonical target.")
-    return optimized_sql.replace(canonical_target, benchmark_target, 1)
+    if canonical_target in optimized_sql:
+        raise ValueError("Optimized candidate must not target the canonical staging table.")
+    if benchmark_target not in optimized_sql:
+        raise ValueError("Optimized candidate does not target the benchmark table.")
+    return optimized_sql
 
 
 def _validate_project(project: str) -> None:
