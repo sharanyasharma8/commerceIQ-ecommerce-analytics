@@ -30,7 +30,7 @@ Product, customer RFM and device tables are full-window snapshots. They are not 
 
 ## Presentation and visual evidence
 
-The four-page report is part of the wider CommerceIQ portfolio story. See [the project presentation guide](../docs/portfolio_presentation.md) for the project narrative and metric interpretation boundaries. The `screenshots/` folder intentionally documents the capture procedure; genuine page screenshots and a refreshed PBIX must come from Power BI Desktop after a successful refresh and visual review.
+The four-page report is part of the project learning work. See [the learning guide](../docs/learning_guide.md) for the project flow and metric interpretation boundaries. The `screenshots/` folder intentionally documents the capture procedure; genuine page screenshots and a refreshed PBIX must come from Power BI Desktop after a successful refresh and visual review.
 
 ## Open and refresh
 
