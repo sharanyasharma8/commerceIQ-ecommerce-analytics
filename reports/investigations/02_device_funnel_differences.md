@@ -2,7 +2,7 @@
 
 Data status: The analysis method and report generator are implemented. Source-backed numerical results are pending execution against the materialised funnel and device marts. No fixture values are presented as historical sample findings.
 
-## Business question
+## Learning question
 
 At which shopping-funnel stages do session-based rates differ by device, and where should the journey be investigated?
 
@@ -38,10 +38,10 @@ Pending execution against the actual curated marts. The report generator produce
 - Traffic source, geography, new/returning mix and measurement loss may confound raw device comparisons.
 - Medians across source rows are descriptive and are not aggregate rates across the full period.
 
-## Business interpretation
+## What the results suggest
 
 Use the matrix to find stages and devices with relatively low rates, then verify source date coverage and denominators before interpreting differences as experience issues.
 
-## Practical recommendation
+## Next check
 
 Investigate the largest like-for-like device-stage gaps first. Confirm event instrumentation and eligible-session counts, then inspect the affected journey before proposing a controlled UX change.
