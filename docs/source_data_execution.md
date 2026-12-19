@@ -2,19 +2,20 @@
 
 ## Current status
 
-The six curated BigQuery marts are materialised in project `commerceiq-ecommerce-analytics`, dataset `commerceiq_marts`. The Python analytics package, source-rate validation, report generators and automated tests are implemented.
+The six frozen v1.0 marts were previously reported materialised in project `commerceiq-ecommerce-analytics`, dataset `commerceiq_marts`. The additive v1.1 funnel-segmentation bridge and mart have not been shown as built. The Python analytics package reads the six v1.0 marts; report generators and automated tests are implemented.
 
-The latest source profiling and strengthened SQL validation outputs still require execution and review. The three investigation reports and the seven-day report in the repository are examples or pending templates, not measured findings from the GA4 sample. No synthetic fixture or simulated experiment output may be presented as historical commerce performance.
+The v1.1 session-category bridge and segment mart still require the focused BigQuery build. The latest source profiling and 25-check SQL validation outputs require execution and review. The three investigation reports are pending templates, and the weekly report in `reports/examples/` is labelled synthetic fixture data. None is a measured finding from the GA4 sample. No synthetic fixture or simulated experiment output may be presented as historical commerce performance.
 
 Complete the source-backed workflow in this order:
 
-1. Run `sql/97_profile_all.sql` and retain its five result sets.
-2. Run `sql/98_validate_all.sql` against the existing six marts and review every result set.
-3. Read all six actual marts through BigQuery or export them as CSV/Parquet.
-4. Generate the three investigations and `reports/weekly_report.md`.
-5. Review source date coverage, row counts, SQL-to-Python rate checks, metric values and report interpretation before accepting the outputs.
+1. Run `sql/97_profile_all.sql` and retain all seven result sets from its six profiler modules.
+2. Run `sql/99_build_funnel_segment_performance.sql` once to create only the v1.1 session-category bridge and funnel-segmentation mart. Do not rebuild the original 13 tables.
+3. Run `sql/98_validate_all.sql` and review all 25 numbered checks plus the four fixture assertions. Record actual job IDs and result rows.
+4. Read the six original v1.0 marts through BigQuery or export them as CSV/Parquet.
+5. Generate the three investigations and `reports/weekly_report.md` from those actual six mart inputs.
+6. Review source date coverage, row counts, SQL-to-Python rate checks, metric values and report interpretation before accepting the outputs.
 
-Do not run `sql/99_build_all.sql` again for this validation pass. The tables already exist. The build script is reserved for initial materialisation or an intentional model rebuild.
+The Python reader currently consumes the six v1.0 marts. The v1.1 segment mart is an additional SQL and Power BI input. Do not run `sql/99_build_all.sql` again for this validation pass.
 
 ## Option A: Direct BigQuery access from Windows PowerShell
 
