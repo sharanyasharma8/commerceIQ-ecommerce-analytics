@@ -1,6 +1,13 @@
+from types import ModuleType, SimpleNamespace
+import sys
+
 import pytest
 
-from commerceiq.data_access.gcs_landing import build_export_sql, build_landing_paths
+from commerceiq.data_access.gcs_landing import (
+    build_export_sql,
+    build_landing_paths,
+    land_ga4_source_to_gcs,
+)
 
 
 def test_build_landing_paths_returns_stable_parquet_and_manifest_uris():
@@ -48,3 +55,205 @@ def test_export_query_rejects_non_wildcard_or_unsafe_uris():
         build_export_sql("gs://bucket/path/file.parquet", "20201101", "20210131")
     with pytest.raises(ValueError, match="unsupported character"):
         build_export_sql("gs://bucket/path/'bad/*.parquet", "20201101", "20210131")
+
+
+class FakeNotFound(Exception):
+    pass
+
+
+class FakeJob:
+    def __init__(self, job_id, rows=None):
+        self.job_id = job_id
+        self.rows = rows or []
+
+    def result(self):
+        return self.rows
+
+
+class FakeBigQuery:
+    def __init__(self, row_count=42):
+        self.row_count = row_count
+        self.queries = []
+        self.created_tables = []
+        self.updated_tables = []
+        self.created_datasets = []
+
+    def get_dataset(self, dataset_id):
+        return SimpleNamespace(location="US")
+
+    def create_dataset(self, dataset, exists_ok=False):
+        self.created_datasets.append((dataset, exists_ok))
+        return dataset
+
+    def query(self, sql, location):
+        self.queries.append((sql, location))
+        if sql.startswith("EXPORT DATA"):
+            return FakeJob("export-job-123")
+        return FakeJob(
+            "verification-job-456",
+            [
+                {
+                    "row_count": self.row_count,
+                    "first_source_table_suffix": "20201101" if self.row_count else None,
+                    "last_source_table_suffix": "20210131" if self.row_count else None,
+                }
+            ],
+        )
+
+    def get_table(self, table_id):
+        raise FakeNotFound(table_id)
+
+    def create_table(self, table):
+        self.created_tables.append(table)
+        return table
+
+    def update_table(self, table, fields):
+        self.updated_tables.append((table, fields))
+        return table
+
+
+class FakeBucket:
+    def __init__(self, location="US"):
+        self.location = location
+        self.reload_called = False
+        self.uploads = []
+
+    def reload(self):
+        self.reload_called = True
+
+    def blob(self, name):
+        bucket = self
+
+        class FakeBlob:
+            def upload_from_string(self, value, content_type):
+                bucket.uploads.append((name, value, content_type))
+
+        return FakeBlob()
+
+
+class FakeStorage:
+    def __init__(self, bucket):
+        self.bucket_handle = bucket
+        self.listed = []
+
+    def bucket(self, bucket_name):
+        return self.bucket_handle
+
+    def list_blobs(self, bucket_name, prefix):
+        self.listed.append((bucket_name, prefix))
+        return [SimpleNamespace(name=f"{prefix}/part-000000.parquet")]
+
+
+def install_cloud_stubs(monkeypatch):
+    google = ModuleType("google")
+    google.__path__ = []
+    api_core = ModuleType("google.api_core")
+    exceptions = ModuleType("google.api_core.exceptions")
+    exceptions.NotFound = FakeNotFound
+    cloud = ModuleType("google.cloud")
+    bigquery = ModuleType("google.cloud.bigquery")
+    storage = ModuleType("google.cloud.storage")
+
+    class Dataset:
+        def __init__(self, dataset_id):
+            self.dataset_id = dataset_id
+            self.location = None
+
+    class ExternalConfig:
+        def __init__(self, source_format):
+            self.source_format = source_format
+            self.source_uris = []
+            self.max_bad_records = None
+
+    class Table:
+        def __init__(self, table_id):
+            self.table_id = table_id
+            self.external_data_configuration = None
+            self.description = None
+            self.view_query = None
+            self.view_use_legacy_sql = None
+
+    bigquery.Dataset = Dataset
+    bigquery.ExternalConfig = ExternalConfig
+    bigquery.Table = Table
+    cloud.bigquery = bigquery
+    cloud.storage = storage
+    google.api_core = api_core
+    google.cloud = cloud
+
+    monkeypatch.setitem(sys.modules, "google", google)
+    monkeypatch.setitem(sys.modules, "google.api_core", api_core)
+    monkeypatch.setitem(sys.modules, "google.api_core.exceptions", exceptions)
+    monkeypatch.setitem(sys.modules, "google.cloud", cloud)
+    monkeypatch.setitem(sys.modules, "google.cloud.bigquery", bigquery)
+    monkeypatch.setitem(sys.modules, "google.cloud.storage", storage)
+
+
+def test_landing_workflow_exports_verifies_and_switches_source_view(monkeypatch):
+    install_cloud_stubs(monkeypatch)
+    bq = FakeBigQuery()
+    bucket = FakeBucket()
+    gcs = FakeStorage(bucket)
+
+    manifest = land_ga4_source_to_gcs(
+        project="commerceiq-ecommerce-analytics",
+        bucket="commerceiq-raw-data",
+        prefix="commerceiq/raw",
+        start_date="2020-11-01",
+        end_date="2021-01-31",
+        location="US",
+        bigquery_client=bq,
+        storage_client=gcs,
+    )
+
+    assert len(bq.queries) == 2
+    assert "EXPORT DATA OPTIONS" in bq.queries[0][0]
+    assert bq.queries[0][1] == "US"
+    assert manifest["row_count"] == 42
+    assert manifest["export_job_id"] == "export-job-123"
+    assert manifest["verification_job_id"] == "verification-job-456"
+    assert manifest["parquet_object_count"] == 1
+    assert len(bq.created_tables) == 2
+    assert bq.created_tables[0].external_data_configuration.source_format == "PARQUET"
+    assert bq.created_tables[1].view_query.endswith(
+        "`commerceiq-ecommerce-analytics.commerceiq_raw.ga4_events_gcs`"
+    )
+    assert bucket.reload_called
+    assert len(bucket.uploads) == 1
+    assert bucket.uploads[0][2] == "application/json"
+
+
+def test_landing_workflow_fails_closed_when_external_table_is_empty(monkeypatch):
+    install_cloud_stubs(monkeypatch)
+    bq = FakeBigQuery(row_count=0)
+    bucket = FakeBucket()
+    gcs = FakeStorage(bucket)
+
+    with pytest.raises(RuntimeError, match="empty"):
+        land_ga4_source_to_gcs(
+            project="commerceiq-ecommerce-analytics",
+            bucket="commerceiq-raw-data",
+            bigquery_client=bq,
+            storage_client=gcs,
+        )
+
+    assert len(bq.created_tables) == 1
+    assert not bucket.uploads
+
+
+def test_landing_workflow_rejects_bucket_location_mismatch(monkeypatch):
+    install_cloud_stubs(monkeypatch)
+    bq = FakeBigQuery()
+    bucket = FakeBucket(location="EU")
+    gcs = FakeStorage(bucket)
+
+    with pytest.raises(ValueError, match="same location"):
+        land_ga4_source_to_gcs(
+            project="commerceiq-ecommerce-analytics",
+            bucket="commerceiq-raw-data",
+            location="US",
+            bigquery_client=bq,
+            storage_client=gcs,
+        )
+
+    assert not bq.queries
