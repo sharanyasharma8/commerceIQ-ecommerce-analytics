@@ -106,6 +106,7 @@ jobs:
           BIGQUERY_PROJECT: ${{ inputs.project_id }}
           BUCKET: ${{ inputs.bucket }}
           PREFIX: ${{ inputs.prefix }}
+          MAXIMUM_BYTES_BILLED: ${{ inputs.maximum_bytes_billed }}
         run: |
           set -euo pipefail
           python scripts/land_ga4_source_to_gcs.py \
@@ -115,6 +116,7 @@ jobs:
             --start-date 2020-11-01 \
             --end-date 2021-01-31 \
             --location US \
+            --maximum-bytes-billed "$MAXIMUM_BYTES_BILLED" \
             > artifacts/bigquery-runtime/gcs_manifest.json
           cat artifacts/bigquery-runtime/gcs_manifest.json
 
