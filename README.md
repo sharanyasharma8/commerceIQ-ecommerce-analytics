@@ -38,10 +38,13 @@ The SQL pipeline contains:
 ### Cloud Storage landing
 
 The optional GCS landing workflow exports the bounded GA4 source window to
-Snappy-compressed Parquet, creates a BigQuery external table, verifies the
-export and switches the raw-source view to the GCS-backed table. See
-[the GCS landing guide](docs/gcs_landing.md) for setup, permissions and cost
-controls. The default path remains the public BigQuery source.
+Snappy-compressed Parquet in a unique UTC-stamped snapshot folder. It verifies
+the new snapshot through a temporary external table before updating the stable
+external-table reference and switching the raw-source view. Failed verification
+does not switch the source view, and older snapshots remain available for
+reproducible rebuilds. See [the GCS landing guide](docs/gcs_landing.md) for
+setup, permissions, retention and cost controls. The default path remains the
+public BigQuery source.
 
 ### Python analytics
 
@@ -70,6 +73,10 @@ The report definition includes 39 visuals, a semantic model with 53 explicit mea
 The project must be opened and refreshed in Power BI Desktop before producing the final binary `.pbix` handoff. Source validation is not a substitute for a Desktop refresh or visual review.
 
 For the GCS-backed raw landing and the repeatable BigQuery staging performance comparison, see [Cloud Storage landing](docs/gcs_landing.md) and [SQL performance benchmark](docs/sql_performance_benchmark.md).
+
+## Presenting the project
+
+For a recruiter-friendly walkthrough, architecture narrative, five-minute demo order and interview Q&A, see [the CommerceIQ portfolio presentation guide](docs/portfolio_presentation.md). A separate PowerPoint deck is also provided with the project handoff.
 
 ## Architecture
 
@@ -227,11 +234,10 @@ Authenticate through the native Google BigQuery connector, refresh all seven tab
 
 ## Verification status
 
-- The original 13-table BigQuery warehouse build was reported successful in the configured Sandbox project.
-- The combined SQL profiling and validation scripts are committed. The six-module source profiling batch and 25-check validation batch must be executed and reviewed after the focused funnel-segmentation build before data-quality sign-off.
-- SQL source validation: 185 static checks passed for the additive branch, covering 15 model builds, six profilers, 25 data-quality checks, the 66-column v1.0 contract and 14-column v1.1 extension in PR run 47700488443 (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47700841794). The job log confirms that no BigQuery query was executed.
-- Python CI: 62 tests passed on Python 3.10, 3.11 and 3.12. Ruff, compilation, report-generation smoke tests, the simulated experiment command and optional BigQuery dependency installation passed in the Power BI PR run (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47702694237).
-- Power BI source validation: 767 checks passed across the 66-column v1.0 contract, 14-column v1.1 extension, seven semantic tables, two date dimensions, five relationships, 53 explicit measures, four pages and 39 visuals in the Power BI PR run (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/47702694275).
-- Runtime acceptance still open: the v1.1 focused SQL build, current BigQuery profiling and data-quality result review remain pending. Power BI Desktop refresh, DAX execution, numerical reconciliation, rendered screenshots and PBIX export have not been completed.
+- The original 13-table BigQuery warehouse build was reported successful in the configured Sandbox project on 6 December 2026. The v1.1 funnel-segmentation extension is separate and still requires its focused live build.
+- Python CI passed 73 tests on Python 3.10, 3.11 and 3.12 on the previously completed GCS/SQL feature revision. The later versioned-snapshot hardening added another dedicated unit test; the latest CI run on PR #12 is the authoritative current result.
+- SQL source validation passed 205 static checks, covering 15 model builds, six profilers, 25 data-quality checks, the 66-column v1.0 contract and the 14-column v1.1 extension. This validates checked-in SQL structure; it does not run BigQuery.
+- The Power BI source project defines seven imported mart tables, two date dimensions, five date relationships, 53 explicit measures, four pages and 39 visuals. Prior source validation reported 767 checks. Power BI Desktop refresh, DAX execution, visual review, genuine screenshots and PBIX export remain separate runtime acceptance steps.
+- Live GCS export, external-table verification, warehouse profiling, SQL parity and before/after job metrics still require authenticated GCP execution. No performance percentage is claimed without those results.
 
 No runtime result is substituted with a fixture value, estimate or manually invented screenshot.
