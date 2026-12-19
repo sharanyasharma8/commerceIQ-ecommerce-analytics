@@ -1,8 +1,7 @@
--- Grain: one row per source GA4 event row, including exact duplicates.
--- event_id is a deterministic analytical surrogate, not a GA4 source primary key.
--- The source view defaults to the public wildcard table and can be switched to the
--- GCS-backed Parquet external table by scripts/land_ga4_source_to_gcs.py.
--- Partitioning supports event-date pruning; clustering supports common event/session filters.
+-- One row per source event, including exact duplicates.
+-- event_id is an analytical key, not a source ID.
+-- The source view supports public tables and optional Parquet storage.
+-- Partition and cluster columns support common event and session filters.
 CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
 PARTITION BY event_date
 CLUSTER BY event_name, user_pseudo_id, ga_session_id
@@ -27,8 +26,7 @@ hashed AS (
   FROM serialized
 ),
 deduplicated AS (
-  -- SHA-256 keeps the shuffle/grouping key compact instead of carrying the full
-  -- serialized GA4 row through the duplicate grouping operation.
+  -- Group by a compact fingerprint.
   SELECT
     source_table_suffix,
     event_fingerprint,
@@ -38,7 +36,7 @@ deduplicated AS (
   GROUP BY source_table_suffix, event_fingerprint
 ),
 expanded AS (
-  -- Recreate one row per source duplicate with stable ordinals after grouping.
+  -- Keep one output row for each source duplicate.
   SELECT
     source_table_suffix,
     event_fingerprint,
@@ -48,7 +46,7 @@ expanded AS (
   CROSS JOIN UNNEST(GENERATE_ARRAY(1, duplicate_count)) AS duplicate_ordinal
 ),
 parameterized AS (
-  -- Extract all required GA4 event parameters in one correlated array aggregation.
+  -- Read required parameters in one array pass.
   SELECT
     source_table_suffix,
     event_fingerprint,
