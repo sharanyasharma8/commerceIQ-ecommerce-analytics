@@ -2,7 +2,7 @@
 
 ## Purpose
 
-CommerceIQ can run its GA4 staging model from either the public BigQuery wildcard
+The staging model can run its GA4 staging model from either the public BigQuery wildcard
 source or a Parquet snapshot stored in Cloud Storage. The default source
 view remains pointed at the public sample. Each landing run exports the bounded
 source window into a unique UTC-stamped snapshot folder, verifies that snapshot
@@ -20,7 +20,7 @@ count, export job ID and verification job ID.
 
 - A cloud project with BigQuery enabled.
 - A Cloud Storage bucket in the same location as the BigQuery datasets (the
-  default CommerceIQ location is US).
+  default dataset location is US).
 - Application Default Credentials configured for the account running the CLI.
 - BigQuery permissions for the identity running the workflow: create query jobs, create/update the raw dataset's external table and view, and export the public source table.
 - Cloud Storage permissions for the identity submitting the export: `storage.objects.create` and `storage.objects.delete` on the bucket. The CLI also needs `storage.buckets.get`, `storage.objects.list` and `storage.objects.create` to inspect the bucket, verify Parquet objects and upload the manifest.
