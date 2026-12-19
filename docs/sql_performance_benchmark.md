@@ -41,13 +41,12 @@ The runner writes a machine-readable JSON report and a Markdown summary containi
 
 ## Manual SQL review
 
-The comparison is also available as four SQL files:
+The comparison uses these four SQL assets:
 
-1. sql/96_performance/00_baseline_stg_events.sql creates a copy of the original transformation.
-2. sql/10_staging/stg_events.sql builds the optimized table.
-3. sql/96_performance/02_staging_parity.sql compares every column by deterministic event ID, including nested source items. The optimized copy is named `stg_events_optimized_benchmark`.
-
-After both builds, sql/96_performance/01_staging_job_metrics.sql reads BigQuery job metadata for bytes processed and billed, slot milliseconds, elapsed time, and cache status.
+1. `sql/96_performance/00_baseline_stg_events.sql` creates a copy of the original transformation.
+2. `sql/96_performance/03_optimized_stg_events_candidate.sql` contains the isolated partitioned and clustered candidate. It is not called by the standard build wrapper.
+3. `sql/96_performance/02_staging_parity.sql` compares every column by deterministic event ID, including nested source items. The optimized copy is named `stg_events_optimized_benchmark`.
+4. `sql/96_performance/01_staging_job_metrics.sql` reads BigQuery job metadata for bytes processed and billed, slot milliseconds, elapsed time, and cache status.
 
 ## Authenticated BigQuery run from GitHub Actions
 
