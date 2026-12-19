@@ -43,7 +43,7 @@ jobs:
     name: GCS landing and BigQuery staging benchmark
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    environment: gcp-runtime
+    environment: cloud-runtime
     permissions:
       contents: read
       id-token: write
@@ -54,8 +54,8 @@ jobs:
           SOURCE_MODE: ${{ inputs.source_mode }}
           BUCKET: ${{ inputs.bucket }}
           MAXIMUM_BYTES_BILLED: ${{ inputs.maximum_bytes_billed }}
-          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          WIF_PROVIDER: ${{ vars.CLOUD_IDENTITY_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.CLOUD_SERVICE_ACCOUNT }}
           PROJECT_ID: ${{ inputs.project_id }}
         run: |
           set -euo pipefail
@@ -64,7 +64,7 @@ jobs:
             exit 1
           fi
           if [[ -z "$WIF_PROVIDER" || -z "$SERVICE_ACCOUNT" ]]; then
-            echo "::error::Configure GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_SERVICE_ACCOUNT variables in the gcp-runtime GitHub Environment."
+            echo "::error::Configure CLOUD_IDENTITY_PROVIDER and CLOUD_SERVICE_ACCOUNT variables in the cloud-runtime GitHub Environment."
             exit 1
           fi
           if [[ "$SOURCE_MODE" == "gcs_snapshot" && -z "$BUCKET" ]]; then
@@ -89,8 +89,8 @@ jobs:
         uses: google-github-actions/auth@v3
         with:
           project_id: ${{ inputs.project_id }}
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          workload_identity_provider: ${{ vars.CLOUD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CLOUD_SERVICE_ACCOUNT }}
           create_credentials_file: true
 
       - name: Set up gcloud
