@@ -106,6 +106,7 @@ class FakeBigQuery:
         self.created_tables = []
         self.updated_tables = []
         self.created_datasets = []
+        self.deleted_tables = []
 
     def get_dataset(self, dataset_id):
         return SimpleNamespace(location="US")
@@ -141,7 +142,6 @@ class FakeBigQuery:
         return table
 
     def delete_table(self, table_id, not_found_ok=False):
-        self.deleted_tables = getattr(self, "deleted_tables", [])
         self.deleted_tables.append((table_id, not_found_ok))
 
 
@@ -283,7 +283,7 @@ def test_landing_workflow_fails_closed_when_external_table_is_empty(monkeypatch)
         )
 
     assert len(bq.created_tables) == 1
-    assert not bq.deleted_tables if hasattr(bq, "deleted_tables") else True
+    assert not bq.deleted_tables
     assert not bucket.uploads
 
 
