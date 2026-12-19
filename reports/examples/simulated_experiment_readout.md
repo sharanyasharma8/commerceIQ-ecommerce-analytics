@@ -1,6 +1,6 @@
 # Simulated experiment readout
 
-Status: SIMULATED ONLY. The 20,000 user-level observations in this report were generated with seed 42. They are not GA4 events, actual customer behaviour or historical business performance.
+Status: SIMULATED ONLY. The 20,000 user-level observations in this report were generated with seed 42. They are not GA4 events, observed user behaviour or results from the source sample.
 
 ## Design
 
