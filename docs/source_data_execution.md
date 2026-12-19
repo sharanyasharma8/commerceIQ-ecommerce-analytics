@@ -18,7 +18,7 @@ Do not run `sql/99_build_all.sql` again for this validation pass. The tables alr
 
 ## Option A: Direct BigQuery access from Windows PowerShell
 
-Use this route when Google Cloud CLI is installed and the signed-in identity can read the six tables in `commerceiq-ecommerce-analytics.commerceiq_marts`. The Python reader uses the BigQuery table-data API and does not submit SQL query jobs. BigQuery Data Viewer on the six tables, or the equivalent `bigquery.tables.getData` permission, is sufficient for this read path.
+Use this route when cloud CLI is installed and the signed-in identity can read the six tables in `commerceiq-ecommerce-analytics.commerceiq_marts`. The Python reader uses the BigQuery table-data API and does not submit SQL query jobs. BigQuery Data Viewer on the six tables, or the equivalent `bigquery.tables.getData` permission, is sufficient for this read path.
 
 From the repository root:
 
@@ -42,7 +42,7 @@ The Python reader uses Application Default Credentials and reads existing tables
 
 ## Option B: Export the six actual marts
 
-Use this route when a local BigQuery connector or Google Cloud CLI is unavailable. In BigQuery Studio, export the six existing tables as CSV or Parquet. Place the exported files in `data\curated\` with these exact filenames:
+Use this route when a local BigQuery connector or cloud CLI is unavailable. In BigQuery Studio, export the six existing tables as CSV or Parquet. Place the exported files in `data\curated\` with these exact filenames:
 
 | BigQuery table | Local export file |
 |---|---|
@@ -105,4 +105,4 @@ ruff check --select E4,E7,E9,F src scripts tests/python
 python -m compileall -q src scripts tests/python
 ```
 
-These tests use deterministic fixtures and an injected test client. They do not authenticate to Google Cloud or validate the contents of the live BigQuery tables.
+These tests use deterministic fixtures and an injected test client. They do not authenticate to cloud platform or validate the contents of the live BigQuery tables.
