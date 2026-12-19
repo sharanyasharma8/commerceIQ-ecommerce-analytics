@@ -219,7 +219,7 @@ def test_gcs_source_mode_requires_the_view_to_reference_the_verified_external_ta
 
 
 def test_gcs_source_mode_rejects_a_public_source_view(tmp_path):
-    class PublicSourceClient(FakeBigQuery):
+    class PublicSourceClient(FakeBigQueryClient):
         def get_table(self, table_id):
             if table_id.endswith(".ga4_events_gcs"):
                 return type("ExternalTable", (), {"external_data_configuration": object()})()
