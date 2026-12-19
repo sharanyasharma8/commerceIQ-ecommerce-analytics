@@ -1,7 +1,7 @@
 -- Grain: one row per source GA4 event row, including exact duplicates.
 -- event_id is a deterministic analytical surrogate, not a GA4 source primary key.
 -- The raw event array and event-level revenue remain at event grain.
-CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_staging.stg_events`
+CREATE OR REPLACE TABLE `YOUR_GCP_PROJECT.commerceiq_staging.stg_events_optimized_benchmark`
 PARTITION BY event_date
 CLUSTER BY event_name, user_pseudo_id, ga_session_id
 OPTIONS(description = 'One row per source GA4 event; raw items retained as an array and event revenue retained at event grain.') AS
