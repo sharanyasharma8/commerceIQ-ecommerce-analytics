@@ -406,7 +406,8 @@ def validate_source_and_performance_layer() -> None:
         "Performance baseline must preserve the original row-number and nested-parameter implementation.",
     )
     check(
-        "FULL OUTER JOIN optimized USING (event_id)" in parity
+        "FULL OUTER JOIN optimized" in parity
+        and "ON baseline.event_id = optimized.event_id" in parity
         and "mismatched_rows" in parity
         and "TO_JSON_STRING(source_row)" in parity,
         "Performance parity query must compare all source columns by event ID.",
