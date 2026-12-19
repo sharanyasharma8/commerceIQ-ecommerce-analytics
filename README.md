@@ -66,7 +66,7 @@ The semantic model imports seven marts. It includes two date dimensions, five da
 
 The report is stored as a PBIP project. It must be refreshed and reviewed in the desktop report tool before a final PBIX file and real screenshots can be created.
 
-See the [dashboard guide](../commerceIQ-ecommerce-analytics/powerbi/README.md).
+See the [dashboard guide](powerbi/README.md).
 
 ## Architecture
 
@@ -183,4 +183,4 @@ They do not replace live warehouse execution, data quality review, query parity,
 
 ## Learning guide
 
-See [the project learning guide](docs/learning_guide.md) for the project flow, key design choices, a five minute walkthrough and questions to explore.
+See [the project learning guide](docs/learning_guide.md) for the project flow, design choices and practical checkpoints.
