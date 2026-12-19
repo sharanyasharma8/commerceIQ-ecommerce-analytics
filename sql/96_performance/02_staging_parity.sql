@@ -19,4 +19,5 @@ SELECT
     AND baseline.row_json IS DISTINCT FROM optimized.row_json
   ) AS mismatched_rows
 FROM baseline
-FULL OUTER JOIN optimized USING (event_id);
+FULL OUTER JOIN optimized
+  ON baseline.event_id = optimized.event_id;
