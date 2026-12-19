@@ -1,0 +1,100 @@
+# Cloud Storage raw-data landing
+
+## Purpose
+
+CommerceIQ can run its GA4 staging model from either the public BigQuery wildcard
+source or a Parquet snapshot stored in Google Cloud Storage. The default source
+view remains pointed at the public sample. The landing workflow exports the same
+bounded source window to GCS, verifies the Parquet external table, and then
+repoints the source view. Downstream staging, intermediate and mart models do
+not need to change.
+
+The exported record preserves the original nested GA4 row as a STRUCT and
+stores the source wildcard suffix separately. Parquet uses Snappy compression.
+A JSON manifest records the source window, object URI, external table, row
+count, export job ID and verification job ID.
+
+## Prerequisites
+
+- A Google Cloud project with BigQuery enabled.
+- A Cloud Storage bucket in the same location as the BigQuery datasets (the
+  default CommerceIQ location is US).
+- Application Default Credentials configured for the account running the CLI.
+- Permission to query the public GA4 source and create BigQuery datasets,
+  external tables, views and query jobs.
+- Permission to inspect the target bucket. BigQuery's export service also
+  needs permission to create objects in the bucket; configure the appropriate
+  BigQuery service agent or delegated access rather than putting credentials
+  in the repository.
+- Install the cloud extra: `python -m pip install -e ".[cloud]"`.
+
+## Run the landing workflow
+
+From the repository root:
+
+```powershell
+$env:BIGQUERY_PROJECT = "your-gcp-project"
+gcloud auth application-default login
+
+python scripts/land_ga4_source_to_gcs.py `
+  --bucket your-us-region-bucket `
+  --prefix commerceiq/raw `
+  --start-date 2020-11-01 `
+  --end-date 2021-01-31 `
+  --location US
+```
+
+The command:
+
+1. Checks the bucket and BigQuery dataset locations.
+2. Runs a bounded EXPORT DATA query against the public GA4 wildcard tables.
+3. Writes Snappy-compressed Parquet objects under
+   `gs://bucket/prefix/ga4/events_YYYYMMDD_YYYYMMDD/`.
+4. Creates or updates `commerceiq_raw.ga4_events_gcs` as a Parquet external
+   table with schema autodetection.
+5. Verifies row count and source suffix range, and confirms that Parquet
+   objects exist.
+6. Repoints `commerceiq_raw.ga4_events_source` to the external table.
+7. Writes `manifest.json` next to the Parquet files.
+
+The script is idempotent for the same bucket, prefix and date window: export
+objects are overwritten and the external table/view are updated to the same
+location. Choose a new prefix or date window to preserve a separate snapshot.
+
+## Build from the landed data
+
+After a successful landing run, execute `sql/99_build_all.sql` as usual.
+The build script creates the raw dataset if needed and creates the default
+public-source view only when it does not already exist. Therefore, an existing
+GCS-backed view remains in place and `stg_events` reads the external Parquet
+data through the same source-view contract.
+
+To return to the public BigQuery source, recreate the view in BigQuery Studio:
+
+```sql
+CREATE OR REPLACE VIEW `your-gcp-project.commerceiq_raw.ga4_events_source` AS
+SELECT
+  _TABLE_SUFFIX AS source_table_suffix,
+  source_record AS source_record
+FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*` AS source_record;
+```
+
+Source-profiling scripts continue to query the public sample directly so their
+schema and coverage diagnostics remain anchored to the original source. They
+do not measure the landed GCS copy. The staging build is the step that consumes
+the configured source view.
+
+## Cost and data-integrity notes
+
+- The export scans the requested public source date range and writes a second
+  copy to GCS. Review the BigQuery dry-run/bytes estimate and storage cost
+  before running it.
+- The GCS bucket and BigQuery dataset must be colocated. The CLI checks the
+  location labels before starting the export.
+- Keep the raw snapshot out of Git. The repository contains only code and
+  instructions; it does not contain source records, service-account keys or
+  exported Parquet.
+- GCS landing is a raw-source transport option, not evidence of production
+  ingestion or live customer data.
+- The manifest is operational lineage metadata. Preserve it with the Parquet
+  snapshot when using the export for a reproducible rebuild.

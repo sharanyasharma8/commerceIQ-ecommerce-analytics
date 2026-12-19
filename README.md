@@ -32,6 +32,16 @@ The SQL pipeline contains:
   - `mart_funnel_segment_performance` (version 1.1 extension)
 - Six source profiler modules, a frozen 66-column v1.0 contract, a separate 14-column v1.1 extension contract, 25 data-quality checks and an event/item revenue-grain regression fixture.
 - Single-run entry points for building, profiling and validating the warehouse.
+- A configurable raw-source view that supports the public BigQuery wildcard tables or a Parquet snapshot in Google Cloud Storage.
+- Partitioned and clustered event staging, compact-hash duplicate grouping and consolidated extraction of nested event parameters.
+
+### Cloud Storage landing
+
+The optional GCS landing workflow exports the bounded GA4 source window to
+Snappy-compressed Parquet, creates a BigQuery external table, verifies the
+export and switches the raw-source view to the GCS-backed table. See
+[the GCS landing guide](docs/gcs_landing.md) for setup, permissions and cost
+controls. The default path remains the public BigQuery source.
 
 ### Python analytics
 

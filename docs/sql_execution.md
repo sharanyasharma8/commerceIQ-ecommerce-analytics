@@ -6,14 +6,16 @@
 - Permission to query the public BigQuery sample dataset.
 - BigQuery Standard SQL enabled in the query editor.
 - Output datasets created in the same BigQuery location as the public source dataset.
+- For the optional GCS path, a Cloud Storage bucket in that same location and the required BigQuery/GCS permissions.
 
-The raw source is public and is not copied into this repository. Do not commit service identity JSON files, access tokens, local credentials, or downloaded raw data.
+The raw source is public and is not copied into this repository. The default raw-source view reads the public wildcard tables directly; an optional workflow can land the same source window as Parquet in Cloud Storage. Do not commit service identity JSON files, access tokens, local credentials, or downloaded raw data.
 
 ## Configure the target project
 
 The three one-run scripts are already configured for the current project, `commerceiq-ecommerce-analytics`:
 
 - `sql/97_profile_all.sql` reads the public source tables and does not write to a project dataset.
+- `commerceiq_raw.ga4_events_source` defaults to a view over the public GA4 tables. Run `scripts/land_ga4_source_to_gcs.py` to switch it to a verified GCS-backed Parquet external table before building.
 - `sql/99_build_all.sql` creates the three output datasets and builds all 15 warehouse models: two staging tables, six intermediate tables and seven marts.
 - `sql/98_validate_all.sql` checks the existing staging, intermediate and mart tables.
 
@@ -27,6 +29,29 @@ When using a different GCP project:
 
 Run `sql/00_setup.sql` only when executing the modular model files individually. The combined build script creates the datasets itself.
 
+## Optional Cloud Storage landing
+
+For a reproducible raw-data landing layer, follow [docs/gcs_landing.md](gcs_landing.md).
+The CLI exports the fixed GA4 window to Snappy Parquet, creates and verifies
+`commerceiq_raw.ga4_events_gcs`, then switches
+`commerceiq_raw.ga4_events_source` to the external table. The standard staging
+build then consumes the landed data without changing the remaining SQL models.
+The profiler continues to inspect the original public source independently.
+
+## SQL performance controls
+
+The event staging table is partitioned by `event_date` and clustered by
+`event_name`, `user_pseudo_id` and `ga_session_id`. Exact duplicates are
+grouped on a compact SHA-256 fingerprint before event-parameter extraction;
+the required GA4 parameters are aggregated in one correlated scan. These
+changes are designed to reduce duplicate-grouping shuffle width, avoid repeated
+array scans and support partition pruning and clustered filters.
+
+After running the staging build, inspect job statistics with
+`sql/96_performance/01_staging_job_metrics.sql`. Compare runs using the same
+source window and location. Record actual bytes processed/billed, slot time and
+duration; static SQL checks do not establish a measured performance gain.
+
 ## Cost controls
 
 1. Run the metadata-only schema inventory and required-source-field check first; they read INFORMATION_SCHEMA, not event payload rows.
@@ -34,12 +59,13 @@ Run `sql/00_setup.sql` only when executing the modular model files individually.
 3. Use BigQuery's query validator or dry-run/bytes-processed estimate before executing full profiling, staging, or reconciliation queries.
 4. Run each profile once and save result exports for the source audit. Avoid repeatedly scanning the wildcard source for single-field questions; combine field coverage into the provided profiling queries.
 5. The exact duplicate and parameter duplicate diagnostics serialize source rows and may process more bytes than simple counts. Run them only when needed and review the estimate first.
+6. The GCS export creates a second copy of the source window. Review the export query estimate and bucket storage cost before starting the landing workflow.
 
 ## One-run build for the current CommerceIQ project
 
 For the portfolio project configured in Google Cloud project `commerceiq-ecommerce-analytics`, use `sql/99_build_all.sql` as the primary build entry point. It creates the three project datasets in the US location and builds the two staging tables, six intermediate tables, and seven marts in dependency order. The six original marts remain the frozen v1.0 contract; the seventh is the additive v1.1 funnel-segmentation mart. The project ID is already filled in; no global find-and-replace is required.
 
-Open the file in BigQuery Studio, select the full script, and run it once using GoogleSQL. The script uses `CREATE OR REPLACE TABLE` and is safe to rerun. Do not run the individual model files as well unless you are debugging a specific model. The modular SQL files remain the source definitions; update the one-run script whenever those definitions change.
+Open the file in BigQuery Studio, select the full script, and run it once using GoogleSQL. The script uses `CREATE OR REPLACE TABLE` and is safe to rerun. It creates the raw, staging, intermediate and marts datasets, then creates the public-source view only if it does not already exist. A GCS-backed view created by the landing CLI is therefore preserved. Do not run the individual model files as well unless you are debugging a specific model. The modular SQL files remain the source definitions; update the one-run script whenever those definitions change.
 
 Sandbox limits: BigQuery Sandbox does not require a credit card or paid billing, but it has a lifetime 10 GiB storage limit, a 1 TiB monthly query-processing allowance, and a default 60-day expiration for tables. The seven marts and intermediate outputs are temporary portfolio data under those limits. Do not click Upgrade or enable billing merely to run this project. If the Sandbox reports a storage or unsupported-feature limit, stop rather than enabling paid billing; capture the exact error and use it to choose a no-cost alternative.
 

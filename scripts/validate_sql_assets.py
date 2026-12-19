@@ -148,13 +148,14 @@ def validate_build() -> None:
         flags=re.IGNORECASE,
     )
     expected_schemas = [
+        "commerceiq-ecommerce-analytics.commerceiq_raw",
         "commerceiq-ecommerce-analytics.commerceiq_staging",
         "commerceiq-ecommerce-analytics.commerceiq_intermediate",
         "commerceiq-ecommerce-analytics.commerceiq_marts",
     ]
     check(
         schemas == expected_schemas,
-        "Build wrapper must create the three configured US datasets in order.",
+        "Build wrapper must create the four configured US datasets in order.",
     )
 
     for file in MODEL_FILES:
@@ -346,6 +347,56 @@ def validate_extension_contract() -> None:
     )
 
 
+
+
+def validate_source_and_performance_layer() -> None:
+    setup = read_text("sql/00_setup.sql")
+    staging = read_text("sql/10_staging/stg_events.sql")
+    build = read_text("sql/99_build_all.sql")
+    landing = read_text("src/commerceiq/data_access/gcs_landing.py")
+    landing_test = read_text("tests/python/test_gcs_landing.py")
+    performance = read_text("sql/96_performance/01_staging_job_metrics.sql")
+
+    source_view = "commerceiq_raw.ga4_events_source"
+    check(source_view in setup, "Setup must define the configurable raw-source view.")
+    check(source_view in staging, "Event staging must read through the configurable raw-source view.")
+    check(source_view in build, "Combined build must preserve the configurable raw-source view.")
+    check("CREATE VIEW IF NOT EXISTS" in build, "Combined build must not overwrite an existing GCS-backed source view.")
+    check(
+        "PARTITION BY event_date" in staging
+        and "CLUSTER BY event_name, user_pseudo_id, ga_session_id" in staging,
+        "Event staging must be date-partitioned and clustered for common filters.",
+    )
+    check(
+        "GROUP BY source_table_suffix, event_fingerprint" in staging
+        and "GENERATE_ARRAY(1, duplicate_count)" in staging,
+        "Event deduplication must group on the compact fingerprint and preserve duplicate rows.",
+    )
+    check(
+        staging.replace("YOUR_GCP_PROJECT", "commerceiq-ecommerce-analytics").strip()
+        in build,
+        "Combined build event-staging body must match the modular model.",
+    )
+    check(
+        "EXPORT DATA OPTIONS" in landing
+        and "PARQUET" in landing
+        and "ExternalConfig" in landing
+        and "manifest.json" in landing
+        and "source_table_suffix" in landing,
+        "GCS landing must export Parquet, create an external table and preserve source lineage.",
+    )
+    check(
+        "build_export_sql" in landing_test and "build_landing_paths" in landing_test,
+        "GCS landing must have deterministic unit tests for URI and export-query construction.",
+    )
+    check(
+        "INFORMATION_SCHEMA.JOBS_BY_PROJECT" in performance
+        and "total_bytes_processed" in performance
+        and "total_slot_ms" in performance,
+        "SQL performance evidence query must expose BigQuery job-cost and slot metrics.",
+    )
+
+
 def main() -> int:
     validate_build()
     validate_profiler()
@@ -354,6 +405,7 @@ def main() -> int:
     validate_contract()
     validate_focused_build()
     validate_extension_contract()
+    validate_source_and_performance_layer()
 
     if errors:
         print(f"FAIL: {len(errors)} issue(s) across {checks} SQL source checks.")
