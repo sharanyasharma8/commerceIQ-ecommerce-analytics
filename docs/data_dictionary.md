@@ -38,7 +38,7 @@ The sample dataset is documented by its publisher as an obfuscated three-month G
 | device.web_info.browser | STRING | Session/device grouping. | Nullable dimension retained as NULL. |
 | traffic_source.source / medium / name | STRING | First-user acquisition descriptors in intermediate session table. | These are first-user fields, not session-attributed source/medium/campaign. The funnel-segment mart retains the first-user scope in its column names. The source profiler inventories optional collected-event and session-last-click fields without assuming that the historical sample contains them. |
 
-Event-order limitation: Google's basic query documentation explicitly notes that batch_page_id, batch_ordering_id, and batch_event_index are absent from this sample schema. The pipeline therefore uses event_timestamp only for ordering diagnostics. Equal timestamps are ambiguous, and a deterministic event_id tie-break is not a claim about actual device-side sequence.
+Event-order limitation: batch_page_id, batch_ordering_id, and batch_event_index are absent from this sample schema. The pipeline therefore uses event_timestamp only for ordering diagnostics. Equal timestamps are ambiguous, and a deterministic event_id tie-break is not a claim about actual device-side sequence.
 
 ## Staging models
 
