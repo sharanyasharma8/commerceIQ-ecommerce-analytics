@@ -166,24 +166,31 @@ def land_ga4_source_to_gcs(
     validation_table.description = "Temporary validation table for a versioned GA4 GCS snapshot."
     bq.create_table(validation_table)
 
-    count_sql = f"""SELECT
+    try:
+        count_sql = f"""SELECT
   COUNT(*) AS row_count,
   MIN(source_table_suffix) AS first_source_table_suffix,
   MAX(source_table_suffix) AS last_source_table_suffix
 FROM `{validation_table_id}`
 WHERE source_table_suffix BETWEEN '{paths["start_suffix"]}' AND '{paths["end_suffix"]}'"""
-    count_job = bq.query(count_sql, location=location)
-    count_rows = list(count_job.result())
-    if not count_rows:
-        raise RuntimeError("GCS external-table verification returned no result row")
-    counts = count_rows[0]
-    row_count = int(counts["row_count"])
-    first_suffix = counts["first_source_table_suffix"]
-    last_suffix = counts["last_source_table_suffix"]
-    if row_count <= 0 or first_suffix is None or last_suffix is None:
-        raise RuntimeError("The GCS external table is empty or has no source-table suffixes")
-    if first_suffix < paths["start_suffix"] or last_suffix > paths["end_suffix"]:
-        raise RuntimeError("External-table suffixes fall outside the requested date window")
+        count_job = bq.query(count_sql, location=location)
+        count_rows = list(count_job.result())
+        if not count_rows:
+            raise RuntimeError("GCS external-table verification returned no result row")
+        counts = count_rows[0]
+        row_count = int(counts["row_count"])
+        first_suffix = counts["first_source_table_suffix"]
+        last_suffix = counts["last_source_table_suffix"]
+        if row_count <= 0 or first_suffix is None or last_suffix is None:
+            raise RuntimeError("The GCS external table is empty or has no source-table suffixes")
+        if first_suffix < paths["start_suffix"] or last_suffix > paths["end_suffix"]:
+            raise RuntimeError("External-table suffixes fall outside the requested date window")
+    except Exception:
+        try:
+            bq.delete_table(validation_table_id, not_found_ok=True)
+        except Exception:
+            pass
+        raise
 
     external_table_id = f"{project}.commerceiq_raw.ga4_events_gcs"
     try:
