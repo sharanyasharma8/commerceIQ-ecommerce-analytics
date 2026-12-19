@@ -1,8 +1,8 @@
-from datetime import datetime, timedelta, timezone
 import json
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
-from types import SimpleNamespace
 
 from scripts.run_staging_benchmark import ParityError, run_staging_benchmark
 
