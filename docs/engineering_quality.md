@@ -1,75 +1,68 @@
-# Engineering quality and release readiness
+# Engineering notes
 
-## Scope
+## Project purpose
 
-CommerceIQ transforms the public GA4 ecommerce sample (1 November 2020 to 31 January 2021) into a governed BigQuery warehouse, Python analytics workflows and a four-page Power BI report. The warehouse preserves a frozen six-mart v1.0 consumer contract and adds funnel segmentation as a separately versioned v1.1 extension.
+This project is a practical study of ecommerce event data. It brings together SQL modelling, cloud storage, query tuning, Python analysis and dashboard design.
 
-## Warehouse design
+The source is a public sample covering 1 November 2020 to 31 January 2021. The data is historical and obfuscated. The results describe this sample only.
 
-The SQL layer contains 15 transformation models:
+## Data model
 
-- Two staging models preserve event-row and event-item-row grain separately.
-- Six intermediate models define identified sessions, canonical transactions, transaction items, customer purchase history, product attributes and the session-category funnel bridge.
-- Six v1.0 marts publish daily KPIs, general funnel performance, product performance, customer cohorts, customer RFM and device performance.
-- One additive v1.1 mart publishes funnel reach by primary product category, device category and explicitly first-user source/medium.
+The warehouse has 15 transformation models.
 
-The v1.0 contract remains fixed at 66 output columns with unchanged names, BigQuery types and table grains. The additive v1.1 segment mart has its own 14-column contract.
+- Two staging models keep event rows and item rows separate.
+- Six intermediate models build sessions, transactions, transaction items, customer purchase history, product attributes and session category pairs.
+- Six version 1.0 marts provide daily, funnel, product, cohort, RFM and device measures.
+- One version 1.1 mart adds funnel reach by product category, device and first user source.
 
-## Cloud Storage landing and SQL performance
+The six original marts keep their 66 column contract. The additional mart has its own 14 column contract.
 
-The optional GCS landing workflow exports the bounded raw GA4 source window as Snappy-compressed Parquet. Every run receives a unique UTC snapshot folder. The workflow verifies that new snapshot through a temporary external table before updating the stable external-table reference and switching the configurable raw-source view. A failed verification does not switch the source view. Versioned folders prevent stale Parquet shards from a previous run being included in a later wildcard scan.
+## Data quality
 
-Event staging is partitioned by `event_date` and clustered by `event_name`, `user_pseudo_id` and `ga_session_id`. Exact duplicate source rows are grouped using a compact SHA-256 fingerprint before nested parameter extraction; the original duplicate count and deterministic ordinal IDs preserve event multiplicity. Required event parameters are aggregated in one correlated UNNEST pass.
+The models keep event, session, transaction and item grain separate.
 
-A separate baseline staging query retains the original full-row duplicate partition and separate parameter scans. A parity query compares every staged field, including nested arrays, by event ID. A BigQuery job-metrics query exposes cache status, bytes processed/billed, slot time and duration. These assets create a reproducible measurement path; they do not establish a measured performance gain until run in BigQuery.
+Session identity uses the user ID and session ID together. Transactions need a non empty transaction ID. Event revenue remains at event or transaction grain. Item revenue remains at item grain.
 
-## Data integrity safeguards
+Exact duplicate events are preserved. Missing IDs and source inconsistencies are measured instead of silently replaced. Funnel measures describe stage reach. They do not prove event order.
 
-- Session identity is the exact pair `(user_pseudo_id, ga_session_id)`.
-- Transactions require a non-empty transaction identifier.
-- Repeated purchase events sharing an identifier are diagnosed. One earliest received event is retained for canonical transaction revenue.
-- Exact duplicate source event rows are retained with deterministic analytical identifiers and profiled separately.
-- Event-level purchase revenue is never aggregated after joining to item rows.
-- Item-level revenue is used only for product performance.
-- Refund values are retained for validation and are not deducted from gross purchase revenue.
-- Product attribute conflicts are reported; the dimension selects latest non-null attributes deterministically.
-- Funnel metrics are session-stage reach measures. Timestamp ties and missing batch-order fields prevent claims of exact event sequence.
-- Cohort and RFM calculations use the fixed sample window and expose their observation limits.
-- The segment mart reports session-category pairs. Category totals are non-additive when a session is linked to multiple categories.
-- First-user source and medium are not labelled as session attribution.
+## Storage and query design
 
-## Reproducibility and validation
+The default source is the public event table. An optional workflow writes versioned Parquet snapshots to cloud storage. Each run uses a new folder. A temporary external table checks the snapshot before the active source view changes.
 
-The repository includes:
+Event staging is partitioned by event date and clustered by event name, user ID and session ID. Duplicate rows are grouped by a compact fingerprint and then restored to their original count. Event parameters are read in one array pass.
 
-- A single-run warehouse build script with all 15 model definitions, plus a focused two-model extension build.
-- A single-run source profiling script with six profiler modules.
-- A single-run validation script with one event/item regression fixture and 25 SQL checks.
-- Frozen v1.0 and versioned v1.1 data contracts, plus source/model dictionaries.
-- A Python package with BigQuery, CSV and Parquet readers, explicit input validation, investigations, weekly reporting and statistical experiment evaluation.
-- A source-controlled Power BI project using PBIP, PBIR and TMDL: seven imported mart tables, two date dimensions, five date relationships, 53 explicit DAX measures, four pages and 39 visuals.
+The original staging query is kept as a baseline. The benchmark compares all output fields before running the same filtered read against both tables. It records job IDs, bytes processed, bytes billed, slot time and duration.
 
-Static validation and CI are not substitutes for BigQuery execution, result review, Power BI Desktop refresh or visual acceptance.
+The query design is in place. A performance gain is not claimed until the live benchmark has passed and the recorded values have been reviewed.
 
-## Automated validation
+## Python and dashboard
 
-The current GCS and SQL performance implementation passed CI on code revision `e291e5d` in [PR #12](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/pull/12):
+The Python package reads curated tables from the warehouse or local CSV and Parquet files. It includes product, device and customer analysis, weekly reporting and experiment evaluation.
 
-- **Python CI:** 74 tests passed on Python 3.10, 3.11 and 3.12; Ruff, compilation, CLI smoke tests and optional BigQuery/Cloud Storage dependency imports passed. [Run 50472631196](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631196).
-- **SQL source validation:** 205 checks passed across 15 model builds, six profilers, 25 data-quality checks, the 66-column v1.0 contract and the 14-column v1.1 extension. [Run 50472631219](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50472631219).
+The experiment workflow uses generated data. It is intended to practise sample size, power, sample ratio checks, confidence intervals and effect sizes.
 
-The SQL source check validates model inventory, profiler and test-batch composition, source contracts and performance-layer assets. It explicitly reports that no BigQuery query was executed.
+The dashboard has four pages and imports seven marts. It uses two date dimensions, five relationships and 53 explicit measures. The report definition contains 39 visuals.
 
-## Runtime acceptance status
+Full window snapshots are not presented as date filtered tables. Funnel segment counts are session category pairs. First user source is not described as session attribution.
 
-The original 13-table warehouse build was reported as materialized in BigQuery Sandbox on 6 December 2026. The two v1.1 funnel-segmentation tables have no recorded live materialization evidence in this release record.
+## Automated checks
 
-The GCS export, external-table query, parity result, BigQuery job metrics and measured before/after comparison still require execution with an authenticated GCP identity and a same-location bucket. The connected BigQuery tool is unavailable in this session. The detailed evidence register and historical runtime record are maintained in `docs/data_quality_report.md`.
+The repository checks Python code, SQL source structure and report definitions. The test suite includes source contract checks, data quality checks, benchmark runner tests and a small event item revenue fixture.
 
-The Power BI PBIP/PBIR/TMDL definitions are present, but a refreshed Desktop session, DAX execution, numerical SQL/DAX reconciliation, rendered screenshots and binary PBIX handoff are not recorded. The screenshot folder intentionally contains a capture procedure rather than fabricated visuals.
+Automated checks do not replace live warehouse execution or desktop report review.
 
-## Contract and change control
+## Runtime status
 
-The six original mart names, 66 column names, types and grains remain governed by `docs/data_contract.md` version 1.0. The 14-column funnel-segment mart is a separate version 1.1 extension and does not change the existing consumer interface.
+The original 13 table warehouse build was reported successful on 6 December 2026. The two version 1.1 tables still need a focused live build.
 
-No source credentials, service-account keys or raw source exports belong in the repository.
+The storage export, source profiling, 25 data quality queries, staging parity and query metrics need to be run with an authenticated cloud identity.
+
+The dashboard still needs a desktop refresh, SQL and DAX reconciliation, visual review, real screenshots and a saved PBIX file.
+
+Use the [cloud runtime guide](cloud_runtime_acceptance.md), [storage guide](gcs_landing.md), [SQL benchmark guide](sql_performance_benchmark.md) and [dashboard refresh guide](../powerbi/data_source_and_refresh.md) for those steps.
+
+## Change control
+
+The six version 1.0 mart names, columns, types and grains remain unchanged. The version 1.1 segment mart is a separate extension.
+
+No credentials, access keys or raw source exports belong in the repository.
