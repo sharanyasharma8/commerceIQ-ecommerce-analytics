@@ -20,6 +20,28 @@ the measured values have been captured.
   BigQuery Sandbox storage before running it; remove the baseline table after
   preserving the measurements and parity result if space is constrained.
 
+## Automated run (recommended)
+
+The repository now includes `scripts/run_staging_benchmark.py` and the manual
+GitHub Actions workflow **BigQuery runtime acceptance**. The Python runner
+selects the source mode explicitly, applies a per-query maximum-bytes-billed
+setting, dry-runs the two staging builds, runs both builds with query caching
+disabled, enforces the all-column parity gate, then runs the same filtered read
+against each table only when parity passes. It writes
+`staging_benchmark.json` and `staging_benchmark.md` with actual BigQuery job
+IDs and job metrics.
+
+For keyless CI execution, follow [the one-time GCP runtime acceptance setup](gcp_runtime_acceptance.md)
+and dispatch the workflow. Choose `public` to reset the source view to the
+public GA4 sample, or `gcs_snapshot` to first create and verify a new GCS
+snapshot. The workflow stores the optional manifest and benchmark reports in a
+downloadable Actions artifact.
+
+The per-query cap is applied to both dry-run checks and submitted BigQuery
+jobs. Dry-run estimates are not a full cost guarantee when using GCS external
+tables because BigQuery may report a lower-bound estimate for federated
+external-source bytes. Review actual bytes processed/billed in the report.
+
 ## Run the comparison
 
 Run these three SQL files in order in BigQuery Studio using GoogleSQL:
