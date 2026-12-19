@@ -1,0 +1,60 @@
+# BigQuery staging performance benchmark
+
+## Purpose
+
+Compare the original event-staging transformation with the partitioned and clustered implementation using the same public GA4 source and fixed date window. The benchmark checks every output column before comparing a representative filtered read.
+
+No performance gain is claimed until a live BigQuery run records job IDs, bytes processed and billed, slot time, and elapsed time.
+
+## Scope
+
+This benchmark uses the existing public GA4 wildcard source directly. It does not create a Cloud Storage bucket, Parquet snapshot, new source dataset, or source-view abstraction. It keeps the current staging, intermediate, and marts dataset layout unchanged.
+
+The source contract remains event grain: one row per source event, including exact duplicate source rows. Event-level revenue remains at event grain, and nested items remain in the source array. The six original v1.0 mart names and grains, additive v1.1 extension, and Power BI model are not changed by this benchmark.
+
+## Preconditions
+
+- Use the existing Google Cloud project and US BigQuery location.
+- Confirm enough BigQuery Sandbox/table storage is available for both staging tables.
+- Use the same project, principal, public source, and source window for both builds.
+- Review the configured per-query bytes-billed limit before running.
+- Ensure the existing commerceiq_staging dataset exists by running sql/00_setup.sql once if needed.
+
+## Run
+
+With Application Default Credentials configured and the optional BigQuery dependencies installed:
+
+~~~bash
+python -m pip install -e ".[bigquery]"
+python scripts/run_staging_benchmark.py \
+  --project commerceiq-ecommerce-analytics \
+  --location US \
+  --read-start-date 2021-01-01 \
+  --read-end-date 2021-01-31 \
+  --maximum-bytes-billed 100000000000 \
+  --output-dir artifacts/bigquery-runtime
+~~~
+
+The runner dry-runs both builds first, disables query caching for all submitted jobs, creates the original and optimized staging tables, then runs the full-row parity query. Filtered-read comparisons execute only when row counts match and both anti-join and mismatch counts are zero.
+
+The runner writes a machine-readable JSON report and a Markdown summary containing the run parameters, preflight estimates, BigQuery job IDs, and measured job metrics.
+
+## Manual SQL review
+
+The comparison is also available as three SQL files:
+
+1. sql/96_performance/00_baseline_stg_events.sql creates a copy of the original transformation.
+2. sql/10_staging/stg_events.sql builds the optimized table.
+3. sql/96_performance/02_staging_parity.sql compares every column by deterministic event ID, including nested source items.
+
+After both builds, sql/96_performance/01_staging_job_metrics.sql reads BigQuery job metadata for bytes processed and billed, slot milliseconds, elapsed time, and cache status.
+
+## Interpretation
+
+Compare full-table build metrics separately from filtered-read metrics. Partitioning and clustering may improve eligible downstream filters; they do not guarantee a faster full-table build. Consolidated parameter extraction and duplicate grouping are hypotheses to measure, not established improvements.
+
+Accept the optimization only if baseline and optimized row counts match, optimized-only and baseline-only rows are both zero, full-row mismatches are zero, and the existing SQL source validator and Python tests pass.
+
+Do not publish a speedup or cost reduction until measured values are available. A passing source validator, dry-run estimate, or local unit test is not runtime evidence.
+
+The baseline table is a temporary experiment artifact, not a new mart. Remove it after retaining the benchmark report if storage is constrained.
