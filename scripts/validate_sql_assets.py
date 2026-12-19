@@ -361,7 +361,7 @@ def validate_source_and_performance_layer() -> None:
     benchmark = read_text("scripts/run_staging_benchmark.py")
     benchmark_test = read_text("tests/python/test_staging_benchmark.py")
     runtime_workflow = read_text(".github/workflows/bigquery-runtime-acceptance.yml")
-    runtime_guide = read_text("docs/gcp_runtime_acceptance.md")
+    runtime_guide = read_text("docs/cloud_runtime_acceptance.md")
 
     source_view = "commerceiq_raw.ga4_events_source"
     check(source_view in setup, "Setup must define the configurable raw-source view.")
@@ -446,11 +446,20 @@ def validate_source_and_performance_layer() -> None:
         "Manual runtime workflow must use keyless OIDC auth, a bytes cap and upload evidence.",
     )
     check(
+        "actions/checkout@v4" in runtime_workflow
+        and runtime_workflow.index("actions/checkout@v4")
+        < runtime_workflow.index("google-github-actions/auth@v3")
+        and "commerceiq-ecommerce-analytics" in runtime_workflow,
+        "Runtime workflow must check out the project before authentication and use its configured project.",
+    )
+    check(
         "Workload Identity Federation" in runtime_guide
-        and "GCP_WORKLOAD_IDENTITY_PROVIDER" in runtime_guide
-        and "GCP_SERVICE_ACCOUNT" in runtime_guide
-        and "Power BI steps that remain local" in runtime_guide,
-        "Runtime guide must document keyless GCP bootstrap and remaining Desktop steps.",
+        and "CLOUD_IDENTITY_PROVIDER" in runtime_guide
+        and "CLOUD_SERVICE_ACCOUNT" in runtime_guide
+        and "attribute.repository_id" in runtime_guide
+        and "Power BI steps that remain local" not in runtime_guide
+        and "Dashboard refresh" in runtime_guide,
+        "Runtime guide must document keyless cloud setup and local dashboard steps.",
     )
     check(
         "maximum_bytes_billed" in landing
