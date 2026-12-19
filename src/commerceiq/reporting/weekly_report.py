@@ -244,7 +244,7 @@ def build_weekly_report(
                 f"to {in_period_dates.max().date()} ({len(in_period_dates)} distinct dates; "
                 f"{len(funnel_rows)} source rows)." 
             )
-            # The analysis helper expects the canonical date/dimension/rate/count names.
+            # Use the shared analysis column names.
             rename = {
                 _field(metric_contract, "event_date"): "event_date",
                 _field(metric_contract, "device_category"): "device_category",
@@ -383,7 +383,7 @@ Funnel observations above are restricted to the reporting seven-day dates and us
 
 RFM is a snapshot from the historical source window and is not a weekly-active customer count.
 
-## Important findings and recommendations
+## Findings and follow up
 
 1. Use category and product activity counts with inventory and product-context checks; do not treat absolute add-to-cart counts as conversion probabilities.
 2. Check the device-stage rows and session denominators before attributing a funnel gap to journey friction.
