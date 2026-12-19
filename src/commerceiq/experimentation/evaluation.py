@@ -104,9 +104,7 @@ def _proportion_result(
     treatment_rate = treatment_successes / treatment_n
     effect = treatment_rate - control_rate
 
-    # statsmodels' pooled z statistic is undefined when both observed rates
-    # are at the same boundary (all zeros or all ones); the observed difference
-    # is exactly zero in that case, so report p=1 rather than NaN.
+    # Equal boundary rates have no measurable difference.
     if control_rate == treatment_rate and control_rate in {0.0, 1.0}:
         p_value = 1.0
     else:
@@ -163,7 +161,7 @@ def evaluate_experiment(
         raise ValueError("Experiment evaluation parameters must be finite")
     if not 0 <= practical_effect_threshold:
         raise ValueError("practical_effect_threshold cannot be negative")
-    # Validates baseline, MDE, alpha and target power before evaluating outcomes.
+    # Validate the test settings first.
     per_arm = required_sample_size_two_proportions(
         baseline_conversion_rate, minimum_detectable_effect, alpha, target_power
     )
