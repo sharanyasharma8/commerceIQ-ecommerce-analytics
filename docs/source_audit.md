@@ -15,7 +15,7 @@ The dataset is a public, obfuscated sample of sample ecommerce site event data. 
 
 ## Schema evidence
 
-The source references are supported by Google's sample-dataset documentation and GA4 export documentation. The source profiling queries inspect the live BigQuery metadata and values rather than assuming every documented field exists or is populated.
+The source profiling queries inspect table metadata and values. They check which fields exist and how often they are populated.
 
 The pipeline references these field groups:
 
@@ -61,8 +61,3 @@ The current strengthened validation batch must also be run and its returned resu
 
 The sample schema does not include GA4 batch ordering fields `batch_page_id`, `batch_ordering_id` and `batch_event_index`. Event timestamps support broad ordering diagnostics, but equal timestamps are ambiguous. The funnel marts therefore report session-stage reach and do not claim exact sequential transitions.
 
-## References
-
-- Google for Developers: BigQuery sample dataset for Google Analytics ecommerce (Link: https://developers.google.com/analytics/bigquery/web-ecommerce-demo-dataset)
-- Google Analytics Help: BigQuery Export schema (Link: https://support.google.com/analytics/answer/7029846)
-- Google for Developers: Basic queries for Google Analytics event data export (Link: https://developers.google.com/analytics/bigquery/basic-queries)
