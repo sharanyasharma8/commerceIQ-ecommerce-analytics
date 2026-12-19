@@ -59,6 +59,7 @@ The warehouse includes 25 SQL data-quality checks and an event/item-grain regres
 | Python | Reusable analytics, validation, weekly reporting and experiment methodology |
 | Power BI | Four pages, seven mart tables, 53 explicit measures, 39 visuals |
 | Data quality | 25 SQL checks plus event/item regression fixture |
+| Automated CI | 74 Python tests per version (3.10 / 3.11 / 3.12); 205 static SQL source checks |
 
 ## Questions to be ready for
 
@@ -93,4 +94,4 @@ The warehouse includes 25 SQL data-quality checks and an event/item-grain regres
 - Runtime evidence: [Data quality report](data_quality_report.md)
 - Power BI refresh and visual acceptance: [Power BI instructions](../powerbi/data_source_and_refresh.md)
 
-No measured performance percentage, live GCS result, live BigQuery validation result or refreshed Desktop screenshot is represented in this presentation until it is captured from the actual runtime.
+Current code CI passed 74 Python tests on each of Python 3.10, 3.11 and 3.12, plus 205 SQL source checks (code revision `e291e5d`). No measured performance percentage, live GCS result, live BigQuery validation result or refreshed Desktop screenshot is represented in this presentation until it is captured from the actual runtime.
