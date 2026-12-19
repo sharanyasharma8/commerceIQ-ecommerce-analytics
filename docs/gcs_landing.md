@@ -4,10 +4,12 @@
 
 CommerceIQ can run its GA4 staging model from either the public BigQuery wildcard
 source or a Parquet snapshot stored in Google Cloud Storage. The default source
-view remains pointed at the public sample. The landing workflow exports the same
-bounded source window to GCS, verifies the Parquet external table, and then
-repoints the source view. Downstream staging, intermediate and mart models do
-not need to change.
+view remains pointed at the public sample. Each landing run exports the bounded
+source window into a unique UTC-stamped snapshot folder, verifies that snapshot
+through a temporary external table, updates the stable external-table reference,
+and then switches the source view. Downstream staging, intermediate and mart
+models do not need to change. Separate folders prevent stale Parquet shards from
+a previous run being included by the external-table wildcard.
 
 The exported record preserves the original nested GA4 row as a STRUCT and
 stores the source wildcard suffix separately. Parquet uses Snappy compression.
@@ -46,18 +48,21 @@ The command:
 
 1. Checks the bucket and BigQuery dataset locations.
 2. Runs a bounded EXPORT DATA query against the public GA4 wildcard tables.
-3. Writes Snappy-compressed Parquet objects under
-   `gs://bucket/prefix/ga4/events_YYYYMMDD_YYYYMMDD/`.
-4. Creates or updates `commerceiq_raw.ga4_events_gcs` as a Parquet external
-   table using the schema embedded in the Parquet files.
-5. Verifies row count and source suffix range, and confirms that Parquet
-   objects exist.
-6. Repoints `commerceiq_raw.ga4_events_source` to the external table.
-7. Writes `manifest.json` next to the Parquet files.
+3. Writes Snappy-compressed Parquet objects under a unique folder:
+   `gs://bucket/prefix/ga4/events_YYYYMMDD_YYYYMMDD/YYYYMMDDTHHMMSSffffffZ/`.
+4. Creates a temporary Parquet external table pointing only at that snapshot.
+5. Verifies the row count, source suffix range and presence of Parquet objects.
+6. Updates the stable `commerceiq_raw.ga4_events_gcs` external table to the
+   verified snapshot and switches `commerceiq_raw.ga4_events_source` to it.
+7. Removes the temporary validation table and writes `manifest.json` beside
+   the versioned Parquet files.
 
-The script is idempotent for the same bucket, prefix and date window: export
-objects are overwritten and the external table/view are updated to the same
-location. Choose a new prefix or date window to preserve a separate snapshot.
+Each invocation gets a new snapshot ID, so a later export cannot accidentally
+mix old Parquet shards with a new export when the number of output files changes.
+The previous snapshot is retained and the stable source view is switched only
+after the new snapshot passes its external-table verification. Configure a GCS
+lifecycle rule for the snapshot prefix to expire old versions according to your
+retention needs; the bucket is not automatically pruned by the CLI.
 
 ## Build from the landed data
 
@@ -102,5 +107,8 @@ the configured source view.
   exported Parquet.
 - GCS landing is a raw-source transport option, not evidence of production
   ingestion or live customer data.
+- Each successful run retains a separate versioned snapshot and manifest.
+  Configure a bucket lifecycle policy to control storage growth after deciding
+  how long old snapshots should remain available.
 - The manifest is operational lineage metadata. Preserve it with the Parquet
   snapshot when using the export for a reproducible rebuild.
