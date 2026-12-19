@@ -24,7 +24,7 @@ The repository contains a PBIP/PBIR/TMDL source project. It is not a generated `
 
 ## Parameters
 
-The semantic model is preconfigured for the existing Google Cloud project:
+The semantic model is preconfigured for the existing cloud project:
 
 | Parameter | Value |
 |---|---|
@@ -36,8 +36,8 @@ In Transform data → Edit parameters, confirm these values. The billing project
 
 ## Authentication and permissions
 
-1. Select Get data → Google BigQuery.
-2. Sign in with Google OAuth or an approved organization-managed service identity.
+1. Select Get data → BigQuery.
+2. Sign in with OAuth or an approved organization-managed service identity.
 3. Confirm the query project is `commerceiq-ecommerce-analytics`.
 4. Confirm the signed-in identity can create BigQuery query jobs and read all seven tables in `commerceiq_marts` after the v1.1 build is complete.
 5. If the connector reports a permission error, check project-level job permissions and dataset-level table access.
@@ -54,7 +54,7 @@ The six v1.0 marts are already materialised. The new segment mart is not include
 
 1. Open `CommerceIQ.pbip`.
 2. Confirm the three parameter values.
-3. Configure Google BigQuery credentials in File → Options and settings → Data source settings.
+3. Configure BigQuery credentials in File → Options and settings → Data source settings.
 4. Select Refresh and resolve any credential or permission prompts.
 5. Confirm that all seven semantic tables load without errors.
 6. Confirm Date and Cohort Date contain continuous calendars covering the source window.
