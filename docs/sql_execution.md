@@ -47,10 +47,12 @@ the required GA4 parameters are aggregated in one correlated scan. These
 changes are designed to reduce duplicate-grouping shuffle width, avoid repeated
 array scans and support partition pruning and clustered filters.
 
-After running the staging build, inspect job statistics with
-`sql/96_performance/01_staging_job_metrics.sql`. Compare runs using the same
-source window and location. Record actual bytes processed/billed, slot time and
-duration; static SQL checks do not establish a measured performance gain.
+For a reproducible baseline-versus-optimized run, follow
+[docs/sql_performance_benchmark.md](sql_performance_benchmark.md). It includes
+a separate baseline table, an all-column parity check and representative
+filtered reads. Inspect job statistics with
+`sql/96_performance/01_staging_job_metrics.sql`; record bytes processed/billed,
+slot time and duration. Static SQL checks do not establish a measured gain.
 
 ## Cost controls
 

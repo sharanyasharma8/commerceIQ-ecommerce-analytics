@@ -69,6 +69,8 @@ The report definition includes 39 visuals, a semantic model with 53 explicit mea
 
 The project must be opened and refreshed in Power BI Desktop before producing the final binary `.pbix` handoff. Source validation is not a substitute for a Desktop refresh or visual review.
 
+For the GCS-backed raw landing and the repeatable BigQuery staging performance comparison, see [Cloud Storage landing](docs/gcs_landing.md) and [SQL performance benchmark](docs/sql_performance_benchmark.md).
+
 ## Architecture
 
 ```text

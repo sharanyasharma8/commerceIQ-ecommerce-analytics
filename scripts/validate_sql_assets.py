@@ -356,6 +356,8 @@ def validate_source_and_performance_layer() -> None:
     landing = read_text("src/commerceiq/data_access/gcs_landing.py")
     landing_test = read_text("tests/python/test_gcs_landing.py")
     performance = read_text("sql/96_performance/01_staging_job_metrics.sql")
+    baseline = read_text("sql/96_performance/00_baseline_stg_events.sql")
+    parity = read_text("sql/96_performance/02_staging_parity.sql")
 
     source_view = "commerceiq_raw.ga4_events_source"
     check(source_view in setup, "Setup must define the configurable raw-source view.")
@@ -392,8 +394,22 @@ def validate_source_and_performance_layer() -> None:
     check(
         "INFORMATION_SCHEMA.JOBS_BY_PROJECT" in performance
         and "total_bytes_processed" in performance
-        and "total_slot_ms" in performance,
-        "SQL performance evidence query must expose BigQuery job-cost and slot metrics.",
+        and "total_slot_ms" in performance
+        and "query_excerpt" in performance
+        and "destination_table.table_id" in performance,
+        "SQL performance evidence query must expose BigQuery job-cost, slot and query identity metrics.",
+    )
+    check(
+        "stg_events_baseline" in baseline
+        and "ROW_NUMBER()" in baseline
+        and "UNNEST(source_record.event_params)" in baseline,
+        "Performance baseline must preserve the original row-number and nested-parameter implementation.",
+    )
+    check(
+        "FULL OUTER JOIN optimized USING (event_id)" in parity
+        and "mismatched_rows" in parity
+        and "TO_JSON_STRING(source_row)" in parity,
+        "Performance parity query must compare all source columns by event ID.",
     )
 
 
