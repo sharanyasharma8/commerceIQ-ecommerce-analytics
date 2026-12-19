@@ -99,12 +99,12 @@ the configured source view.
   location labels before starting the export.
 - Each run uses a new unique snapshot folder, so it does not overwrite older
   Parquet shards. Do not manually reuse a snapshot ID or object prefix while
-  Bucket Lock or Soft Delete retention policies protect existing objects. 
-  retention can prevent rewrites or incur additional storage charges.
+  Bucket Lock or Soft Delete retention policies protect existing objects.
+  Retention can prevent rewrites or add storage charges.
 - The identity querying the external table must have access to both the
   BigQuery table and the underlying Cloud Storage objects. An external table
-  is not a permission boundary around the bucket. Use a delegated table when
-  delegated access when table-only access is a requirement.
+  is not a permission boundary around the bucket. Use a table with delegated
+  access when you need table-only permissions.
 - Keep the raw snapshot out of Git. The repository contains only code and
   instructions. It does not contain source records, service-account keys or
   exported Parquet.
