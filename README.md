@@ -177,9 +177,13 @@ See [the refresh guide](powerbi/data_source_and_refresh.md).
 
 ## Automated checks
 
-The repository includes Python tests, SQL source checks and report source checks. These verify code, query structure, contracts and report definitions.
+The latest completed checks on the learning branch report 83 Python tests passed on Python 3.10, 3.11 and 3.12, 216 SQL source checks passed and 767 dashboard source checks passed.
 
-They do not replace live warehouse execution, data quality review, query parity, performance measurement or a desktop report refresh.
+- [Python test run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484522)
+- [SQL source check run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484536)
+- [Dashboard source check run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484530)
+
+These checks validate code, query structure, contracts and report definitions. They do not replace live warehouse execution, data quality review, query parity, performance measurement or a desktop report refresh.
 
 ## Learning guide
 
