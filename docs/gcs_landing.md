@@ -64,7 +64,7 @@ mix old Parquet shards with a new export when the number of output files changes
 The previous snapshot is retained and the stable source view is switched only
 after the new snapshot passes its external-table verification. Configure a GCS
 lifecycle rule for the snapshot prefix to expire old versions according to your
-retention needs; the bucket is not automatically pruned by the CLI.
+retention needs. The bucket is not automatically pruned by the CLI.
 
 ## Build from the landed data
 
@@ -94,19 +94,19 @@ the configured source view.
 - The export scans the requested public source date range and writes a second
   copy to GCS. The CLI accepts `--maximum-bytes-billed` and applies that cap to
   the export and external-table verification jobs. Review query estimates and
-  storage cost before running it; the cap does not limit GCS storage charges.
+  storage cost before running it. The cap does not limit GCS storage charges.
 - The GCS bucket and BigQuery dataset must be colocated. The CLI checks the
   location labels before starting the export.
 - Each run uses a new unique snapshot folder, so it does not overwrite older
   Parquet shards. Do not manually reuse a snapshot ID or object prefix while
-  Bucket Lock or Soft Delete retention policies protect existing objects;
+  Bucket Lock or Soft Delete retention policies protect existing objects. 
   retention can prevent rewrites or incur additional storage charges.
 - The identity querying the external table must have access to both the
   BigQuery table and the underlying Cloud Storage objects. An external table
-  is not a permission boundary around the bucket; use a BigLake table with
+  is not a permission boundary around the bucket. Use a delegated table when
   delegated access when table-only access is a requirement.
 - Keep the raw snapshot out of Git. The repository contains only code and
-  instructions; it does not contain source records, service-account keys or
+  instructions. It does not contain source records, service-account keys or
   exported Parquet.
 - GCS landing is a raw-source transport option, not evidence of production
   ingestion or live customer data.
