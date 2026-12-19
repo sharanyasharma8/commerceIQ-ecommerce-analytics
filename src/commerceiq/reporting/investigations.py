@@ -79,7 +79,7 @@ def build_product_investigation(
 
 **Data provenance:** {data_label}
 
-## Business question
+## Learning question
 
 Which products and categories attract product-view engagement but show comparatively weaker downstream cart and purchasing activity?
 
@@ -131,11 +131,11 @@ Product mart source rows: **{len(products)}** (one row per product ID; {analysis
 - The mart has no stock/availability, product price, traffic-source or visitor-intent dimensions.
 - A rank correlation describes count co-movement across products and can be dominated by product popularity; it is not evidence of causal effect.
 
-## Business interpretation
+## What the results suggest
 
 Use the source counts to find product/category groups where engagement is comparatively strong but observed buyer and purchase counts are weaker. The current contract cannot establish a product-level conversion probability or a price-band explanation.
 
-## Recommendation
+## What to explore next
 
 Prioritise the high-engagement/lower-buyer shortlist for checks of availability, product content, price and traffic composition. Do not claim conversion underperformance until a denominator-aligned product KPI and the missing price/stock attributes are available in the shared SQL contract.
 """
@@ -206,7 +206,7 @@ def build_device_investigation(
 
 **Data provenance:** {data_label}
 
-## Business question
+## Learning question
 
 How does session progression from product view to cart, checkout and purchase differ across device categories?
 
@@ -251,11 +251,11 @@ Funnel mart source rows: **{len(funnel)}**. Funnel date coverage in the supplied
 - Source-row medians are descriptive across date/OS/browser rows. The summed session counts provide scale context, not a significance test or adjusted device effect.
 - Traffic source, geography, new/returning status, consent and measurement loss may confound device comparisons.
 
-## Business interpretation
+## What the results suggest
 
 The table identifies where source-defined funnel transitions and device outcomes differ. It does not isolate the causal effect of device type or distinguish UX friction from differences in who uses each device.
 
-## Recommendation
+## What to explore next
 
 Inspect the largest like-for-like device-stage gaps after checking source row counts, date coverage and identifier coverage. Validate the event sequence and the affected device journey before proposing a controlled UX change.
 """
@@ -310,7 +310,7 @@ def build_customer_investigation(
 
 **Data provenance:** {data_label}
 
-## Business question
+## Learning question
 
 Which cohorts show stronger purchase retention at comparable ages, and what do observed RFM values indicate about repeat purchasing, recency and monetary value?
 
@@ -360,11 +360,11 @@ Observed repeat purchasing and retention vary across cohorts and RFM profiles. C
 - Recency, frequency, monetary value and AOV are bounded by the historical source window. They are not lifetime or predictive measures.
 - Monetary value can be NULL where the canonical transaction revenue is unavailable; medians use observed non-null values.
 
-## Business interpretation
+## What the results suggest
 
 The same-age retention table highlights which cohorts have comparatively stronger observed repeat purchasing. The RFM group summaries show how observed purchase frequency, recency and monetary value vary together, without implying those labels are SQL-defined or causal segments.
 
-## Recommendation
+## What to explore next
 
 Review retention differences between cohorts at equal ages and assess whether the weaker observed groups are also represented in longer-recency RFM bands. Treat these as lifecycle investigation candidates; evaluate any intervention with a separate, pre-registered experiment.
 """
