@@ -179,9 +179,9 @@ See [the refresh guide](powerbi/data_source_and_refresh.md).
 
 The latest completed checks on the learning branch report 83 Python tests passed on Python 3.10, 3.11 and 3.12, 216 SQL source checks passed and 767 dashboard source checks passed.
 
-- [Python test run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484522)
-- [SQL source check run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484536)
-- [Dashboard source check run](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484530)
+- Python test run 50480484522.
+- SQL source check run 50480484536.
+- Dashboard source check run 50480484530.
 
 These checks validate code, query structure, contracts and report definitions. They do not replace live warehouse execution, data quality review, query parity, performance measurement or a desktop report refresh.
 
