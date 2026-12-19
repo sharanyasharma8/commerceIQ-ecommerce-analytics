@@ -47,9 +47,15 @@ Full window snapshots are not presented as date filtered tables. Funnel segment 
 
 ## Automated checks
 
-The repository checks Python code, SQL source structure and report definitions. The test suite includes source contract checks, data quality checks, benchmark runner tests and a small event item revenue fixture.
+The latest completed branch checks report:
 
-Automated checks do not replace live warehouse execution or desktop report review.
+- 83 Python tests passed on Python 3.10, 3.11 and 3.12.
+- 216 SQL source checks passed across 15 model builds, six profilers, 25 data quality checks and both data contracts.
+- 767 dashboard source checks passed across seven marts, two date dimensions, five relationships, 53 measures, four pages and 39 visuals.
+
+See the [Python tests](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484522), [SQL checks](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484536) and [dashboard checks](https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/actions/runs/50480484530).
+
+These checks validate code and source definitions. They do not run the warehouse queries or refresh the dashboard in the desktop tool.
 
 ## Runtime status
 
