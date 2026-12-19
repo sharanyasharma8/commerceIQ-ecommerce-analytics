@@ -50,7 +50,7 @@ The comparison uses these four SQL assets:
 
 ## Authenticated BigQuery run from GitHub Actions
 
-The repository includes a public-source-only manual workflow at `.github/workflows/bigquery-staging-benchmark.yml`. After the workflow and benchmark code are merged to the default branch, run it from GitHub Actions using:
+The repository includes a public-source-only manual workflow at `.github/workflows/bigquery-staging-benchmark.yml`. See [the runtime setup guide](bigquery_staging_benchmark_runtime.md) for the required Workload Identity Federation configuration and least-privilege BigQuery roles. After the workflow and benchmark code are merged to the default branch, run it from GitHub Actions using:
 
 - Project: `commerceiq-ecommerce-analytics`.
 - Location: `US`.
