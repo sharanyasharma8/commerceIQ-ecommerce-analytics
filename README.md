@@ -72,7 +72,7 @@ The report definition includes 39 visuals, a semantic model with 53 explicit mea
 
 The project must be opened and refreshed in Power BI Desktop before producing the final binary `.pbix` handoff. Source validation is not a substitute for a Desktop refresh or visual review.
 
-For the GCS-backed raw landing and the repeatable BigQuery staging performance comparison, see [Cloud Storage landing](docs/gcs_landing.md) and [SQL performance benchmark](docs/sql_performance_benchmark.md).
+For the GCS-backed raw landing and repeatable BigQuery staging performance comparison, see [Cloud Storage landing](docs/gcs_landing.md) and [SQL performance benchmark](docs/sql_performance_benchmark.md). The [GCP runtime acceptance guide](docs/gcp_runtime_acceptance.md) explains how to configure keyless GitHub Actions authentication and retrieve a real parity/metrics artifact.
 
 ## Presenting the project
 
