@@ -1,39 +1,43 @@
-# Simulated A/B experiment methodology
+# Simulated experiment method
 
-## Scope
+## Learning goal
 
-Hypothesis: A revised product recommendation placement increases the probability that an assigned user adds at least one product to the cart.
+This exercise practises how to plan and evaluate a two group experiment. It uses generated observations and does not measure real users or source performance.
 
-This is a synthetic experiment exercise. It is not connected to GA4 data, historical commercial performance, or the business reporting pipeline. The generated observations are never loaded by the curated SQL analytics functions.
+Example hypothesis. A different recommendation placement may increase the share of assigned users who add an item to the cart.
 
-## Design and generation
+## Design
 
-- Randomisation unit: user. Each generated `user_id` occurs once and is assigned to exactly one variant.
-- Allocation: configurable Bernoulli allocation probability; default 50% treatment.
-- Reproducibility: NumPy `default_rng` and a fixed seed (default 42).
-- Primary outcome: binary `add_to_cart` indicator at user level.
-- Baseline: configurable control conversion rate (default 10%).
-- Treatment response: control baseline plus the configured absolute MDE (default +1.5 percentage points).
-- Guardrails: binary purchase conversion and revenue per assigned user.
-- The simulator intentionally generates purchase conversion independently of the treatment assignment. It does not assume a cart uplift necessarily causes sales uplift.
+- Randomisation unit. One user is assigned to one variant.
+- Allocation. The treatment share is configurable and defaults to 50 percent.
+- Reproducibility. A fixed random seed makes each simulation repeatable.
+- Primary measure. Whether a user adds at least one item to the cart.
+- Baseline. The control rate defaults to 10 percent.
+- Minimum detectable effect. The default treatment difference is 1.5 percentage points.
+- Guardrails. Purchase conversion and revenue per assigned user.
+- The simulator keeps the purchase guardrail independent of treatment assignment.
+
+The observations are synthetic. They are never loaded into the warehouse models.
 
 ## Sample size and power
 
-Per-arm sample size uses `statsmodels.stats.power.NormalIndPower` and Cohen's h for two independent proportions, with a two-sided alpha of 5% and target power of 80% by default. Achieved power is also computed at the smaller observed arm size for the configured baseline/MDE. This calculation assumes independent user outcomes and a fixed sample size; it does not model clustering, repeated exposures, sequential peeking or attrition.
+The sample size calculation uses Cohen's h for two independent proportions. The default settings are a two sided alpha of 5 percent and target power of 80 percent.
+
+The calculation assumes independent user outcomes and a fixed sample size. It does not model repeated exposures, clustering, sequential checks or user loss.
 
 ## Evaluation
 
-- Sample-ratio mismatch: chi-square goodness-of-fit against the configured allocation split.
-- Primary outcome: two-sided two-proportion z-test; the effect is treatment minus control.
-- Confidence interval: Newcombe interval for the difference between independent proportions.
-- Effect size: absolute percentage-point difference, relative difference where defined, and Cohen's h.
-- Revenue guardrail: Welch two-sample t-test and Welch-Satterthwaite confidence interval for revenue per assigned user.
-- Purchase guardrail: two-proportion z-test and Newcombe confidence interval.
-- Statistical significance: p-value below configured alpha.
-- Practical significance: absolute primary effect reaches the configured practical threshold (defaults to the MDE). Both conditions are reported separately.
+- Sample ratio check. Compare the observed allocation with the configured split.
+- Primary measure. Run a two proportion test and calculate a confidence interval.
+- Effect size. Report the absolute difference, relative difference and Cohen's h.
+- Revenue guardrail. Compare revenue per assigned user with a Welch test and confidence interval.
+- Purchase guardrail. Compare purchase conversion with a two proportion test.
+- Statistical significance and practical significance are reported separately.
 
-## Interpretation and caveats
+## Interpretation
 
-A non-significant guardrail result is not evidence of equivalence or non-inferiority. Revenue is zero-inflated in the generator, so the Welch mean test is a simple illustrative guardrail, not a complete model of revenue distributions. A real experiment should pre-register the analysis window, eligibility rules, exposure logging, sample size, primary metric, guardrail thresholds and stopping rules. Consider robust/randomisation-based inference for highly skewed revenue.
+A non significant guardrail result does not prove equivalence. Revenue values are generated with many zeros, so the Welch test is an illustrative check rather than a complete model of the distribution.
 
-Do not transfer synthetic p-values, conversion rates or revenue metrics into the weekly commercial report. The `is_simulated` flag is required by the evaluator as an additional separation check.
+A real experiment would need clear eligibility rules, exposure logging, a fixed analysis window, a primary measure, guardrail limits and stopping rules.
+
+Do not use simulated rates, p values or revenue values as source results. The evaluator requires the `is_simulated` flag to keep generated data separate from the actual event sample.
