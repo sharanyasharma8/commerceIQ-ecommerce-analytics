@@ -1,6 +1,6 @@
--- Recent execution statistics for baseline and optimized event staging / read queries.
--- Run in the US region with permission to read project job metadata.
--- Compare jobs using the same source mode, date range, location and query shape.
+-- Job metrics for baseline and optimised builds and reads.
+-- Run in the US region with access to job metadata.
+-- Keep the source and date window the same.
 SELECT
   job_id,
   creation_time,
