@@ -39,6 +39,35 @@ def test_invalid_landing_inputs_fail_before_cloud_clients_are_created(
         build_landing_paths(bucket, prefix, start, end)
 
 
+def test_build_landing_paths_uses_a_separate_prefix_for_each_snapshot():
+    first = build_landing_paths(
+        "commerceiq-raw-data",
+        "commerceiq/raw",
+        "2020-11-01",
+        "2021-01-31",
+        snapshot_id="20261219T120000000000Z",
+    )
+    second = build_landing_paths(
+        "commerceiq-raw-data",
+        "commerceiq/raw",
+        "2020-11-01",
+        "2021-01-31",
+        snapshot_id="20261219T120100000000Z",
+    )
+    assert first["object_prefix"] != second["object_prefix"]
+    assert first["parquet_uri"].endswith(
+        "/20261219T120000000000Z/part-*.parquet"
+    )
+    with pytest.raises(ValueError, match="snapshot_id"):
+        build_landing_paths(
+            "commerceiq-raw-data",
+            "commerceiq/raw",
+            "2020-11-01",
+            "2021-01-31",
+            snapshot_id="../unsafe",
+        )
+
+
 def test_export_query_preserves_ga4_source_rows_and_bounds_the_wildcard_scan():
     uri = "gs://commerceiq-raw-data/commerceiq/raw/ga4/events_20201101_20210131/part-*.parquet"
     sql = build_export_sql(uri, "20201101", "20210131")
@@ -110,6 +139,10 @@ class FakeBigQuery:
     def update_table(self, table, fields):
         self.updated_tables.append((table, fields))
         return table
+
+    def delete_table(self, table_id, not_found_ok=False):
+        self.deleted_tables = getattr(self, "deleted_tables", [])
+        self.deleted_tables.append((table_id, not_found_ok))
 
 
 class FakeBucket:
@@ -202,6 +235,7 @@ def test_landing_workflow_exports_verifies_and_switches_source_view(monkeypatch)
         start_date="2020-11-01",
         end_date="2021-01-31",
         location="US",
+        snapshot_id="20261219T091500000000Z",
         bigquery_client=bq,
         storage_client=gcs,
     )
@@ -210,14 +244,25 @@ def test_landing_workflow_exports_verifies_and_switches_source_view(monkeypatch)
     assert "EXPORT DATA OPTIONS" in bq.queries[0][0]
     assert bq.queries[0][1] == "US"
     assert manifest["row_count"] == 42
+    assert manifest["snapshot_id"] == "20261219T091500000000Z"
+    assert manifest["gcs_uri"].endswith(
+        "/20261219T091500000000Z/part-*.parquet"
+    )
     assert manifest["export_job_id"] == "export-job-123"
     assert manifest["verification_job_id"] == "verification-job-456"
     assert manifest["parquet_object_count"] == 1
-    assert len(bq.created_tables) == 2
+    assert len(bq.created_tables) == 3
+    assert "ga4_events_validation_20261219T091500000000Z" in bq.created_tables[0].table_id
     assert bq.created_tables[0].external_data_configuration.source_format == "PARQUET"
-    assert bq.created_tables[1].view_query.endswith(
+    assert bq.queries[1][0].find("ga4_events_validation_") >= 0
+    assert bq.created_tables[1].external_data_configuration.source_format == "PARQUET"
+    assert bq.created_tables[1].table_id.endswith(".ga4_events_gcs")
+    assert bq.created_tables[2].view_query.endswith(
         "`commerceiq-ecommerce-analytics.commerceiq_raw.ga4_events_gcs`"
     )
+    assert bq.deleted_tables == [
+        ("commerceiq-ecommerce-analytics.commerceiq_raw.ga4_events_validation_20261219T091500000000Z", True)
+    ]
     assert bucket.reload_called
     assert len(bucket.uploads) == 1
     assert bucket.uploads[0][2] == "application/json"
@@ -238,6 +283,7 @@ def test_landing_workflow_fails_closed_when_external_table_is_empty(monkeypatch)
         )
 
     assert len(bq.created_tables) == 1
+    assert not bq.deleted_tables if hasattr(bq, "deleted_tables") else True
     assert not bucket.uploads
 
 
