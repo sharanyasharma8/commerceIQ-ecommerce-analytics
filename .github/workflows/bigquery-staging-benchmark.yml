@@ -1,0 +1,108 @@
+name: BigQuery staging benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: Google Cloud project that owns the existing CommerceIQ datasets
+        required: true
+        default: commerceiq-ecommerce-analytics
+        type: string
+      maximum_bytes_billed:
+        description: Maximum bytes billed per SQL job (default 100 GB; absolute cap 1 TB)
+        required: true
+        default: "100000000000"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commerceiq-bigquery-staging-benchmark
+  cancel-in-progress: false
+
+jobs:
+  staging-benchmark:
+    name: Public-source staging parity and benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: cloud-runtime
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Validate cloud runtime configuration and cost cap
+        shell: bash
+        env:
+          PROJECT_ID: ${{ inputs.project_id }}
+          MAXIMUM_BYTES_BILLED: ${{ inputs.maximum_bytes_billed }}
+          WIF_PROVIDER: ${{ vars.CLOUD_IDENTITY_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.CLOUD_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          if [[ "$PROJECT_ID" != "commerceiq-ecommerce-analytics" ]]; then
+            echo "::error::This benchmark is configured for the commerceiq-ecommerce-analytics project."
+            exit 1
+          fi
+          if [[ -z "$WIF_PROVIDER" || -z "$SERVICE_ACCOUNT" ]]; then
+            echo "::error::Configure CLOUD_IDENTITY_PROVIDER and CLOUD_SERVICE_ACCOUNT in the cloud-runtime repository environment."
+            exit 1
+          fi
+          if ! [[ "$MAXIMUM_BYTES_BILLED" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::maximum_bytes_billed must be a positive integer."
+            exit 1
+          fi
+          if (( MAXIMUM_BYTES_BILLED > 1000000000000 )); then
+            echo "::error::The per-query bytes-billed cap cannot exceed 1 TB."
+            exit 1
+          fi
+          mkdir -p artifacts/bigquery-runtime
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate using Workload Identity Federation
+        uses: google-github-actions/auth@v3.1.0
+        with:
+          project_id: ${{ inputs.project_id }}
+          workload_identity_provider: ${{ vars.CLOUD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CLOUD_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3.0.1
+        with:
+          project_id: ${{ inputs.project_id }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CommerceIQ and BigQuery dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[bigquery]"
+
+      - name: Run public-source staging parity and performance benchmark
+        env:
+          BIGQUERY_PROJECT: ${{ inputs.project_id }}
+          MAXIMUM_BYTES_BILLED: ${{ inputs.maximum_bytes_billed }}
+        run: |
+          set -euo pipefail
+          python scripts/run_staging_benchmark.py \
+            --project "$BIGQUERY_PROJECT" \
+            --location US \
+            --read-start-date 2021-01-01 \
+            --read-end-date 2021-01-31 \
+            --maximum-bytes-billed "$MAXIMUM_BYTES_BILLED" \
+            --output-dir artifacts/bigquery-runtime
+
+      - name: Upload BigQuery runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: commerceiq-bigquery-staging-${{ github.run_id }}
+          path: artifacts/bigquery-runtime/
+          if-no-files-found: warn
+          retention-days: 30

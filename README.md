@@ -59,6 +59,10 @@ The report definition includes 39 visuals, a semantic model with 53 explicit mea
 
 The project must be opened and refreshed in Power BI Desktop before producing the final binary `.pbix` handoff. Source validation is not a substitute for a Desktop refresh or visual review.
 
+### SQL performance research
+
+A scope-preserving BigQuery staging benchmark is documented in [the SQL performance benchmark guide](docs/sql_performance_benchmark.md). The optimized query is retained as an isolated candidate; the standard staging model and normal mart build remain unchanged until a live BigQuery run proves exact row and field parity. No query-performance improvement is claimed before actual BigQuery job metrics are collected.
+
 ## Architecture
 
 ```text
@@ -97,7 +101,7 @@ The model keeps distinct counting units separate:
 - RFM values describe the observed sample window and are not lifetime value.
 - Undefined rates remain NULL rather than being replaced with zero.
 
-The exact names, types, grains and semantics of the six original marts are defined in the v1.0 data contract (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/docs/data_contract.md). The additional funnel-segmentation mart is documented as a separate v1.1 extension and does not change the original 66 columns.
+The exact names, types, grains and semantics of the six original marts are defined in the v1.0 data contract (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/docs/data_contract.md). The metric reconciliation matrix (Link: https://github.com/sharanyasharma8/commerceIQ-ecommerce-analytics/blob/main/docs/metric_reconciliation_matrix.md) maps each critical KPI to its source fields, grain and validation checks. The additional funnel-segmentation mart is documented as a separate v1.1 extension and does not change the original 66 columns.
 
 ## Repository structure
 
@@ -119,7 +123,8 @@ The exact names, types, grains and semantics of the six original marts are defin
 | `CommerceIQ.Report/` | Four-page Power BI report definition |
 | `CommerceIQ.SemanticModel/` | Power BI tables, relationships, measures and queries |
 | `powerbi/validation/` | Independent SQL and DAX reconciliation references |
-| `docs/` | Source audit, data dictionary, metric dictionary and execution guides |
+| `docs/` | Source audit, data dictionary, metric dictionary, metric reconciliation matrix and execution guides |
+
 
 ## Getting started
 
