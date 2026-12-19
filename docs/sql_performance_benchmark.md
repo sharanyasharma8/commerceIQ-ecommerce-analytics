@@ -23,7 +23,7 @@ the measured values have been captured.
 ## Automated run (recommended)
 
 The repository now includes `scripts/run_staging_benchmark.py` and the manual
-GitHub Actions workflow **BigQuery runtime acceptance**. The Python runner
+manual runtime workflow **BigQuery runtime acceptance**. The Python runner
 selects the source mode explicitly, applies a per-query maximum-bytes-billed
 setting, dry-runs the two staging builds, runs both builds with query caching
 disabled, enforces the all-column parity gate, then runs the same filtered read
