@@ -51,7 +51,7 @@ def build_landing_paths(bucket: str, prefix: str, start_date: str, end_date: str
 
 def build_export_sql(parquet_uri: str, start_suffix: str, end_suffix: str) -> str:
     """Build a bounded Parquet export preserving the nested GA4 source record."""
-    if not parquet_uri.startswith("gs://") or not parquet_uri.endswith("/*.parquet"):
+    if not parquet_uri.startswith("gs://") or not parquet_uri.endswith("*.parquet") or parquet_uri.count("*") != 1:
         raise ValueError("parquet_uri must be a wildcard Parquet URI in Cloud Storage")
     if not re.fullmatch(r"\d{8}", start_suffix) or not re.fullmatch(r"\d{8}", end_suffix):
         raise ValueError("GA4 date suffixes must contain exactly eight digits")
