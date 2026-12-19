@@ -61,7 +61,7 @@ The project must be opened and refreshed in Power BI Desktop before producing th
 
 ### SQL performance research
 
-A scope-preserving BigQuery staging benchmark is documented in [the SQL performance benchmark guide](docs/sql_performance_benchmark.md). The optimized query is retained as an isolated candidate; the standard staging model and normal mart build remain unchanged until a live BigQuery run proves exact row and field parity. No query-performance improvement is claimed before actual BigQuery job metrics are collected.
+A scope-preserving BigQuery staging benchmark is documented in [the SQL performance benchmark guide](docs/sql_performance_benchmark.md), with its [Workload Identity and least-privilege setup](docs/bigquery_staging_benchmark_runtime.md). The optimized query is retained as an isolated candidate; the standard staging model and normal mart build remain unchanged until a live BigQuery run proves exact row and field parity. No query-performance improvement is claimed before actual BigQuery job metrics are collected.
 
 ## Architecture
 
