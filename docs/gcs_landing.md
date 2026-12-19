@@ -27,6 +27,7 @@ count, export job ID and verification job ID.
 - Cloud Storage read permissions for identities that query the external table: `storage.buckets.get`, `storage.objects.get` and `storage.objects.list` (the last permission is required because the external table uses a wildcard URI). Also grant the query identity permission to read the BigQuery external table and create query jobs.
 - Prefer narrowly scoped custom IAM roles where appropriate. Predefined roles that include these permissions include BigQuery Job User, BigQuery Data Editor, Storage Object Admin for export, and Storage Object Viewer for external-table reads. Do not grant project-wide Owner or Editor solely for this workflow.
 - Install the cloud extra: `python -m pip install -e ".[cloud]"`.
+- The default export cap is 100 GB per query. Use `--maximum-bytes-billed` to set a different limit.
 
 ## Run the landing workflow
 
