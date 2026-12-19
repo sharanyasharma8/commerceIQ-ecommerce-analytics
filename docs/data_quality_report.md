@@ -79,7 +79,7 @@ Runtime status: UNAVAILABLE in this session. No live source schema result, categ
 
 ### Attribution and source-field scope
 
-The existing staging model maps GA4 `traffic_source.source` and `traffic_source.medium` to `first_user_source` and `first_user_medium`. Google documents `traffic_source` as the source that first acquired the user. It does not change when the user later arrives from another campaign, so these new mart dimensions are explicitly first-user dimensions, not session attribution. See the GA4 BigQuery export schema (Link: https://support.google.com/analytics/answer/7029846).
+The existing staging model maps `traffic_source.source` and `traffic_source.medium` to `first_user_source` and `first_user_medium`. These fields describe the source that first acquired the user. They do not change when the user later arrives from another campaign. The new mart dimensions are first-user dimensions, not session attribution.
 
 The added source profiler inventories primary and optional item category paths, device paths, first-user traffic-source paths, and optional collected-event/session-last-click paths across the exact 2020-11-01 through 2021-01-31 daily tables. It also measures actual value coverage for `items.item_category`, device category, first-user source/medium, and event-parameter source/medium candidates. Optional paths are reported from metadata rather than referenced directly by the model. The mart uses only the existing staged primary category, device category and first-user source/medium fields.
 
