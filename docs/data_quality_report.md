@@ -75,6 +75,12 @@ First user source and medium describe how the user was first acquired. They are 
 
 Cohorts use the first purchase observed in the sample window. RFM values describe the same observed window and are not lifetime values.
 
+## Automated source checks
+
+The latest completed branch checks report 83 Python tests passed on Python 3.10, 3.11 and 3.12. The SQL source validator passed 216 checks. The dashboard source validator passed 767 checks.
+
+These checks confirm the source code, SQL definitions, data contracts and report definitions. They do not represent live query results. The 25 data quality queries and cloud benchmark still need to run against the actual project.
+
 ## Evidence record
 
 | Item | Current status |
