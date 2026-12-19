@@ -5,7 +5,7 @@ WITH baseline AS (
 ),
 optimized AS (
   SELECT event_id, TO_JSON_STRING(source_row) AS row_json
-  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events` AS source_row
+  FROM `YOUR_GCP_PROJECT.commerceiq_staging.stg_events_optimized_benchmark` AS source_row
 )
 SELECT
   (SELECT COUNT(*) FROM baseline) AS baseline_row_count,
