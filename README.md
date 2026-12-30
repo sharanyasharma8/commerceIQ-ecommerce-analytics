@@ -217,3 +217,8 @@ No runtime result is substituted with a fixture value, estimate or manually inve
 ## Separate customer-value and campaign-response studies
 
 The repository includes independent research extensions for UCI Online Retail II future-revenue modelling and the randomized Hillstrom email experiment. These inputs and results are kept separate from historical GA4 marts and the simulated recommendation experiment. See [the research guide](docs/AMEX_RESEARCH_EXTENSIONS.md) for data contracts, commands and interpretation limits.
+
+
+## Analytics Decision Assistant
+
+A bounded, deterministic LangGraph workflow is included as a first implementation over caller-supplied, approved read-only marts. It profiles schema coverage, applies allowlisted metric definitions, limits rows, reconciles ratios to source counts, retries one transient failure and abstains on unsupported or inconsistent evidence. It is not yet connected to an LLM or live database. See [the assistant implementation guide](docs/ANALYTICS_DECISION_ASSISTANT.md).
