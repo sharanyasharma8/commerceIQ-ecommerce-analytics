@@ -33,3 +33,14 @@ Campaign costs and contribution margins are not provided by this dataset, so the
 - Do not interpret predicted conversion as incremental treatment response.
 - Evaluate policy rankings on held-out randomized users.
 - Do not calculate campaign ROI without defensible campaign costs and contribution margins.
+
+
+## Dataset sources and attribution
+
+- UCI Online Retail II: https://archive.ics.uci.edu/dataset/502/online+retail+ii
+  - Citation: Chen, D. (2012). *Online Retail II* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5CG6D.
+  - License: Creative Commons Attribution 4.0 International (CC BY 4.0). Retain this attribution when redistributing derived material.
+- Hillstrom email experiment: https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html
+  - The original description identifies the three randomized groups (men's email, women's email, and no email) and the observed visit, conversion and spend outcomes. Follow the source's terms when obtaining or redistributing its CSV.
+
+These are public research datasets, not Deliverables Agency client data and not evidence of professional internship outcomes.
