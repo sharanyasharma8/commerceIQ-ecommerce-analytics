@@ -48,7 +48,9 @@ def _qini_area(outcomes: np.ndarray, treatment: np.ndarray, scores: np.ndarray,
     )
     gains = np.cumsum(pseudo_outcome[order]) / len(outcomes)
     population = np.arange(1, len(outcomes) + 1, dtype=float) / len(outcomes)
-    return float(np.trapz(np.r_[0.0, gains], np.r_[0.0, population]))
+    curve = np.r_[0.0, gains]
+    fractions = np.r_[0.0, population]
+    return float(np.sum((curve[1:] + curve[:-1]) * np.diff(fractions) * 0.5))
 
 
 def _policy_value(outcomes: np.ndarray, treatment: np.ndarray, scores: np.ndarray,

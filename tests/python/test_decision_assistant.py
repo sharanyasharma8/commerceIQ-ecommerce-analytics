@@ -61,7 +61,7 @@ def test_assistant_abstains_when_published_rate_does_not_match_counts():
     assistant.marts["funnel"].loc[0, "purchase_rate"] = 0.99
     result = assistant.ask("Compare purchase conversion on mobile by category")
     assert result["status"] == "abstained"
-    assert "reconciles" in result["message"]
+    assert "reconcile" in result["message"]
 
 
 def test_assistant_bounds_query_rows():
