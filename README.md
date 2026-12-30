@@ -212,3 +212,8 @@ Authenticate through the native Google BigQuery connector, refresh all seven tab
 - Runtime acceptance still open: the v1.1 focused SQL build, current BigQuery profiling and data-quality result review remain pending. Power BI Desktop refresh, DAX execution, numerical reconciliation, rendered screenshots and PBIX export have not been completed.
 
 No runtime result is substituted with a fixture value, estimate or manually invented screenshot.
+
+
+## Separate customer-value and campaign-response studies
+
+The repository includes independent research extensions for UCI Online Retail II future-revenue modelling and the randomized Hillstrom email experiment. These inputs and results are kept separate from historical GA4 marts and the simulated recommendation experiment. See [the research guide](docs/AMEX_RESEARCH_EXTENSIONS.md) for data contracts, commands and interpretation limits.
