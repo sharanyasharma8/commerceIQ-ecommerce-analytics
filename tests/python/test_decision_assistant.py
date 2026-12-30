@@ -1,17 +1,16 @@
-import importlib.util
-
 import pandas as pd
 import pytest
 
-pytestmark = pytest.mark.skipif(
-    importlib.util.find_spec("langgraph") is None,
-    reason="install the optional agent extra to run LangGraph tests",
-)
 
-from commerceiq.assistant.decision_assistant import AnalyticsDecisionAssistant, MetricDefinition
+def _assistant_types():
+    pytest.importorskip("langgraph")
+    from commerceiq.assistant.decision_assistant import AnalyticsDecisionAssistant, MetricDefinition
+
+    return AnalyticsDecisionAssistant, MetricDefinition
 
 
 def make_assistant(query_executor=None):
+    AnalyticsDecisionAssistant, MetricDefinition = _assistant_types()
     rows = pd.DataFrame([
         {"event_date": "2021-01-01", "device_category": "mobile", "category": "A",
          "purchase_sessions": 20, "sessions": 100, "purchase_rate": 0.20},
@@ -46,6 +45,7 @@ def test_assistant_retries_one_transient_query_failure():
     attempts = {"count": 0}
 
     def flaky(frame, plan, max_rows):
+        AnalyticsDecisionAssistant, _ = _assistant_types()
         attempts["count"] += 1
         if attempts["count"] == 1:
             raise TimeoutError("temporary read timeout")
