@@ -146,7 +146,12 @@ class AnalyticsDecisionAssistant:
         missing = sorted(set(required) - set(result.columns))
         if missing:
             raise ValueError(f"Approved mart is missing query columns: {missing}")
-        return result[required].head(max_rows).copy()
+        if len(result) > max_rows:
+            raise ValueError(
+                f"Approved mart query returned {len(result)} rows, above row limit {max_rows}; "
+                "add narrower filters."
+            )
+        return result[required].copy()
 
     @staticmethod
     def _append_trace(state: AssistantState, name: str, status: str,

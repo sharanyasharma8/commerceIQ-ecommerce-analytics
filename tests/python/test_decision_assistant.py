@@ -64,9 +64,9 @@ def test_assistant_abstains_when_published_rate_does_not_match_counts():
     assert "reconcile" in result["message"]
 
 
-def test_assistant_bounds_query_rows():
+def test_assistant_abstains_when_query_exceeds_row_limit():
     assistant = make_assistant()
     assistant.max_rows = 1
     result = assistant.ask("Compare purchase conversion on mobile by category")
-    assert result["status"] == "complete"
-    assert result["evidence"]["rows_examined"] == 1
+    assert result["status"] == "abstained"
+    assert result["evidence"] is None
