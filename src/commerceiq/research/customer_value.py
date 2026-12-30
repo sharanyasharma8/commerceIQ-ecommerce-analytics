@@ -236,8 +236,9 @@ def run_customer_value_study(
 
     return {
         "study": "UCI Online Retail II future customer revenue",
-        "target": f"customer revenue in the next {horizon_months} months",
+        "target": f"positive sales revenue in the next {horizon_months} months, before returns",
         "target_is_profit": False,
+        "target_is_net_of_returns": False,
         "evaluation_cutoff": cutoff.date().isoformat(),
         "evaluation_end_exclusive": end.date().isoformat(),
         "training_examples": int(len(training_x)),

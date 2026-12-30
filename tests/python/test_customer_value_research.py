@@ -36,6 +36,7 @@ def test_online_retail_loader_excludes_cancelled_and_nonpositive_lines(tmp_path)
 def test_customer_value_study_uses_future_revenue_holdout_and_reports_baselines():
     result = run_customer_value_study(make_transactions(), horizon_months=6, step_months=3)
     assert result["target_is_profit"] is False
+    assert result["target_is_net_of_returns"] is False
     assert result["evaluation_customers"] > 10
     assert result["training_examples"] > 10
     assert result["model_metrics"]["mae"] >= 0

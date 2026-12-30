@@ -6,7 +6,7 @@ These are independent research tracks. They do not modify historical GA4 marts o
 
 Supply the UCI Online Retail II workbook or CSV. The loader removes cancelled invoices, non-positive quantities/prices, and rows without a usable customer/date. The study builds rolling six-month observation windows and predicts the next six months of customer revenue. It evaluates a random-forest model against historical observed revenue using MAE, WAPE, rank correlation, predicted-value deciles and clustering stability.
 
-The target is **future revenue**, not net customer lifetime value or profit. The source does not provide full acquisition, service or contribution costs. Keep wholesale customers, cancellations and missing customer identifiers in the data-quality review. The default loader excludes records that cannot support identified purchase analysis.
+The target is **future positive-invoice sales revenue before returns**, not net revenue, net customer lifetime value or profit. The loader excludes cancelled invoices and non-positive quantity/price lines; it does not net returns against their original sale lines. The source does not provide full acquisition, service or contribution costs. Keep wholesale customers, cancellations and missing customer identifiers in the data-quality review. The default loader excludes records that cannot support identified purchase analysis.
 
 Install and run:
 
